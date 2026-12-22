@@ -20,11 +20,11 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | Module | Rôle | État |
 |---|---|---|
 | 1. `site.py`, `registre.py` | lire le site, contrôler unités, renvois Hxx et cohérence physique | fait |
-| 2. inventaire | puissances et énergies des sources et des besoins | à faire |
+| 2. `inventaire.py` | puissances et énergies des sources et des besoins, état initial de la chaudière | fait |
 | 3. appariement | compatibilité de température et de simultanéité, montages | à faire |
 | 4. `cee/` | fiches en vigueur à la date du projet, conditions, kWh cumac | à faire |
 | 5. économie | gaz évité dans l'ordre, euros, CO₂, primes | à faire |
-| 6. traçabilité | formule, entrées et hypothèses de chaque chiffre | à faire |
+| 6. `trace.py` | formule, entrées et hypothèses de chaque chiffre | commencé (module 2 tracé) |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
@@ -40,6 +40,16 @@ src/         moteur (bibliothèque Python)
 reference/   script de référence v0.3, résultats à retrouver
 tests/       tests pytest
 docs/        note de calcul, validation
+```
+
+## Essayer
+```
+pip install -e .
+python -m chaleurfatale cas/laiterie_du_val/site.yaml
+```
+Chaque ligne affiche le chiffre, sa formule avec les valeurs et les hypothèses dont il dépend, par exemple :
+```
+E condenseur groupe_froid = (560.0 x 3712 + 280.0 x 5048) / 1000 = 3492 MWh/an  [H04 H05 H06 H07 H11 H12 H15 H18]
 ```
 
 ## Lancer les tests
