@@ -52,3 +52,7 @@ H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),cite
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),50,°C,C,choix de conception v0.3,
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
 H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception v0.3 (>= 1 requis pour entrée >= 40 °C),
+H70,températures moyennes mensuelles du site (Nantes),climat_mensuel.csv,-,C,"ordres de grandeur des normales de Nantes, de mémoire, non vérifiés",remplacer par les normales Météo-France 1991-2020 ou des données horaires
+H71,écart entre la T moyenne des heures de production (5 h - 21 h) et la moyenne journalière,1.5,K,C,hypothèse d'ingénieur ; même écart retranché hors production,remplacer par des données horaires
+H72,approche air -> condensation (aéroréfrigérant + boucle + condenseur),12,K,C,hypothèse d'ingénieur ; fourchette de sensibilité 10 à 15 K,donnée constructeur aéroréfrigérant et condenseur
+H73,T de condensation minimale admissible en HP flottante,22,°C,C,"limite usuelle des groupes NH3 à vis (pression différentielle, détendeur) ; fourchette 20 à 25 °C",donnée constructeur du groupe

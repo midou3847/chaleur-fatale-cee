@@ -69,9 +69,42 @@ Date : 22/12/2026. Remplace la v0.2, gardée pour l'historique. Tous les chiffre
 **Lecture :** la PAC ajoute environ 14 400 €/an par rapport à l'échangeur direct seul, plus une prime d'environ 19 000 € si son rendement atteint 0,51. Les investissements, encore non chiffrés, trancheront.
 
 ## 8. Limites assumées
-- La condensation est maintenue à 38 °C toute l'année [H16]. Si le site réel passe en HP flottante l'hiver, ce maintien coûte de l'électricité au groupe froid : de 5 000 à 15 000 €/an selon l'estimation du relecteur, à chiffrer.
+- Condensation à 38 °C [H16] : chiffrée au §9 (mode hybride recommandé).
 - La lecture de la condition j (comparaison avec 35 °C) est à faire valider par un délégataire CEE.
 - Le gaz évité est calculé par Q / 0,88, sans les pertes de distribution vapeur, ce qui va dans le sens prudent.
 - La simultanéité de l'appoint (régulation de niveau de la bâche) n'est pas modélisée heure par heure.
 - La finition à 60 °C est un choix de conception. La règle légionelle (arrêté du 30/11/2005) n'a pas été vérifiée.
 - Les investissements ne sont pas chiffrés.
+
+## 9. Arbitrage HP flottante (ajout du 22/12)
+La v0.3 suppose une condensation fixe à 38 °C [H16]. Avec un aéroréfrigérant sec, laisser flotter la condensation par temps froid réduirait la consommation du groupe froid : la consigne fixe a donc un coût. Calcul dans [arbitrage_hp_flottante.py](../reference/arbitrage_hp_flottante.py).
+
+**Formules**
+- EER(Tc) = 0,481 × Te / (Tc − Te), avec 0,481 calé sur EER = 3,0 à 38 °C [H12 H13 H14].
+- Tc flottante = max(Tc_min, T_air + approche) [H72 H73]. T_air = moyenne mensuelle [H70] ± 1,5 K selon la période [H71].
+- Surcoût = Σ Q_froid × (1/EER(38 °C) − 1/EER(Tc flottante)) × 120 €/MWh.
+
+**Trois scénarios**
+| Scénario | Condensation | Effet sur S1 |
+|---|---|---|
+| Fixe (v0.3, situation actuelle) | 38 °C toute l'année | S1 complet |
+| **Hybride** | 38 °C en production, flottante la nuit, le week-end et pendant les fermetures | S1 complet |
+| Flottante | flottante toute l'année | PAC compromise ; l'échangeur direct préchauffe seulement jusqu'à T_boucle − 5 K |
+
+**Fourchette** (approche de 10 à 15 K, Tc_min de 20 à 25 °C, rendement PAC 0,50 ou 0,55)
+| Grandeur | Fourchette | Base (12 K, 22 °C, 0,55) |
+|---|---|---|
+| Surcoût de la consigne fixe **en production** | 12,4 à 19,7 k€/an | 16,8 k€/an |
+| Surcoût **hors production** (récupérable sans toucher à S1) | 9,7 à 14,7 k€/an | 12,7 k€/an |
+| Gain de S1 (gaz évité − électricité PAC) | 32,9 à 33,2 k€/an | 33,2 k€/an |
+| Prime IND-UT-137 annualisée sur 14 ans | 0 à 1,4 k€/an | 1,4 k€/an |
+| Repli : échangeur direct sur boucle flottante | 6,1 à 10,8 k€/an | 7,9 k€/an |
+| **Bilan hybride contre flottante** | **+7,1 à +11,4 k€/an** | **+9,9 k€/an** |
+
+**Lecture**
+1. Le « ≈ 24 k€/an » de la relecture correspond à peu près au surcoût total, production et hors production confondues (22 à 34 k€/an ici). Ce n'est pas le bon chiffre pour juger S1 : la part hors production se récupère en passant en HP flottante la nuit et le week-end, sans toucher à S1.
+2. **Décision :** garder 38 °C pendant la production seulement (mode hybride). S1 rapporte alors 7 à 11 k€/an de plus que la HP flottante intégrale, sur toute la fourchette testée.
+3. **Ce qui fait basculer la décision : le rapport des prix de l'électricité et du gaz.** À gaz constant (71,4 €/MWh PCI), le bilan s'annule vers **176 €/MWh d'électricité**, contre 120 dans le cas de base. Au-delà, la HP flottante intégrale devient préférable.
+4. La prime CEE pèse peu dans cet arbitrage (1,4 k€/an). Elle aide à financer l'investissement, mais ne décide pas du mode de conduite.
+
+**Limites :** climat mensuel de mémoire, à remplacer par des données Météo-France horaires [H70] ; pas de calcul des jours chauds où même 38 °C n'est pas tenable (la PAC perd alors sa source) ; Te constante ; EER proportionnel au Carnot ; PAC sur boucle flottante non étudiée (COP plus faible, conditions de source d'IND-UT-137 à vérifier) ; investissement de la régulation HP flottante non chiffré.
