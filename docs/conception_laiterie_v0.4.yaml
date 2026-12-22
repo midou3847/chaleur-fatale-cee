@@ -1,5 +1,5 @@
 # Cas d'étude FICTIF — Laiterie du Val (nom inventé), yaourts et desserts lactés
-# Version 0.3 du 2026-12-22 : corrections après la vérification indépendante (condition j d'IND-UT-137,
+# Version 0.4 du 2026-12-22, issue de la v0.3 : corrections après la vérification indépendante (condition j d'IND-UT-137,
 # jours fériés, appoint dépendant de la vapeur, registre complété). Chaque valeur renvoie à hypotheses.csv [Hxx].
 
 site:
@@ -35,7 +35,7 @@ equipements:
   chaudiere_vapeur:
     combustible: gaz_naturel
     P_utile_nominale_kW: 2500       # [H30]
-    P_nominale_PCI_kW: 2800
+    P_nominale_PCI_kW: 2841
     pression_bar_eff: 10            # [H35]
     rendement_PCI_actuel: 0.88      # [H31]
     T_fumees_C: 220                 # [H32]
@@ -52,7 +52,7 @@ solutions:
   - id: S1
     source: "boucle condenseur du groupe froid (35 °C)"
     besoin: [eau_nettoyage, ecs_vestiaires]
-    architecture_v03:
+    architecture_v04:
       etage_1: "échangeur direct 10 -> 30 °C sur la boucle (sans électricité, sans CEE)"
       etage_2: "PAC R1234ze [H64] 30 -> 45 °C ; évaporateur sur la source 35 -> 32 °C [H66], raccordé par bouteille de découplage avec pompe dédiée ; condenseur sur boucle de recirculation du ballon, taux 2 [H67] -> entrée condenseur 40 °C > 35 °C (condition II.3 j)"
       finition: "vapeur 45 -> 60 °C [H65]"

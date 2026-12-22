@@ -118,11 +118,15 @@ def test_cible_non_atteinte_sans_finition(brut):
     assert "cible atteinte" in echecs(brut, m)
 
 
-def test_echangeur_compresseur_trop_petit(brut):
-    def m(d, reg):
-        d["conception"][1]["P_echangeur"] = {"v": 20, "u": "kW", "h": "H90"}
-        _hyp(reg, "H90", 20.0, "kW")
-    assert "besoin couvert" in echecs(brut, m)
+def test_echangeur_compresseur_partiel_ou_inutile(brut):
+    """Une couverture partielle est valable (la vapeur finit) ; une chaleur récupérée nulle ne l'est pas."""
+    def m(kW):
+        def f(d, reg):
+            d["conception"][1]["P_echangeur"] = {"v": kW, "u": "kW", "h": "H90"}
+            _hyp(reg, "H90", float(kW), "kW")
+        return f
+    assert "chaleur valorisée" not in echecs(brut, m(20))
+    assert "chaleur valorisée" in echecs(brut, m(0))
 
 
 def test_economiseur_fumees_sous_l_eau_alimentaire(brut):

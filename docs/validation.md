@@ -19,16 +19,16 @@
 
 ## Règles de calcul figées (v0.2, toujours valables en v0.3)
 - **P_cee pour IND-UT-103** = min(P_échangeur plaquée, P_compresseur nominale). Si P_échangeur > P_compresseur : plafonnement et alerte « attestation partie A non conforme ». Ici min(35, 75) = 35 kW → 25 600 × 35 = **896 MWh cumac**.
-  - Les 1 280 MWhc de l'audit précédent correspondaient à l'échangeur de 50 kW de la v0.1, abandonné en v0.2 car surdimensionné par rapport au besoin (27,9 kW).
+  - Les 1 280 MWhc de l'audit précédent correspondaient à l'échangeur de 50 kW de la v0.1, abandonné en v0.2 car surdimensionné par rapport au besoin (27,9 kW en v0.2 ; en v0.4, 27,7 kW avant S1 et 25,3 kW après S1).
   - Les 75 kW sont un **plafond**, pas la valeur à utiliser.
   - Dimensionnement de l'échangeur : 1,25 × besoin moyen [H45].
 - **Condition j d'IND-UT-137** : vérifiée par le code (t_entree_condenseur_min_c > t_moyenne_chaleur_fatale_c).
 - **Seuil de COP pour IND-UT-137** : ΔT = T sortie condenseur (côté besoin) − T sortie évaporateur (côté source). Pour ΔT ≤ 30 K, le seuil reste 5,9.
   - Abaisser la sortie de 60 à 55 °C, avec une source à 30 °C, fait passer ΔT de 30 à 25 K **sans changer le seuil**. Cela ne fait que relever le COP réel.
-- **Statut des fiches** : voir `fiches-cee/registre_fiches.csv`. Une fiche `abrogee` déclenche un refus du calcul CEE, mais le gain énergétique reste calculé.
+- **Statut des fiches** : voir `fiches/registre_fiches.csv`. Une fiche `abrogee` déclenche un refus du calcul CEE, mais le gain énergétique reste calculé.
 
 ## Ouvert
-- Lecture de la condition j (référence 35 °C ou moyenne 33,5 °C de la boucle) et validité d'une boucle de recirculation → délégataire CEE
+- Lecture de la condition j (référence 35 °C ou moyenne 32,5 °C de la boucle 35/30 °C) et validité d'une boucle de recirculation → délégataire CEE
 - Rendement de la PAC : minimum 0,430 si la pompe existante est exclue, 0,517 si elle est comptée au prorata, base 0,55 (COP compresseur de 9,3 à confirmer) → données fabricant à 5 à 10 points de fonctionnement
 - Auxiliaires réels de la PAC (1,5 kW supposés ; il reste 1,40 kW avant de passer sous le COP minimal de 5,9)
 - Pompe existante de la boucle du condenseur : découplage hydraulique et pompe dédiée retenus le 22/12/2026, donc pompe existante non comptée. Un délégataire doit confirmer cette lecture. Comptée au prorata du débit, elle ramène le COP à 6,15 : PAC toujours éligible en v0.4 (sortie à 45 °C). Comptée en entier : 3,08, inéligible

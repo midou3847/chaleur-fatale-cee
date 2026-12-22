@@ -127,7 +127,7 @@ class GroupeFroid(_Strict):
     id: str
     fluide: texte
     P_froid: kW
-    EER: sans_unite
+    EER: _en("-", mini=0, strict=True)
     T_evaporation: degC
     T_condensation: degC
     T_boucle_aller: degC                     # eau chaude sortant du condenseur : la chaleur fatale
@@ -230,7 +230,7 @@ class ChaineEauChaude(_Strict):
     source: str                              # id de source de l'inventaire, ex. groupe_froid.condenseur
     montage_source: Literal["parallele"]
     chaudiere: str
-    besoins: list[str]
+    besoins: list[str] = Field(min_length=1)
     etages: list[Etage]
     fiche_cee: str | None = None             # fiche visée ; son éligibilité est jugée au module 4
 
@@ -243,7 +243,8 @@ class EchangeurRecuperation(_Strict):
     P_echangeur: kW                          # puissance plaquée
     pincement: pincement_K
     fiche_cee: str | None = None
-    usage_cee: Literal["procede_industriel", "chauffage_ou_ecs"] = "procede_industriel"   # clés d'IND-UT-103
+    # clés d'IND-UT-103 ; obligatoire : l'usage change le forfait, le moteur ne choisit pas à la place de l'ingénieur
+    usage_cee: Literal["procede_industriel", "chauffage_ou_ecs"]
 
 
 class Economiseur(_Strict):
@@ -332,6 +333,22 @@ def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
     c = site.calendrier
     if (52 - c.semaines_fermeture.v) * c.jours_par_semaine.v - c.jours_feries.v <= 0:
         err.append("calendrier : aucun jour de production")
+    err += _controles_mode_cee(c, registre)
+    return err
+
+
+HEURES_MODE_CEE = {"1x8h": 8, "2x8h": 16, "3x8h_avec_arret_weekend": 24, "3x8h_sans_arret_weekend": 24}
+
+
+def _controles_mode_cee(c: Calendrier, registre: dict[str, Hypothese]) -> list[str]:
+    """Le mode fixe le forfait CEE : il ne peut pas dépasser les horaires réels, ni diverger du registre [H03]."""
+    err = []
+    if c.heures_par_jour.v < HEURES_MODE_CEE[c.mode_cee]:
+        err.append(f"calendrier : mode CEE {c.mode_cee} mais {c.heures_par_jour.v:g} h/jour de production")
+    if c.mode_cee == "3x8h_sans_arret_weekend" and c.jours_par_semaine.v < 7:
+        err.append(f"calendrier : mode CEE {c.mode_cee} mais {c.jours_par_semaine.v:g} jours/semaine")
+    if "H03" in registre and registre["H03"].valeur != c.mode_cee:
+        err.append(f"calendrier : mode CEE {c.mode_cee} différent de H03 (« {registre['H03'].valeur} »)")
     return err
 
 

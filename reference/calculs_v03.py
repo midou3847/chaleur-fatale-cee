@@ -13,7 +13,7 @@ def cop_min_137(dT, t_sortie_cond=50):
              45:3.9,46:3.9,47:3.8,48:3.7,49:3.6,50:3.5,51:3.5,52:3.4,53:3.3,54:3.3,55:3.2,56:3.2,57:3.1,58:3.1,59:3.0,
              60:3.0,61:2.9,62:2.9,63:2.8,64:2.8,65:2.7,66:2.7,67:2.6,68:2.6,69:2.6,70:2.5}
     assert t_sortie_cond <= 100
-    return table[min(max(round(dT), 30), 70)]
+    return table[min(max(int(dT + 1e-9), 30), 70)]
 
 def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
     """t_pac : sortie condenseur de la PAC [H65]. 50 °C = v0.3 ; 45 °C = v0.4 (conception retenue)."""

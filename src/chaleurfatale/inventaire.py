@@ -156,7 +156,7 @@ def _besoin_eau(b: BesoinEauChaude, cal: Calendrier) -> Besoin:
     dT = b.T_cible.v - b.T_entree.v
     E = Calcul(f"E besoin {b.id}", energie_eau_kWh(b.volume.v, dT) * cal.jours_production.v / 1000, "MWh/an",
                f"{b.volume.v:g} x {CP_KWH_M3_K:.4f} x {dT:g} x {cal.jours_production.v:g} / 1000",
-               hyp(b.volume, b.T_entree, b.T_cible, cal.jours_production))
+               hyp(b.volume, b.T_entree, b.T_cible, cal.jours_production, "H09"))
     P = Calcul(f"P moyenne {b.id}", E.v * 1000 / cal.heures_production.v, "kW",
                f"{E.v:.2f} x 1000 / {cal.heures_production.v:g}", hyp(E, cal.heures_production))
     return Besoin(b.id, _donnee(f"T entrée {b.id}", b.T_entree), _donnee(f"T cible {b.id}", b.T_cible), P, E)
@@ -165,7 +165,7 @@ def _besoin_eau(b: BesoinEauChaude, cal: Calendrier) -> Besoin:
 def _besoin_appoint(b: BesoinAppointChaudiere, ch: EtatChaudiere, cal: Calendrier) -> Besoin:
     dT = b.T_cible.v - b.T_entree.v
     P = Calcul(f"P moyenne {b.id}", puissance_eau_kW(ch.debit_appoint.v, dT), "kW",
-               f"{ch.debit_appoint.v:.3f} x {CP_KWH_M3_K:.4f} x {dT:g}", hyp(ch.debit_appoint, b.T_entree, b.T_cible))
+               f"{ch.debit_appoint.v:.3f} x {CP_KWH_M3_K:.4f} x {dT:g}", hyp(ch.debit_appoint, b.T_entree, b.T_cible, "H09"))
     E = Calcul(f"E besoin {b.id}", P.v * cal.heures_production.v / 1000, "MWh/an",
                f"{P.v:.2f} x {cal.heures_production.v:g} / 1000", hyp(P, cal.heures_production))
     return Besoin(b.id, _donnee(f"T entrée {b.id}", b.T_entree), _donnee(f"T cible {b.id}", b.T_cible), P, E)

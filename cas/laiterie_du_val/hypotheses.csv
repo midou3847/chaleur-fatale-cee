@@ -43,9 +43,9 @@ H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner 
 H47,T cible eau de nettoyage et ECS,60,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
 H49,T eau d'appoint chaudière avant préchauffage,15,°C,C,"eau adoucie stockée en local, légèrement plus chaude que le réseau (H41)",mesurer sur site
-H50,prix gaz industriel,64.3,€/MWh PCS HT,B,SDES 1er semestre 2026 (cité par Mehdi),vérifier sur le site du SDES et dater
+H50,prix gaz industriel,64.3,€/MWh PCS HT,C,SDES 1er semestre 2026 (cité par Mehdi),vérifier sur le site du SDES et dater
 H51,prix électricité industrielle,120,€/MWh,C,hypothèse illustrative,source SDES/Eurostat
-H52,prix CEE classique,8.88,€/MWh cumac,B,C2E Market novembre 2026 (cité par Mehdi),vérifier et dater
+H52,prix CEE classique,8.88,€/MWh cumac,C,C2E Market novembre 2026 (cité par Mehdi),vérifier et dater
 H53,rapport PCS/PCI gaz naturel,1.11,-,B,valeur conventionnelle,citer la source
 H54,facteur CO2 gaz,0.227,kgCO2e/kWh PCI,B,Base Empreinte ADEME (à vérifier),vérifier la valeur et l'année
 H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,Base Empreinte ADEME mix moyen (à vérifier),vérifier
@@ -55,11 +55,11 @@ H59,T fumées après économiseur,130,°C,B,"économiseur non condensant usuel, 
 H60,pincement PAC (condenseur et évaporateur),3,K,B,valeur courante de pré-dimensionnement,
 H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
 H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,B,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
-H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 15.5 m3/h x 10 mCE / 0.5 = 0.85 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; arrondi à 1.5. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
+H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 12.0 m3/h x 10 mCE / 0.5 = 0.66 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; total 1.1 kW porté à 1.5 par prudence. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
 H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata,
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
-H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception v0.3 (>= 1 requis pour entrée >= 40 °C),
+H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception ; en v0.4 (sortie 45 °C) un taux de 2 donne une entrée à 40 °C ; condition j tenue au-dessus de 0.5,
 H68,T sortie échangeur direct (préchauffage),30,°C,C,T boucle condenseur 35 °C (H16) moins pincement 5 K (H61),
 H69,puissance plaquée échangeur compresseur,35,kW,C,"1.25 (H45) x besoin d'appoint avant projet 27.7 kW, arrondi",dimensionnement fournisseur
 H70,températures moyennes mensuelles du site (Nantes),climat_mensuel.csv,-,C,"ordres de grandeur des normales de Nantes, de mémoire, non vérifiés",remplacer par les normales Météo-France 1991-2020 ou des données horaires

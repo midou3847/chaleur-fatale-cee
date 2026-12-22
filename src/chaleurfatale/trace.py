@@ -13,6 +13,7 @@ HYPOTHESES_DE_METHODE = {
     "H03": "mode de fonctionnement CEE (forfaits IND-UT-103 et 104)",
     "H09": "cp de l'eau constant (thermo/eau.py)",
     "H27": "point de rosée des fumées de gaz naturel (appariement.py)",
+    "H45": "règle de dimensionnement de l'échangeur (cee/moteur.py)",
     "H48": "appoint proportionnel au débit de vapeur",
     "H56": "eau chaude produite aujourd'hui par la vapeur",
     "H57": "PAC à puissance constante, un seul point de fonctionnement",

@@ -124,7 +124,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
     def energie(nom, dT, *h):
         return Calcul(nom, m3j * CP_KWH_M3_K * dT * cal.jours_production.v / 1000, "MWh/an",
                       f"{m3j:g} x {CP_KWH_M3_K:.4f} x {dT:g} x {cal.jours_production.v:g} / 1000",
-                      hyp(vol, cal.jours_production, *h))
+                      hyp(vol, cal.jours_production, "H09", *h))
 
     for k, e in enumerate(sol.etages, start=1):
         cle = f"etage{k}"
@@ -174,6 +174,11 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
                 r.ajouter(f"{cle}.COP_si_pompe_comptee", Calcul(
                     f"{sol.id} COP système si la pompe existante est comptée au prorata", Q.v / E_pr, "-",
                     f"{Q.v:.2f} / {E_pr:.3f}", hyp(Q, cop, e.auxiliaires, pompe, cal.heures_production, "H57")))
+                p_tot = site.equipement(source.equipement).P_pompe_boucle
+                E_tot = Q.v / cop.v + (e.auxiliaires.v + p_tot.v) * cal.heures_production.v / 1000
+                r.ajouter(f"{cle}.COP_si_pompe_entiere", Calcul(
+                    f"{sol.id} COP système si la pompe existante est comptée en entier", Q.v / E_tot, "-",
+                    f"{Q.v:.2f} / {E_tot:.3f}", hyp(Q, cop, e.auxiliaires, p_tot, cal.heures_production, "H57")))
             r.donnees[f"{cle}.raccordement_source"] = e.raccordement_source
             r.donnees[f"{cle}.fluide"] = e.fluide
             r.donnees[f"{cle}.PRG"] = str(e.prg_fluide.v)                     # [H64], contrôlé au module 4
@@ -238,13 +243,13 @@ def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charg
     src = inv.source(sol.source)
     b_site = next(b for b in site.besoins if b.id == sol.besoin)
     ch = inv.chaudieres[b_site.chaudiere]
-    reduc = charge[ch.id].v / ch.energie_utile_an.v
+    reduc = charge[ch.id].v / ch.energie_utile_an.v if ch.energie_utile_an.v else 0.0   # chaudière à l'arrêt
     deb = r.ajouter("debit_appoint", Calcul(f"{sol.id} débit d'appoint après les mesures précédentes", ch.debit_appoint.v * reduc,
                     "m3/h", f"{ch.debit_appoint.v:.4f} x {charge[ch.id].v:.2f} / {ch.energie_utile_an.v:.2f}",
                     hyp(ch.debit_appoint, charge[ch.id], "H48")))
     dT = b_site.T_cible.v - b_site.T_entree.v
     Pb = r.ajouter("P_besoin", Calcul(f"{sol.id} besoin d'appoint", puissance_eau_kW(deb.v, dT), "kW",
-                   f"{deb.v:.4f} x {CP_KWH_M3_K:.4f} x {dT:g}", hyp(deb, b_site.T_entree, b_site.T_cible)))
+                   f"{deb.v:.4f} x {CP_KWH_M3_K:.4f} x {dT:g}", hyp(deb, b_site.T_entree, b_site.T_cible, "H09")))
     Ps = src.puissance["production"]
     Pc = min(Pb.v, sol.P_echangeur.v, Ps.v)
     P = r.ajouter("P_couverte", Calcul(f"{sol.id} puissance couverte", Pc, "kW",
@@ -255,8 +260,9 @@ def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charg
     r.controler("simultanéité", periode in src.puissance, f"source disponible pendant la période « {periode} » du besoin")
     r.controler("pincement", b_site.T_cible.v <= src.T_disponible.v - sol.pincement.v,
                 f"cible {b_site.T_cible.v:g} ≤ source {src.T_disponible.v:g} - {sol.pincement.v:g} K")
-    r.controler("besoin couvert", Pb.v <= min(sol.P_echangeur.v, Ps.v),
-                f"besoin {Pb.v:.1f} kW ≤ min(échangeur {sol.P_echangeur.v:g}, source {Ps.v:.1f}) kW")
+    # une couverture partielle est valable : la vapeur finit le chauffage
+    part = Pc / Pb.v if Pb.v else 0.0
+    r.controler("chaleur valorisée", Pc > 0, f"{Pc:.1f} kW récupérés pour un besoin de {Pb.v:.1f} kW (couverture {part:.0%})")
     preleve.setdefault(sol.source, []).append((sol.id, Pc))
     _reduire(charge, ch.id, Q, sol.id)
     r.ajouter("E_utile_chaudiere_apres", charge[ch.id])

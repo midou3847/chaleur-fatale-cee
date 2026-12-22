@@ -10,7 +10,7 @@ Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, ho
 2. fait l'inventaire des sources et des besoins ;
 3. teste la compatibilité de température et de simultanéité de chaque couple ;
 4. applique les fiches CEE **en vigueur à la date du projet** (version, conditions, formule) et refuse les fiches abrogées ;
-5. calcule le gaz évité dans l'ordre (non-additivité), les euros, le CO₂ et les primes ;
+5. calcule le gaz évité dans l'ordre (non-additivité), les euros, le CO₂ et les primes (module 5, à faire) ;
 6. trace chaque chiffre (formule, entrées, hypothèses).
 
 ## Limite assumée
