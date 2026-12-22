@@ -54,7 +54,7 @@ solutions:
     besoin: [eau_nettoyage, ecs_vestiaires]
     architecture_v03:
       etage_1: "échangeur direct 10 -> 30 °C sur la boucle (sans électricité, sans CEE)"
-      etage_2: "PAC R1234ze [H64] 30 -> 50 °C ; évaporateur sur la source 35 -> 32 °C [H66] ; condenseur sur boucle de recirculation du ballon, taux 2 [H67] -> entrée condenseur 43,3 °C > 35 °C (condition II.3 j)"
+      etage_2: "PAC R1234ze [H64] 30 -> 50 °C ; évaporateur sur la source 35 -> 32 °C [H66], raccordé par bouteille de découplage avec pompe dédiée ; condenseur sur boucle de recirculation du ballon, taux 2 [H67] -> entrée condenseur 43,3 °C > 35 °C (condition II.3 j)"
       finition: "vapeur 50 -> 60 °C [H65]"
     fiche_cee: IND-UT-137
     variantes_ecartees:

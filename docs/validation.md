@@ -30,7 +30,8 @@
 ## Ouvert
 - Lecture de la condition j (référence 35 °C ou moyenne 33,5 °C de la boucle) et validité d'une boucle de recirculation → délégataire CEE
 - Rendement de la PAC : la marge est de 8 % seulement (minimum 0,506, base 0,55) → données fabricant à 5 à 10 points de fonctionnement
-- Auxiliaires réels de la PAC (1,5 kW supposés)
+- Auxiliaires réels de la PAC (1,5 kW supposés ; il reste 0,73 kW avant de passer sous le COP minimal de 5,9)
+- Pompe existante de la boucle du condenseur : découplage hydraulique et pompe dédiée retenus le 22/12/2026, donc pompe existante non comptée. Un délégataire doit confirmer cette lecture. Comptée au prorata du débit, elle ramène le COP à 5,55 : PAC inéligible
 - Usage « procédé » pour IND-UT-103 (sinon 525 MWhc au lieu de 896)
 - Coût de la condensation fixe si le site réel est en HP flottante
 - Gain de rendement de l'économiseur (+4 points), enthalpies de vapeur, facteurs CO₂, prix → sources datées

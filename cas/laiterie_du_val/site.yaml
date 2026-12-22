@@ -36,6 +36,7 @@ equipements:
     T_condensation: {v: 38, u: °C, h: H14}
     T_boucle_aller: {v: 35, u: °C, h: H16}
     T_boucle_retour: {v: 30, u: °C, h: H17}
+    P_pompe_boucle: {v: 8.7, u: kW, h: H28}
     charge_production: {v: 0.70, u: "-", h: H15}
     charge_hors_production: {v: 0.35, u: "-", h: H18}
 
@@ -100,6 +101,7 @@ conception:
         rendement_carnot: {v: 0.55, u: "-", h: H62}
         pincement: {v: 3, u: K, h: H60}
         auxiliaires: {v: 1.5, u: kW, h: H63}
+        raccordement_source: decouple   # bouteille de découplage + pompe dédiée (décision du 22/12/2026)
         prg_fluide: {v: "<1", u: PRG, h: H64}
       - type: finition_vapeur
 

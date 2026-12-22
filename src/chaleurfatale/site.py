@@ -119,6 +119,7 @@ class GroupeFroid(_Strict):
     T_condensation: degC
     T_boucle_aller: degC                     # eau chaude sortant du condenseur : la chaleur fatale
     T_boucle_retour: degC
+    P_pompe_boucle: kW                       # pompe existante de la boucle du condenseur (électrique)
     charge_production: fraction
     charge_hors_production: fraction
 
@@ -187,7 +188,11 @@ class EtagePAC(_Strict):
     recirculation: sans_unite                # débit recirculé / débit d'eau neuve, côté condenseur
     rendement_carnot: rendement_exergetique  # COP réel / COP de Carnot
     pincement: pincement_K                   # au condenseur et à l'évaporateur
-    auxiliaires: kW                          # pompes ajoutées et existantes (fiche IND-UT-137)
+    auxiliaires: kW                          # pompes dédiées à la PAC : évaporateur et recirculation du condenseur
+    # IND-UT-137 compte les pompes qui alimentent l'évaporateur, « préexistantes ou non » :
+    #   decouple        bouteille de découplage et pompe dédiée : la pompe existante n'alimente pas l'évaporateur
+    #   piquage_direct  la pompe existante alimente l'évaporateur : comptée au prorata des débits
+    raccordement_source: Literal["decouple", "piquage_direct"]
     prg_fluide: _en("PRG", texte=True)
     fluide: str
 

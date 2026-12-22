@@ -185,3 +185,30 @@ def test_criblage(brut):
     assert p.verdict == "direct" and p.ratio_puissance > 1
     p = pistes[("compresseur_air.huile", "eau_nettoyage")]
     assert "ne couvre que" in p.motif                               # 39 kW pour 145 kW
+
+
+# ------------------------------------------------------------ pompe existante de la boucle (IND-UT-137)
+
+def test_decouplage_pompe_existante_non_comptee(res):
+    s1 = res["S1"]
+    assert s1.donnees["etage2.raccordement_source"] == "decouple"
+    assert "H28" not in s1["etage2.E_elec"].hypotheses
+    assert s1["etage2.debit_evaporateur"].v == pytest.approx(15.52, abs=0.01)
+    assert s1["etage2.debit_boucle"].v == pytest.approx(96.32, abs=0.01)
+    assert s1["etage2.COP_systeme"].v > 5.9 > s1["etage2.COP_si_pompe_comptee"].v     # la fragilité reste visible
+
+
+def test_piquage_direct_compte_la_pompe_au_prorata(brut):
+    d, reg = copy.deepcopy(brut[0]), brut[1]
+    d["conception"][0]["etages"][1]["raccordement_source"] = "piquage_direct"
+    s1 = resultats(d, reg)[0]["S1"]
+    assert "H28" in s1["etage2.E_elec"].hypotheses
+    assert s1["etage2.COP_systeme"].v == pytest.approx(5.55, abs=0.01)
+    assert s1["etage2.COP_systeme"].v == pytest.approx(s1["etage2.COP_si_pompe_comptee"].v)
+
+
+def test_debit_evaporateur_superieur_a_la_boucle(brut):
+    def m(d, reg):
+        d["conception"][0]["etages"][1]["T_sortie_source"] = {"v": 34.8, "u": "°C", "h": "H90"}
+        _hyp(reg, "H90", 34.8, "°C")
+    assert "débit de la boucle suffisant" in echecs(brut, m)

@@ -23,6 +23,7 @@ H23,T eau récupérée compresseur,65,°C,B,documentation fabricants,
 H24,règle : baisse des fumées pour 1 point de rendement PCI,20,K/point,B,ordre de grandeur usuel des économiseurs gaz (1 point par 20 à 22 K) ; borne la plus favorable retenue pour le contrôle,"citer un guide (ADEME, ATEE) ou une donnée constructeur"
 H25,pincement minimal fumées sortantes / eau alimentaire,20,K,C,hypothèse d'ingénieur pour un économiseur non condensant,donnée constructeur
 H27,point de rosée de l'eau des fumées de gaz naturel,57,°C,B,ordre de grandeur pour un excès d'air usuel (connaissance générale),citer une source
+H28,puissance électrique de la pompe existante de la boucle du condenseur,8.7,kW,C,estimation : 96 m3/h x 20 mCE / rendement 0.6 ; aucune donnée de site,relever la plaque et le point de fonctionnement
 H30,puissance utile chaudière,2500,kW,C,choix du cas fictif,
 H31,rendement PCI sans économiseur,0.88,-,B,ordre de grandeur chaudière vapeur,citer une source
 H32,T fumées sans économiseur,220,°C,B,ordre de grandeur,citer une source
@@ -54,7 +55,7 @@ H59,T fumées après économiseur,130,°C,B,"économiseur non condensant usuel, 
 H60,pincement PAC (condenseur et évaporateur),3,K,B,valeur courante de pré-dimensionnement,
 H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
 H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,B,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
-H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,estimation ; la fiche compte les auxiliaires préexistants,chiffrer avec débits et pertes de charge
+H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 15.5 m3/h x 10 mCE / 0.5 = 0.85 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; arrondi à 1.5. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
 H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),50,°C,C,choix de conception v0.3,
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),

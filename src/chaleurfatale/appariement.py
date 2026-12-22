@@ -22,7 +22,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .inventaire import Inventaire
-from .site import ChaineEauChaude, EchangeurRecuperation, Economiseur, EtageDirect, EtageFinitionVapeur, EtagePAC, Site
+from .site import (ChaineEauChaude, EchangeurRecuperation, Economiseur, EtageDirect, EtageFinitionVapeur, EtagePAC,
+                   GroupeFroid, Site)
 from .thermo.eau import CP_KWH_M3_K, puissance_eau_kW
 from .thermo.pac import cop_carnot_chaud, temperature_entree_condenseur
 from .trace import Calcul, hyp
@@ -157,13 +158,23 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
                           hyp(e.T_sortie, e.T_sortie_source, e.pincement)))
             cop = r.ajouter(f"{cle}.COP_compresseur", Calcul(f"{sol.id} COP compresseur", e.rendement_carnot.v * carnot, "-",
                             f"{e.rendement_carnot.v:g} x {carnot:.3f}", hyp(C, e.rendement_carnot)))
-            Ea = r.ajouter(f"{cle}.E_aux", Calcul(f"{sol.id} électricité auxiliaires", e.auxiliaires.v * cal.heures_production.v / 1000,
-                           "MWh/an", f"{e.auxiliaires.v:g} x {cal.heures_production.v:g} / 1000", hyp(e.auxiliaires, cal.heures_production, "H57")))
+            Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{sol.id} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
+                            f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
+            pompe = _pompe_existante(r, cle, sol, e, site, source, Pev)
+            P_aux, f_aux, h_aux = e.auxiliaires.v, f"{e.auxiliaires.v:g}", hyp(e.auxiliaires)
+            if pompe and e.raccordement_source == "piquage_direct":
+                P_aux, f_aux, h_aux = P_aux + pompe.v, f"({f_aux} + {pompe.v:.2f})", h_aux | pompe.hypotheses
+            Ea = r.ajouter(f"{cle}.E_aux", Calcul(f"{sol.id} électricité auxiliaires", P_aux * cal.heures_production.v / 1000,
+                           "MWh/an", f"{f_aux} x {cal.heures_production.v:g} / 1000", hyp(h_aux, cal.heures_production, "H57")))
             E = r.ajouter(f"{cle}.E_elec", Calcul(f"{sol.id} électricité PAC", Q.v / cop.v + Ea.v, "MWh/an",
                           f"{Q.v:.2f} / {cop.v:.3f} + {Ea.v:.3f}", hyp(Q, cop, Ea)))
             r.ajouter(f"{cle}.COP_systeme", Calcul(f"{sol.id} COP système", Q.v / E.v, "-", f"{Q.v:.2f} / {E.v:.3f}", hyp(Q, E)))
-            Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{sol.id} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
-                            f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
+            if pompe:                                # sensibilité affichée quel que soit le raccordement
+                E_pr = Q.v / cop.v + (e.auxiliaires.v + pompe.v) * cal.heures_production.v / 1000
+                r.ajouter(f"{cle}.COP_si_pompe_comptee", Calcul(
+                    f"{sol.id} COP système si la pompe existante est comptée au prorata", Q.v / E_pr, "-",
+                    f"{Q.v:.2f} / {E_pr:.3f}", hyp(Q, cop, e.auxiliaires, pompe, cal.heures_production, "H57")))
+            r.donnees[f"{cle}.raccordement_source"] = e.raccordement_source
             r.donnees[f"{cle}.fluide"] = e.fluide
             r.donnees[f"{cle}.PRG"] = e.prg_fluide.v                     # [H64], contrôlé au module 4
             r.controler(f"étage {k} source refroidie", e.T_sortie_source.v < Ts.v,
@@ -192,6 +203,28 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
     _reduire(charge, sol.chaudiere, r["Q_remplace_vapeur"], sol.id)
     r.ajouter("E_utile_chaudiere_apres", charge[sol.chaudiere])
     return r
+
+
+def _pompe_existante(r: Resultat, cle: str, sol: ChaineEauChaude, e: EtagePAC, site: Site, source, Pev: Calcul) -> Calcul | None:
+    """Part de la pompe existante de la boucle qui revient à l'évaporateur, au prorata des débits.
+
+    q = P / (rho.cp x dT), pour l'évaporateur et pour la boucle du condenseur en production.
+    Renvoie None si la source n'est pas un groupe froid (pas de pompe de boucle décrite).
+    """
+    eq = site.equipement(source.equipement)
+    if not isinstance(eq, GroupeFroid) or e.T_sortie_source.v >= eq.T_boucle_aller.v:
+        return None                                  # le second cas échoue déjà au contrôle « source refroidie »
+    P_cond = source.puissance["production"]
+    dTe, dTb = eq.T_boucle_aller.v - e.T_sortie_source.v, eq.T_boucle_aller.v - eq.T_boucle_retour.v
+    qe = r.ajouter(f"{cle}.debit_evaporateur", Calcul(f"{sol.id} débit à l'évaporateur", Pev.v / (CP_KWH_M3_K * dTe), "m3/h",
+                   f"{Pev.v:.2f} / ({CP_KWH_M3_K:.4f} x {dTe:g})", hyp(Pev, eq.T_boucle_aller, e.T_sortie_source, "H09")))
+    qb = r.ajouter(f"{cle}.debit_boucle", Calcul(f"{sol.id} débit de la boucle du condenseur", P_cond.v / (CP_KWH_M3_K * dTb), "m3/h",
+                   f"{P_cond.v:.1f} / ({CP_KWH_M3_K:.4f} x {dTb:g})", hyp(P_cond, eq.T_boucle_aller, eq.T_boucle_retour, "H09")))
+    r.controler("débit de la boucle suffisant", qe.v <= qb.v,
+                f"évaporateur {qe.v:.1f} ≤ boucle {qb.v:.1f} m3/h : l'évaporateur reçoit l'eau à {eq.T_boucle_aller.v:g} °C sans mélange")
+    return r.ajouter(f"{cle}.P_pompe_existante", Calcul(f"{sol.id} part de la pompe existante au prorata du débit",
+                     eq.P_pompe_boucle.v * qe.v / qb.v, "kW", f"{eq.P_pompe_boucle.v:g} x {qe.v:.2f} / {qb.v:.2f}",
+                     hyp(eq.P_pompe_boucle, qe, qb)))
 
 
 def _reduire(charge: dict[str, Calcul], ch: str, Q: Calcul, par: str) -> None:
