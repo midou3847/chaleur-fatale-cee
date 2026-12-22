@@ -21,19 +21,19 @@ def calculer(eta_pac=0.55, aux_kW=1.5):
     r["jours"] = 48 * 5 - 8
     r["h_prod"] = r["jours"] * 16
     r["h_hors"] = 8760 - r["h_prod"]
-    # 2. Groupe froid [H11 H12 H15]
+    # 2. Groupe froid [H11 H12 H15 H18]
     q_cond = lambda ch: ch * 600 + ch * 600 / 3.0
     r["E_cond_MWh"] = (q_cond(0.70) * r["h_prod"] + q_cond(0.35) * r["h_hors"]) / 1000
     # 3. Compresseur [H20 H21 H22]
     r["P_recup_comp_kW"] = 75 * 0.70 * 0.75
-    # 4. Besoins [H40 H41 H42 H47]
+    # 4. Besoins [H39 H40 H41 H42 H47]
     m3j = 40 + 3
     r["E_besoin_60_MWh"] = m3j * CP * 50 * r["jours"] / 1000
     r["Q_direct_MWh"] = m3j * CP * (30 - 10) * r["jours"] / 1000           # échangeur direct 10 -> 30 °C
     r["Q_pac_MWh"] = m3j * CP * (50 - 30) * r["jours"] / 1000              # PAC 30 -> 50 °C [H65]
     r["Q_finition_MWh"] = m3j * CP * (60 - 50) * r["jours"] / 1000         # vapeur 50 -> 60 °C
     r["P_pac_moy_kW"] = r["Q_pac_MWh"] * 1000 / r["h_prod"]
-    # 5. Vapeur [H30 H33 H36 H44]
+    # 5. Vapeur [H30 H33 H36 H38 H44]
     P_util = 2500 * 0.50
     r["vapeur_t_h"] = P_util / (2781 - 440) * 3.6
     r["appoint_m3_h_avant"] = (1 - 0.69) * r["vapeur_t_h"]

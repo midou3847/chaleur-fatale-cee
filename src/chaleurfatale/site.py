@@ -8,7 +8,7 @@ Le chargement refuse le fichier, avec la liste complète des problèmes, si :
   - un champ est inconnu (faute de frappe) ou manquant ;
   - une unité n'est pas celle attendue (aucune conversion silencieuse : 0,6 MW est refusé, il faut 600 kW) ;
   - un renvoi Hxx n'existe pas dans le registre, ou son unité diffère ;
-  - la valeur écrite dans le site ne figure pas dans la ligne du registre (les deux ont divergé) ;
+  - la valeur écrite dans le site diffère de celle du registre (les deux ont divergé) ;
   - une valeur est physiquement incohérente (charge > 1, cible plus froide que l'entrée...).
 
 Les lignes du registre qu'aucune grandeur n'utilise sont signalées en avertissement, pas en erreur.
@@ -77,7 +77,7 @@ class _Strict(BaseModel):
 
 # ---------------------------------------------------------------- blocs du site
 
-ModeCEE = Literal["1x8h", "2x8h", "3x8h_arret_weekend", "3x8h_sans_arret"]
+ModeCEE = Literal["1x8h", "2x8h", "3x8h_avec_arret_weekend", "3x8h_sans_arret_weekend"]   # clés d'IND-UT-103
 
 
 class Meta(_Strict):
@@ -209,10 +209,11 @@ def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
             continue
         if g.u != h.unite:
             err.append(f"{chemin} : unité « {g.u} » mais {g.h} est en « {h.unite} »")
-        admises = h.valeurs_admises()
-        if not any(g.v == a if isinstance(a, str) or isinstance(g.v, str) else abs(g.v - a) < 1e-9
-                   for a in admises):
-            err.append(f"{chemin} : valeur {g.v} absente de {g.h} (« {h.valeur} ») : site et registre ont divergé")
+        attendu = h.valeur_lue()
+        if isinstance(g.v, float) != isinstance(attendu, float):
+            err.append(f"{chemin} : {g.v} et {g.h} (« {h.valeur} ») ne sont pas du même type (nombre ou texte)")
+        elif (abs(g.v - attendu) > 1e-9) if isinstance(attendu, float) else (g.v != attendu):
+            err.append(f"{chemin} : valeur {g.v} différente de {g.h} (« {h.valeur} ») : site et registre ont divergé")
 
     chaudieres = {e.id for e in site.equipements if isinstance(e, ChaudiereVapeur)}
     for b in site.besoins:
@@ -260,6 +261,8 @@ def charger_site(chemin: str | Path) -> tuple[Site, dict[str, Hypothese], list[s
     """Lit site.yaml et son registre. Renvoie (site, registre, avertissements)."""
     chemin = Path(chemin)
     donnees = yaml.safe_load(chemin.read_text(encoding="utf-8"))
+    if not isinstance(donnees, dict):
+        raise DonneesInvalides([f"{chemin.name} est vide ou n'est pas un dictionnaire YAML"])
     nom_registre = (donnees.get("meta") or {}).get("registre", "hypotheses.csv")
     registre = charger_registre(chemin.parent / nom_registre)
     site, avertissements = valider_site(donnees, registre)

@@ -24,7 +24,7 @@ equipements:
     T_condensation_C: 38            # [H14]
     boucle_condenseur: {aller_C: 35, retour_C: 30, regulation: "fixe toute l'année, pas de HP flottante aujourd'hui"}   # [H16]
     refroidissement: "aéroréfrigérant sec"
-    charge_moyenne: {production: 0.70, hors_production: 0.35}           # [H15]
+    charge_moyenne: {production: 0.70, hors_production: 0.35}           # [H15 H18]
   compresseur_air:
     type: "à vis lubrifié"
     P_elec_nominale_kW: 75          # [H20]
@@ -43,7 +43,7 @@ equipements:
     T_bache_C: 105                  # [H37]
     retour_condensats: 0.69         # [H44] donnée primaire ; appoint calculé (~0,6 m3/h)
 
-besoins_chaleur:                     # [H40 H41 H42 H47]
+besoins_chaleur:                     # [H39 H40 H41 H42 H47]
   eau_nettoyage: {volume_m3_jour: 40, T_entree_C: 10, T_cible_C: 60, stockage: "ballon tampon 20 m3 [H46]"}
   ecs_vestiaires: {volume_m3_jour: 3, T_entree_C: 10, T_cible_C: 60}
   prechauffage_eau_appoint_chaudiere: {T_entree_C: 15, T_cible_C: 55, debit: "calculé, proportionnel à la vapeur [H48]"}

@@ -28,7 +28,7 @@ Date : 22/12/2026. Remplace la v0.2, gardée pour l'historique. Tous les chiffre
 | Total | 43 × 1,163 × 50 × 232 | **580,0** | bilan fermé (test) |
 
 ## 4. PAC et conditions d'IND-UT-137
-- **Condition j :** boucle de recirculation avec un taux de 2, entrée du condenseur à (30 + 2 × 50) / 3 = **43,3 °C**. C'est plus que 35 °C, la température la plus haute de la chaleur fatale (lecture prudente). Marge : **8,3 K**. La condition est remplie dès que le taux de recirculation dépasse 1.
+- **Condition j :** boucle de recirculation avec un taux de 2, entrée du condenseur à (30 + 2 × 50) / 3 = **43,3 °C**. C'est plus que 35 °C, la température la plus haute de la chaleur fatale (lecture prudente). Marge : **8,3 K**. La condition est remplie dès que le taux de recirculation r dépasse 1/3 : (30 + 50 r) / (1 + r) > 35 °C donne r > 1/3. Avec r = 2, la marge est confortable.
 - **COP de Carnot :** condensation à 53 °C, évaporation à 29 °C (source refroidie de 35 à 32 °C [H66], pincement de 3 K [H60]), soit 326,15 / 24 = **13,59**.
 - **Seuil :** ΔT = 50 − 32 = 18 K, inférieur à 30 K, donc **COP minimal de 5,9**.
 - **Auxiliaires :** 1,5 kW × 3 712 h = **5,6 MWh/an** [H63].
@@ -44,7 +44,7 @@ Date : 22/12/2026. Remplace la v0.2, gardée pour l'historique. Tous les chiffre
 - **Variantes écartées :** la PAC seule de 10 à 55 °C et les deux PAC en série. Leur entrée condenseur est à 10 °C, donc la condition j n'est pas remplie. En lecture « série », Q serait limité à la sortie de la dernière PAC.
 
 ## 5. Vapeur et appoint
-- Débit de vapeur : 1 250 / (2 781 − 440) × 3,6 = **1,92 t/h** [H36]. Appoint avant projet : (1 − 0,69) × 1,92 = **0,596 m³/h**.
+- Débit de vapeur : 1 250 / (2 781 − 440) × 3,6 = **1,92 t/h** [H36 H38]. Appoint avant projet : (1 − 0,69) × 1,92 = **0,596 m³/h**.
 - Après S1, la vapeur baisse de 464 / 4 640 = 10 %, donc l'appoint passe à **0,536 m³/h**.
 - Besoin d'appoint : 0,536 × 1,163 × 40 = **24,9 kW** ; × 3 712 h = **92,6 MWh/an**. Couvert par les 39,4 kW du compresseur ✓.
 - **IND-UT-103 :** P_cee = min(P_échangeur 35, P_compresseur 75) = 35 kW, d'où 25 600 × 35 = **896 MWhc** (usage procédé, 2×8 h). En usage chauffage/ECS, on tomberait à 525 MWhc : le classement de l'usage est à confirmer.

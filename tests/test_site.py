@@ -73,16 +73,42 @@ def test_renvoi_manquant_refuse(base):
 def test_divergence_site_registre_refusee(base):
     d, r = copy.deepcopy(base[0]), base[1]
     groupe_froid(d)["EER"]["v"] = 3.5                                   # registre H12 = 3.0
-    assert "valeur 3.5 absente de H12" in erreurs(d, r)
+    assert "valeur 3.5 différente de H12" in erreurs(d, r)
 
 
-def test_valeur_composee_du_registre(base):
+def test_une_valeur_par_ligne_du_registre(base):
+    r = base[1]
+    assert r["H15"].valeur_lue() == 0.70 and r["H18"].valeur_lue() == 0.35
+    assert r["H10"].valeur_lue() == "R717" and r["H64"].valeur_lue() == "<1"
+
+
+def test_charges_inversees_refusees(base):
+    """Faille corrigée : avec une ligne « 0.70 / 0.35 », l'inversion des deux charges passait."""
     d, r = copy.deepcopy(base[0]), base[1]
-    assert r["H15"].valeurs_admises() == [0.70, 0.35]
-    assert r["H62"].valeurs_admises() == [0.55]                         # la plage est un commentaire
-    assert r["H10"].valeurs_admises() == ["R717"]
-    groupe_froid(d)["charge_hors_production"]["v"] = 0.4
-    assert "absente de H15" in erreurs(d, r)
+    gf = groupe_froid(d)
+    gf["charge_production"]["v"], gf["charge_hors_production"]["v"] = 0.35, 0.70
+    msg = erreurs(d, r)
+    assert "différente de H15" in msg and "différente de H18" in msg
+
+
+def test_nombre_contre_texte_refuse(base):
+    d, r = copy.deepcopy(base[0]), base[1]
+    groupe_froid(d)["fluide"] = {"v": 717, "u": "-", "h": "H10"}
+    assert "valeur texte attendue" in erreurs(d, r)
+
+
+def test_modes_cee_identiques_aux_cles_de_la_fiche_103():
+    import typing
+    from chaleurfatale.site import ModeCEE
+    fiche = yaml.safe_load((CAS.parent.parent / "fiches" / "IND-UT-103.yaml").read_text(encoding="utf-8"))
+    for usage in fiche["formule"]["forfaits_kWh_cumac_par_kW"].values():
+        assert set(usage) == set(typing.get_args(ModeCEE))
+
+
+def test_yaml_vide_refuse(tmp_path):
+    (tmp_path / "site.yaml").write_text("", encoding="utf-8")
+    with pytest.raises(DonneesInvalides, match="vide"):
+        charger_site(tmp_path / "site.yaml")
 
 
 @pytest.mark.parametrize("champ, valeur, attendu", [
@@ -96,7 +122,7 @@ def test_incoherences_physiques(base, champ, valeur, attendu):
     # registre ajusté pour isoler le contrôle physique du contrôle de divergence
     r = dict(base[1])
     h = groupe_froid(d)[champ]["h"]
-    r[h] = Hypothese(h, "test", str(valeur), r[h].unite, "C", "test")
+    r[h] = Hypothese(h, "test", str(float(valeur)), r[h].unite, "C", "test")
     assert attendu in erreurs(d, r)
 
 
@@ -130,13 +156,32 @@ def test_toutes_les_erreurs_d_un_coup(base):
 
 # ------------------------------------------------------------ registre
 
-def test_registre_invalide(tmp_path):
+ENTETE = "id,parametre,valeur,unite,niveau,source,a_faire\n"
+
+
+def messages_registre(tmp_path, lignes):
     p = tmp_path / "h.csv"
-    p.write_text("id,parametre,valeur,unite,niveau,source,a_faire\n"
-                 "H01,a,1,kW,D,src,\n"
-                 "H01,b,2,kW,A,,\n"
-                 "X1,c,3,kW,A,src,\n", encoding="utf-8")
+    p.write_text(ENTETE + lignes, encoding="utf-8")
     with pytest.raises(RegistreInvalide) as e:
         charger_registre(p)
-    msg = " | ".join(e.value.erreurs)
+    return " | ".join(e.value.erreurs)
+
+
+def test_registre_invalide(tmp_path):
+    msg = messages_registre(tmp_path, "H01,a,1,kW,D,src,\nH01,b,2,kW,A,,\nX1,c,3,kW,A,src,\n")
     assert "niveau « D »" in msg and "id en double" in msg and "source manquante" in msg and "id invalide" in msg
+
+
+def test_registre_colonne_en_trop(tmp_path):
+    """Faille corrigée : une virgule non protégée dans la source (53,8 kW) passait sans erreur."""
+    msg = messages_registre(tmp_path, "H34,rendement,0.92,-,B,recoupé (53,8 kW),citer\n")
+    assert "nombre de colonnes" in msg
+
+
+@pytest.mark.parametrize("valeur, attendu", [
+    ("0,75", "virgule décimale"),
+    ("0.70 / 0.35", "plusieurs valeurs"),
+    ("50 -> 60", "plusieurs valeurs"),
+])
+def test_registre_valeur_mal_ecrite(tmp_path, valeur, attendu):
+    assert attendu in messages_registre(tmp_path, f'H01,a,"{valeur}",-,C,src,\n')

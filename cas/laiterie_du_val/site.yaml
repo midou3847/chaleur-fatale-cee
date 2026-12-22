@@ -37,7 +37,7 @@ equipements:
     T_boucle_aller: {v: 35, u: °C, h: H16}
     T_boucle_retour: {v: 30, u: °C, h: H17}
     charge_production: {v: 0.70, u: "-", h: H15}
-    charge_hors_production: {v: 0.35, u: "-", h: H15}
+    charge_hors_production: {v: 0.35, u: "-", h: H18}
 
   - type: compresseur_air
     id: compresseur_air
@@ -55,7 +55,7 @@ equipements:
     charge_production: {v: 0.50, u: "-", h: H33}
     marche_hors_production: false
     h_vapeur: {v: 2781, u: kJ/kg, h: H36}
-    h_eau_bache: {v: 440, u: kJ/kg, h: H36}
+    h_eau_bache: {v: 440, u: kJ/kg, h: H38}
     retour_condensats: {v: 69, u: "%", h: H44}
 
 besoins:
@@ -77,4 +77,4 @@ besoins:
     id: appoint_chaudiere
     chaudiere: chaudiere
     T_entree: {v: 15, u: °C, h: H49}
-    T_cible: {v: 55, u: °C, h: H47}
+    T_cible: {v: 55, u: °C, h: H39}
