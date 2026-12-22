@@ -56,6 +56,7 @@ equipements:
     marche_hors_production: false
     h_vapeur: {v: 2781, u: kJ/kg, h: H36}
     h_eau_bache: {v: 440, u: kJ/kg, h: H38}
+    T_eau_alimentaire: {v: 105, u: °C, h: H37}
     retour_condensats: {v: 69, u: "%", h: H44}
 
 besoins:
@@ -84,6 +85,8 @@ conception:
   - type: chaine_eau_chaude
     id: S1
     source: groupe_froid.condenseur
+    montage_source: parallele        # échangeur direct et évaporateur reçoivent tous deux la boucle à 35 °C
+    chaudiere: chaudiere
     besoins: [eau_nettoyage, ecs_vestiaires]
     etages:
       - type: echangeur_direct
@@ -99,7 +102,6 @@ conception:
         auxiliaires: {v: 1.5, u: kW, h: H63}
         prg_fluide: {v: "<1", u: PRG, h: H64}
       - type: finition_vapeur
-        chaudiere: chaudiere
 
   - type: echangeur_recuperation
     id: S2
@@ -113,3 +115,5 @@ conception:
     chaudiere: chaudiere
     rendement_apres: {v: 0.92, u: "-", h: H34}
     T_fumees_apres: {v: 130, u: °C, h: H59}
+    pincement_min: {v: 20, u: K, h: H25}
+    regle_rendement: {v: 20, u: K/point, h: H24}

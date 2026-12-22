@@ -32,9 +32,10 @@ def groupe_froid(d):
 def test_laiterie_se_charge():
     site, registre, avert = charger_site(CAS / "site.yaml")
     assert site.equipement("groupe_froid").P_froid.v == 600
-    assert len(list(site.grandeurs())) == 52
-    # une hypothèse de méthode (H57) n'est portée par aucune grandeur : avertissement, pas erreur
-    assert any(a.startswith("H57") for a in avert)
+    assert len(list(site.grandeurs())) == 55
+    # les hypothèses de méthode citées par le code ne sont pas signalées comme inutilisées
+    assert not any(a.startswith(("H48", "H56", "H57")) for a in avert)
+    assert any(a.startswith("H02") for a in avert)                       # effectif : réellement inutilisé
     assert len(site.conception) == 3
 
 
@@ -186,3 +187,24 @@ def test_registre_colonne_en_trop(tmp_path):
 ])
 def test_registre_valeur_mal_ecrite(tmp_path, valeur, attendu):
     assert attendu in messages_registre(tmp_path, f'H01,a,"{valeur}",-,C,src,\n')
+
+
+def test_hypothese_de_methode_absente_du_registre(base):
+    d, r = copy.deepcopy(base[0]), dict(base[1])
+    del r["H57"]
+    assert "hypothèse de méthode H57" in erreurs(d, r)
+
+
+@pytest.mark.parametrize("modif, attendu", [
+    (lambda d: d["conception"][0].update(source="groupe_froid.huile"), "source « groupe_froid.huile » inconnue"),
+    (lambda d: d["conception"][1].update(besoin="eau_nettoyage"), "seul un besoin d'appoint"),
+    (lambda d: d["conception"][2].update(chaudiere="chaudiere_2"), "chaudière « chaudiere_2 » inconnue"),
+    (lambda d: d["conception"][0]["etages"].insert(0, {"type": "finition_vapeur"}), "doit être le dernier étage"),
+    (lambda d: d["conception"][0]["besoins"].append("appoint_chaudiere"), "n'est pas un besoin d'eau chaude"),
+    (lambda d: d["conception"][0]["etages"][0]["pincement"].update(v=0), "≤ minimum physique 0"),
+    (lambda d: d["conception"][0]["etages"][1]["rendement_carnot"].update(v=1.0), "≥ maximum physique 1"),
+])
+def test_conception_refusee_au_chargement(base, modif, attendu):
+    d, r = copy.deepcopy(base[0]), base[1]
+    modif(d)
+    assert attendu in erreurs(d, r)

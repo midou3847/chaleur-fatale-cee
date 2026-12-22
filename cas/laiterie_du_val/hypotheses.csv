@@ -6,6 +6,7 @@ H04,fermetures,4,semaines/an,C,choix du cas fictif (3 sem. août + 1 sem. Noël)
 H05,jours fériés ouvrés hors fermetures,8,jours/an,C,calendrier : 11 fériés dont ~3 dans les semaines de fermeture ou le week-end,ajuster à une année donnée
 H06,jours de production par semaine,5,jours/semaine,C,"hypothèse (lundi à vendredi), détaille H03",
 H07,heures de production par jour,16,h/jour,C,"hypothèse (5 h - 21 h), détaille H03",
+H09,"chaleur massique de l'eau, prise constante",4.186,kJ/(kg.K),A,"tables IAPWS-IF97 ; variation < 0.3 % entre 10 et 70 °C ; masse volumique 1000 kg/m3 (983 à 60 °C, écart 1.7 %)",
 H10,fluide groupe froid,R717,-,B,usage courant en agroalimentaire,citer une source sectorielle
 H11,puissance froid nominale,600,kW,C,ordre de grandeur pour une laiterie moyenne,ratio kW froid / tonne produite
 H12,EER moyen,3.0,-,B,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
@@ -19,6 +20,9 @@ H20,puissance compresseur d'air,75,kW,C,choix du cas fictif,
 H21,charge moyenne compresseur,0.70,-,C,estimation d'ingénieur,sensibilité
 H22,part récupérable sur huile,0.75,-,B,documentation fabricants (récupération sur huile),citer 2 fabricants
 H23,T eau récupérée compresseur,65,°C,B,documentation fabricants,
+H24,règle : baisse des fumées pour 1 point de rendement PCI,20,K/point,B,ordre de grandeur usuel des économiseurs gaz (1 point par 20 à 22 K) ; borne la plus favorable retenue pour le contrôle,"citer un guide (ADEME, ATEE) ou une donnée constructeur"
+H25,pincement minimal fumées sortantes / eau alimentaire,20,K,C,hypothèse d'ingénieur pour un économiseur non condensant,donnée constructeur
+H27,point de rosée de l'eau des fumées de gaz naturel,57,°C,B,ordre de grandeur pour un excès d'air usuel (connaissance générale),citer une source
 H30,puissance utile chaudière,2500,kW,C,choix du cas fictif,
 H31,rendement PCI sans économiseur,0.88,-,B,ordre de grandeur chaudière vapeur,citer une source
 H32,T fumées sans économiseur,220,°C,B,ordre de grandeur,citer une source

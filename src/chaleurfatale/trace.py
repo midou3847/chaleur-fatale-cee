@@ -7,6 +7,18 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
+# Hypothèses de méthode : citées par le code et non par une grandeur du site. Le chargement vérifie
+# qu'elles existent au registre ; les constantes correspondantes sont comparées au registre par les tests.
+HYPOTHESES_DE_METHODE = {
+    "H09": "cp de l'eau constant (thermo/eau.py)",
+    "H27": "point de rosée des fumées de gaz naturel (appariement.py)",
+    "H48": "appoint proportionnel au débit de vapeur",
+    "H56": "eau chaude produite aujourd'hui par la vapeur",
+    "H57": "PAC à puissance constante, un seul point de fonctionnement",
+    "H61": "pincement par défaut du criblage",
+}
+
+
 @dataclass(frozen=True)
 class Calcul:
     nom: str

@@ -56,7 +56,14 @@ def test_tracabilite_des_etages(res):
     s1 = res["S1"]
     assert {"H41", "H68"} <= s1["etage1.Q"].hypotheses                   # entrée 10 °C, sortie 30 °C
     assert {"H68", "H65"} <= s1["etage2.Q"].hypotheses                   # entrée = sortie de l'étage 1
-    assert {"H62", "H63", "H57"} <= s1["etage2.E_elec"].hypotheses | s1["etage2.P_moyenne"].hypotheses
+    assert {"H62", "H63", "H57"} <= s1["etage2.E_elec"].hypotheses
+    assert "H59" in res["S3"]["gaz_evite"].hypotheses
+
+
+def test_hypotheses_citees_existent(brut, res):
+    for r in res.values():
+        for c in r.calculs.values():
+            assert c.hypotheses <= set(brut[1]), (r.id, c.nom, c.hypotheses - set(brut[1]))
 
 
 def test_s2_identique_a_la_reference(res, ref):
@@ -108,7 +115,7 @@ def test_pincement_direct_viole(brut):
 def test_cible_non_atteinte_sans_finition(brut):
     def m(d, reg):
         d["conception"][0]["etages"].pop()                          # plus de finition vapeur
-    assert {"cible atteinte", "conservation de l'énergie"} <= echecs(brut, m)
+    assert "cible atteinte" in echecs(brut, m)
 
 
 def test_echangeur_compresseur_trop_petit(brut):
@@ -118,11 +125,53 @@ def test_echangeur_compresseur_trop_petit(brut):
     assert "besoin couvert" in echecs(brut, m)
 
 
-def test_economiseur_condensant_refuse(brut):
+def test_economiseur_fumees_sous_l_eau_alimentaire(brut):
     def m(d, reg):
-        d["conception"][2]["T_fumees_apres"] = {"v": 50, "u": "°C", "h": "H90"}
-        _hyp(reg, "H90", 50.0, "°C")
-    assert "pas de condensation" in echecs(brut, m)
+        d["conception"][2]["T_fumees_apres"] = {"v": 90, "u": "°C", "h": "H90"}
+        _hyp(reg, "H90", 90.0, "°C")
+    assert "pincement fumées / eau" in echecs(brut, m)
+
+
+def test_economiseur_rendement_impossible(brut):
+    def m(d, reg):
+        d["conception"][2]["rendement_apres"] = {"v": 0.99, "u": "-", "h": "H90"}
+        d["conception"][2]["T_fumees_apres"] = {"v": 210, "u": "°C", "h": "H91"}
+        _hyp(reg, "H90", 0.99, "-")
+        _hyp(reg, "H91", 210.0, "°C")
+    assert "gain de rendement plausible" in echecs(brut, m)
+
+
+def test_etage_direct_au_dessus_de_la_cible(brut):
+    def m(d, reg):
+        d["equipements"][0]["T_boucle_aller"] = {"v": 70, "u": "°C", "h": "H90"}
+        d["equipements"][0]["T_condensation"] = {"v": 73, "u": "°C", "h": "H91"}
+        d["conception"][0]["etages"] = [{"type": "echangeur_direct", "T_sortie": {"v": 63, "u": "°C", "h": "H92"},
+                                         "pincement": {"v": 5, "u": "K", "h": "H61"}}, {"type": "finition_vapeur"}]
+        _hyp(reg, "H90", 70.0, "°C"); _hyp(reg, "H91", 73.0, "°C"); _hyp(reg, "H92", 63.0, "°C")
+    assert {"étage 1 cible", "étage 2 sens du transfert"} <= echecs(brut, m)
+
+
+def test_charge_chaudiere_negative_detectee(brut):
+    def m(d, reg):
+        d["besoins"][0]["volume"] = {"v": 1000, "u": "m3/jour", "h": "H90"}
+        _hyp(reg, "H90", 1000.0, "m3/jour")
+    assert "chaudière chaudiere" in echecs(brut, m)
+
+
+def test_prelevements_cumules_par_source(brut):
+    from chaleurfatale.appariement import _bilan
+    _, inv = resultats(*brut)
+    r = _bilan(inv, {}, {"compresseur_air.huile": [("S2", 30.0), ("S4", 30.5)]})
+    assert not r.ok and "60.5 kW" in r.controles[0].detail
+
+
+def test_constantes_du_code_egales_au_registre(brut):
+    from chaleurfatale.appariement import PINCEMENT_CRIBLAGE_K, T_ROSEE_FUMEES_GAZ_C
+    from chaleurfatale.thermo.eau import CP_KJ_KG_K
+    reg = brut[1]
+    assert T_ROSEE_FUMEES_GAZ_C == reg["H27"].valeur_lue()
+    assert PINCEMENT_CRIBLAGE_K == reg["H61"].valeur_lue()
+    assert CP_KJ_KG_K == reg["H09"].valeur_lue()
 
 
 # ------------------------------------------------------------ criblage

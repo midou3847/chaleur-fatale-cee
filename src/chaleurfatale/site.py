@@ -43,7 +43,8 @@ class Grandeur(BaseModel):
     h: str = Field(pattern=r"^H\d{2}$")
 
 
-def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float | None = None):
+def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float | None = None,
+        strict: bool = False):
     """Type « Grandeur exprimée en <unite> », avec bornes physiques facultatives."""
     def verifier(g: Grandeur) -> Grandeur:
         if g.u != unite:
@@ -54,10 +55,10 @@ def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float 
             return g
         if not isinstance(g.v, float):
             raise ValueError(f"valeur numérique attendue, trouvée « {g.v} »")
-        if mini is not None and g.v < mini:
-            raise ValueError(f"{g.v} < minimum physique {mini}")
-        if maxi is not None and g.v > maxi:
-            raise ValueError(f"{g.v} > maximum physique {maxi}")
+        if mini is not None and (g.v <= mini if strict else g.v < mini):
+            raise ValueError(f"{g.v} {'≤' if strict else '<'} minimum physique {mini}")
+        if maxi is not None and (g.v >= maxi if strict else g.v > maxi):
+            raise ValueError(f"{g.v} {'≥' if strict else '>'} maximum physique {maxi}")
         return g
     return Annotated[Grandeur, AfterValidator(verifier)]
 
@@ -69,7 +70,8 @@ sans_unite = _en("-", mini=0)
 texte = _en("-", texte=True)
 kJ_kg = _en("kJ/kg", mini=0)
 pourcent = _en("%", mini=0, maxi=100)
-kelvin = _en("K", mini=0)
+pincement_K = _en("K", mini=0, strict=True)   # un pincement nul suppose un échangeur infini
+rendement_exergetique = _en("-", mini=0, maxi=1, strict=True)
 
 
 class _Strict(BaseModel):
@@ -141,6 +143,7 @@ class ChaudiereVapeur(_Strict):
     marche_hors_production: bool
     h_vapeur: kJ_kg                          # enthalpie de la vapeur produite
     h_eau_bache: kJ_kg                       # enthalpie de l'eau alimentaire
+    T_eau_alimentaire: degC                  # eau qui entre dans l'économiseur éventuel
     retour_condensats: pourcent
 
 
@@ -174,7 +177,7 @@ Besoin = Annotated[Union[BesoinEauChaude, BesoinAppointChaudiere], Field(discrim
 class EtageDirect(_Strict):
     type: Literal["echangeur_direct"]
     T_sortie: degC
-    pincement: kelvin
+    pincement: pincement_K
 
 
 class EtagePAC(_Strict):
@@ -182,26 +185,33 @@ class EtagePAC(_Strict):
     T_sortie: degC                           # eau chaude en sortie de condenseur
     T_sortie_source: degC                    # eau de la boucle en sortie d'évaporateur
     recirculation: sans_unite                # débit recirculé / débit d'eau neuve, côté condenseur
-    rendement_carnot: fraction               # COP réel / COP de Carnot
-    pincement: kelvin                        # au condenseur et à l'évaporateur
+    rendement_carnot: rendement_exergetique  # COP réel / COP de Carnot
+    pincement: pincement_K                   # au condenseur et à l'évaporateur
     auxiliaires: kW                          # pompes ajoutées et existantes (fiche IND-UT-137)
     prg_fluide: _en("PRG", texte=True)
     fluide: str
 
 
 class EtageFinitionVapeur(_Strict):
+    """Dernier étage : la vapeur de la chaudière de la chaîne finit le chauffage jusqu'à la cible."""
     type: Literal["finition_vapeur"]
-    chaudiere: str
 
 
 Etage = Annotated[Union[EtageDirect, EtagePAC, EtageFinitionVapeur], Field(discriminator="type")]
 
 
 class ChaineEauChaude(_Strict):
-    """Une source qui chauffe un ou plusieurs besoins d'eau en étages successifs."""
+    """Une source qui chauffe un ou plusieurs besoins d'eau en étages successifs.
+
+    montage_source « parallele » : chaque étage qui puise dans la source reçoit l'eau de la boucle à sa
+    température disponible (débit partagé). Le montage en série n'est pas modélisé.
+    chaudiere : chaudière qui produit cette eau aujourd'hui [H56] et dont la charge baisse.
+    """
     type: Literal["chaine_eau_chaude"]
     id: str
     source: str                              # id de source de l'inventaire, ex. groupe_froid.condenseur
+    montage_source: Literal["parallele"]
+    chaudiere: str
     besoins: list[str]
     etages: list[Etage]
 
@@ -212,7 +222,7 @@ class EchangeurRecuperation(_Strict):
     source: str
     besoin: str
     P_echangeur: kW                          # puissance plaquée
-    pincement: kelvin
+    pincement: pincement_K
 
 
 class Economiseur(_Strict):
@@ -221,6 +231,8 @@ class Economiseur(_Strict):
     chaudiere: str
     rendement_apres: fraction
     T_fumees_apres: degC
+    pincement_min: pincement_K               # fumées sortantes - eau alimentaire entrante
+    regle_rendement: _en("K/point", mini=0, strict=True)   # baisse des fumées pour 1 point de rendement PCI
 
 
 Solution = Annotated[Union[ChaineEauChaude, EchangeurRecuperation, Economiseur], Field(discriminator="type")]
@@ -293,9 +305,50 @@ def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
         if isinstance(e, ChaudiereVapeur) and e.h_vapeur.v <= e.h_eau_bache.v:
             err.append(f"equipements[{e.id}] : enthalpie vapeur ≤ enthalpie eau")
 
+    err += _controles_conception(site)
+
     c = site.calendrier
     if (52 - c.semaines_fermeture.v) * c.jours_par_semaine.v - c.jours_feries.v <= 0:
         err.append("calendrier : aucun jour de production")
+    return err
+
+
+SUFFIXES_SOURCES = {"groupe_froid": "condenseur", "compresseur_air": "huile"}   # ids créés par l'inventaire
+
+
+def _controles_conception(site: Site) -> list[str]:
+    err: list[str] = []
+    sources = {f"{e.id}.{SUFFIXES_SOURCES[e.type]}" for e in site.equipements if e.type in SUFFIXES_SOURCES}
+    chaudieres = {e.id for e in site.equipements if isinstance(e, ChaudiereVapeur)}
+    besoins = {b.id: b for b in site.besoins}
+    servis: list[str] = []
+    for sol in site.conception:
+        ou = f"conception[{sol.id}]"
+        if hasattr(sol, "source") and sol.source not in sources:
+            err.append(f"{ou} : source « {sol.source} » inconnue (attendu l'une de {sorted(sources)})")
+        if hasattr(sol, "chaudiere") and sol.chaudiere not in chaudieres:
+            err.append(f"{ou} : chaudière « {sol.chaudiere} » inconnue")
+        if isinstance(sol, ChaineEauChaude):
+            for i in sol.besoins:
+                if i not in besoins:
+                    err.append(f"{ou} : besoin « {i} » inconnu")
+                elif not isinstance(besoins[i], BesoinEauChaude):
+                    err.append(f"{ou} : le besoin « {i} » n'est pas un besoin d'eau chaude")
+            servis += sol.besoins
+            if not sol.etages:
+                err.append(f"{ou} : aucun étage")
+            for k, e in enumerate(sol.etages[:-1], start=1):
+                if isinstance(e, EtageFinitionVapeur):
+                    err.append(f"{ou} : la finition vapeur (étage {k}) doit être le dernier étage")
+        if isinstance(sol, EchangeurRecuperation):
+            b = besoins.get(sol.besoin)
+            if b is None:
+                err.append(f"{ou} : besoin « {sol.besoin} » inconnu")
+            elif not isinstance(b, BesoinAppointChaudiere):
+                err.append(f"{ou} : seul un besoin d'appoint chaudière est modélisé pour un échangeur de récupération")
+            servis.append(sol.besoin)
+    for i in sorted({i for i in servis if servis.count(i) > 1}):
+        err.append(f"besoin « {i} » servi par plusieurs solutions : non modélisé")
     return err
 
 
@@ -311,7 +364,12 @@ def valider_site(donnees: dict, registre: dict[str, Hypothese]) -> tuple[Site, l
     erreurs = _controles_croises(site, registre)
     if erreurs:
         raise DonneesInvalides(erreurs)
-    utilises = {g.h for _, g in site.grandeurs()}
+    from .trace import HYPOTHESES_DE_METHODE
+    manquantes = sorted(set(HYPOTHESES_DE_METHODE) - set(registre))
+    if manquantes:
+        raise DonneesInvalides([f"hypothèse de méthode {h} ({HYPOTHESES_DE_METHODE[h]}) absente du registre"
+                                for h in manquantes])
+    utilises = {g.h for _, g in site.grandeurs()} | set(HYPOTHESES_DE_METHODE)
     avertissements = [f"{h} ({registre[h].parametre}) n'est utilisée par aucune grandeur du site"
                       for h in sorted(set(registre) - utilises)]
     return site, avertissements
