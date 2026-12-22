@@ -118,7 +118,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
     T_in, T_cible = b0.T_entree.v, b0.T_cible.v
     h_t = hyp(b0.T_entree)
     remplace = 0.0
-    h_remplace: set[str] = set()
+    etages_utiles: list[Calcul] = []
     P_source_utilisee = 0.0
 
     def energie(nom, dT, *h):
@@ -138,7 +138,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             r.controler(f"étage {k} sens du transfert", e.T_sortie.v > T_in, f"sortie {e.T_sortie.v:g} > entrée {T_in:g} °C")
             P_source_utilisee += P
             remplace += Q.v
-            h_remplace |= Q.hypotheses
+            etages_utiles.append(Q)
         elif isinstance(e, EtagePAC):
             Q = r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} PAC {T_in:g} -> {e.T_sortie.v:g} °C",
                                               e.T_sortie.v - T_in, e.T_sortie, h_t))
@@ -163,7 +163,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             pompe = _pompe_existante(r, cle, sol, e, site, source, Pev)
             P_aux, f_aux, h_aux = e.auxiliaires.v, f"{e.auxiliaires.v:g}", hyp(e.auxiliaires, e.raccordement_source)
             if pompe and e.raccordement_source.v == "piquage_direct":
-                P_aux, f_aux, h_aux = P_aux + pompe.v, f"({f_aux} + {pompe.v:.2f})", h_aux | pompe.hypotheses
+                P_aux, f_aux, h_aux = P_aux + pompe.v, f"({f_aux} + {pompe.v:.2f})", hyp(h_aux, pompe)
             Ea = r.ajouter(f"{cle}.E_aux", Calcul(f"{sol.id} électricité auxiliaires", P_aux * cal.heures_production.v / 1000,
                            "MWh/an", f"{f_aux} x {cal.heures_production.v:g} / 1000", hyp(h_aux, cal.heures_production, "H57")))
             E = r.ajouter(f"{cle}.E_elec", Calcul(f"{sol.id} électricité PAC", Q.v / cop.v + Ea.v, "MWh/an",
@@ -193,7 +193,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             r.controler(f"étage {k} sens du transfert", e.T_sortie.v > T_in, f"sortie {e.T_sortie.v:g} > entrée {T_in:g} °C")
             P_source_utilisee += Pev.v
             remplace += Q.v
-            h_remplace |= Q.hypotheses
+            etages_utiles.append(Q)
         elif isinstance(e, EtageFinitionVapeur):
             r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} finition vapeur {T_in:g} -> {T_cible:g} °C", T_cible - T_in, b0.T_cible, h_t))
             r.controler(f"étage {k} sens du transfert", T_cible > T_in, f"cible {T_cible:g} > entrée {T_in:g} °C")
@@ -208,7 +208,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
     r.controler("source suffisante", P_source_utilisee <= dispo,
                 f"prélèvement moyen {P_source_utilisee:.1f} kW ≤ {dispo:.0f} kW disponibles en production")
     r.ajouter("Q_remplace_vapeur", Calcul(f"{sol.id} chaleur retirée à la vapeur", remplace, "MWh/an",
-                                          "somme des étages direct et PAC", frozenset(h_remplace | {"H56"})))
+                                          " + ".join(f"{q.v:.2f}" for q in etages_utiles) or "0", hyp(*etages_utiles, "H56")))
     preleve.setdefault(sol.source, []).append((sol.id, P_source_utilisee))
     _reduire(charge, sol.chaudiere, r["Q_remplace_vapeur"], sol.id)
     r.ajouter("E_utile_chaudiere_apres", charge[sol.chaudiere])

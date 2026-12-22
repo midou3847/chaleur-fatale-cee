@@ -86,10 +86,10 @@ class Inventaire:
             yield from s.puissance.values()
             if s.energie_an:
                 yield s.energie_an
-        for b in self.besoins:
-            yield from (b.puissance_production, b.energie_an)
         for ch in self.chaudieres.values():
             yield from (ch.P_utile_moyenne, ch.energie_utile_an, ch.gaz_pci_an, ch.debit_vapeur, ch.debit_appoint)
+        for b in self.besoins:                       # celui des deux qui sert à calculer l'autre passe en premier
+            yield from sorted((b.energie_an, b.puissance_production), key=lambda c: len(c.hypotheses))
 
 
 def _donnee(nom, g, u=None) -> Calcul:

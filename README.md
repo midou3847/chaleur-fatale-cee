@@ -24,7 +24,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre | fait |
 | 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
-| 6. `trace.py` | formule, entrées et hypothèses de chaque chiffre | commencé (modules 2 à 5 tracés, note de calcul à faire) |
+| 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait, en relecture |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
@@ -35,11 +35,11 @@ si la valeur du site ne correspond plus à celle du registre, ou si une valeur e
 ## Arborescence
 ```
 fiches/      fiches CEE versionnées (YAML) et registre
-cas/         cas d'étude : site.yaml + hypotheses.csv
+cas/         cas d'étude : site.yaml, hypotheses.csv et note_de_calcul.md (écrite par l'outil)
 src/         moteur (bibliothèque Python)
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
-docs/        note de calcul, validation
+docs/        notes de conception par version, validation
 ```
 
 ## Essayer
@@ -50,6 +50,11 @@ python -m chaleurfatale cas/laiterie_du_val/site.yaml
 Chaque ligne affiche le chiffre, sa formule avec les valeurs et les hypothèses dont il dépend, par exemple :
 ```
 E condenseur groupe_froid = (560.0 x 3712 + 280.0 x 5048) / 1000 = 3492 MWh/an  [H04 H05 H06 H07 H11 H12 H15 H18]
+```
+
+Pour écrire la [note de calcul](cas/laiterie_du_val/note_de_calcul.md) complète :
+```
+python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
 ```
 
 ## Lancer les tests
