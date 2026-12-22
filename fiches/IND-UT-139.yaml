@@ -1,0 +1,41 @@
+# Fiche CEE en données — IND-UT-139 (extension semaines 7-8)
+# Texte lu sur le PDF officiel du ministère, vA73-2 à compter du 01-11-2025.
+id: IND-UT-139
+titre: "Système de stockage de chaleur fatale"
+secteur: industrie
+categorie: utilites
+type_operation: standardisee
+statut: en_vigueur
+version: "A73-2"
+date_application: 2025-11-01
+applicable_aux_operations_engagees_avant: 2030-09-01
+sources:
+  - libelle: "Ministère — IND-UT-139 vA73-2 à compter du 01-11-2025"
+    url: "https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-139%20vA73-2%20%C3%A0%20compter%20du%2001-11-2025_0.pdf"
+    consulte_le: 2026-12-21
+duree_vie_ans: 20
+champ_application:
+  description: "Stockage fixe de chaleur fatale (> 25 °C, générée par le site), connecté au réseau de distribution de chaleur, pour couvrir un besoin du site."
+  plafond_chaleur_valorisee_GWh_an: 16
+  non_cumulable:
+    - fiches: [IND-UT-103, IND-UT-118, IND-UT-137, IND-UT-138]
+      condition: "sans restriction « pour une même fraction » dans le texte (contrairement à IND-UT-137)"
+conditions:
+  - id: pose_par_professionnel
+    type: booleen
+  - id: non_simultaneite
+    description: "Justifier la non-simultanéité source / besoin et l'adaptation des puissances."
+    type: booleen
+  - id: etude_deux_ans
+    description: "Étude de dimensionnement sur 2 années représentatives (ou ≥ 2 mois justifiés ; simulation pour le neuf)."
+    type: booleen
+  - id: instrumentation
+    description: "Compteurs d'énergie amont et aval du stockage + auxiliaires ; conservation 9 ans."
+    type: booleen
+parametres:
+  eta: {unite: "-", definition: "Rendement du système de stockage (pertes de distribution incluses)"}
+  C: {unite: "kWh", definition: "Capacité maximale de stockage"}
+  Nc: {unite: "cycles/an", definition: "Cycles équivalents à 100 % de C sur une année représentative"}
+formule:
+  resultat: "kWh cumac"
+  expression: "14.134 * eta * C * Nc"

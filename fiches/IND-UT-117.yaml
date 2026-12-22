@@ -1,0 +1,136 @@
+# Fiche CEE en données — IND-UT-117
+# Extraction faite le 2026-12-20 depuis le calculateur CEE de l'ADEME (copie en ligne de la fiche).
+# Les champs marqués "A_VERIFIER" doivent être confirmés sur le PDF officiel en vigueur avant usage.
+
+id: IND-UT-117
+titre: "Système de récupération de chaleur sur un groupe de production de froid"
+secteur: industrie
+categorie: utilites          # UT = utilités
+type_operation: standardisee
+statut: abrogee
+abrogation:
+  date_effet: 2025-08-01      # engagements pris à compter de cette date
+  texte: "Arrêté du 27 juin 2025 modifiant l'arrêté du 22 décembre 2014, article 1er"
+  source: "https://aida.ineris.fr/reglementation/arrete-270625-modifiant-larrete-22-decembre-2014-definissant-operations"
+  remplacement_suggere: IND-UT-137   # PAC en rehausse de chaleur fatale (pas un remplacement officiel à l'identique)
+# Fiche gardée dans le dépôt comme CAS DE TEST : l'outil doit refuser de calculer avec une fiche abrogée.
+version: "A35-4"             # A_VERIFIER : lue sur l'annexe (attestation "v. A35.4"), pas sur la fiche elle-même
+date_application: null       # A_VERIFIER : non indiquée sur la page consultée
+sources:
+  - libelle: "Calculateur CEE ADEME — fiche IND-UT-117"
+    url: "https://calculateur-cee.ademe.fr/pdf/display/199/IND-UT-117"
+    consulte_le: 2026-12-20
+duree_vie_ans: 14
+
+champ_application:
+  description: >
+    Mise en place d'un système de récupération de chaleur sur un groupe de production
+    de froid, pour chauffer ou préchauffer un fluide caloporteur (ex. eau) utilisé sur le site.
+  exclusions:
+    - "Chauffage d'air par la chaleur récupérée"
+    - "Groupe de froid de secours"
+    - "Pompe à chaleur"
+  non_cumulable:
+    - fiche: IND-BA-112
+      condition: "si le groupe de froid est raccordé à une tour aéroréfrigérante"
+      statut: "sans objet : IND-BA-112 abrogée au 01/08/2025 (arrêté du 27/06/2025, NOR ECOR2517481A)"
+
+conditions:
+  - id: pose_par_professionnel
+    description: "La mise en place est réalisée par un professionnel."
+    type: booleen
+  - id: compression_mecanique_circuit_ferme
+    description: "Groupe à compression mécanique, fluide frigorigène en circuit fermé."
+    type: booleen
+  - id: temperature_evaporation
+    description: "Température d'évaporation inférieure ou égale à 18 °C."
+    parametre: t_evaporation_c
+    operateur: "<="
+    valeur: 18
+    unite: "°C"
+  - id: usage_fluide_sur_site
+    description: "La chaleur récupérée chauffe ou préchauffe un fluide (ex. eau) utilisé sur site ; pas d'air."
+    type: booleen
+  - id: etude_dimensionnement
+    description: >
+      Étude de dimensionnement préalable, datée et signée par un professionnel ou un bureau d'études,
+      sur une période représentative d'au moins 24 h, tenant compte d'au moins les deux dernières années
+      d'usage (arrêts saisonniers, simultanéité des besoins de froid et de chaleur).
+    type: booleen
+
+parametres:
+  D:
+    unite: "h/an"
+    definition: "Durée annuelle d'utilisation de la chaleur récupérée."
+    calcul: "min(moyenne_ponderee_besoins, duree_annuelle_compresseurs)"
+    moyenne_ponderee_besoins: "(d1*P1 + ... + dn*Pn) / (P1 + ... + Pn)  # d_i en h/an, P_i puissance thermique du besoin i"
+  P_recuperee:
+    unite: "kW thermique"
+    definition: "Puissance thermique récupérée retenue."
+    calcul: "min(P_systeme_recuperation, somme_puissances_besoins)"
+  P_compresseurs:
+    unite: "kW électrique"
+    definition: >
+      Somme des puissances électriques nominales (plaques signalétiques, ou à défaut document fabricant)
+      des compresseurs raccordés au système de récupération. Les intensités ne sont pas utilisables.
+    cas_bi_etage:
+      compound_ou_booster: "somme des compresseurs BP et HP"
+      cascade: "somme des compresseurs HP uniquement"
+  P_deja_recuperee:
+    unite: "kW thermique"
+    definition: "Puissance thermique déjà récupérée par un ou plusieurs systèmes existants sur le même groupe de froid."
+    defaut: 0
+
+formule:
+  resultat: "kWh cumac"
+  expression: "D * 9.9 * P_recuperee"   # coefficient 9,9 vérifié par Mehdi le 2026-12-20
+  plafond:
+    parametre: P_recuperee
+    limite: "2 * P_compresseurs - P_deja_recuperee"
+    regle: "Si P_recuperee dépasse la limite, on retient la limite (nota 2)."
+
+etude_dimensionnement_contenu:
+  - "Identification : raison sociale et adresse du bénéficiaire, adresse du site si différente"
+  - "Groupes de froid : marques, références, usages, puissances froid et électrique, T° d'évaporation, durée annuelle de fonctionnement des compresseurs"
+  - "Système de récupération : équipements, pompes ou ventilateurs, longueur de circuit, stockage, schéma simplifié, marques, usages, puissance, température, heures d'usage"
+  - "Distinction équipements existants / nouveaux"
+  - "Besoins de chaleur : type (procédé, ECS, chauffage), puissance, température, durée annuelle de chacun"
+  - "Simultanéité des besoins de froid et de chaleur"
+  - "Dimensionnement : puissance maximale rejetée, puissance déjà récupérée, puissance du système, P_recuperee, P_compresseurs"
+  - "Estimation des économies d'énergie annuelles"
+
+preuves:
+  - "Preuve de réalisation mentionnant la mise en place d'un système de récupération de chaleur sur un groupe de froid et sa puissance (kW thermique), ou à défaut marque et référence + document fabricant."
+  - "Étude de dimensionnement datée et signée."
+  - "Attestation sur l'honneur (annexe 1)."
+
+attestation_champs:
+  - date_engagement
+  - date_preuve_realisation
+  - reference_facture
+  - nom_site
+  - adresse_travaux
+  - code_postal
+  - ville
+  - reference_systeme_recuperation
+  - systemes_existants: booleen
+  - compression_mecanique_evap_inf_18C: booleen
+  - D_h_an
+  - P_compresseurs_kW
+  - P_recuperee_kW
+  - P_deja_recuperee_kW
+  - etude_auteur_nom_siren
+  - etude_reference
+  - etude_date
+  - marque_reference_puissance   # seulement si absents de la preuve de réalisation
+
+exemples_test:
+  - nom: "cas nominal"
+    entrees: {P_systeme_recuperation: 150, somme_puissances_besoins: 110, P_compresseurs: 120, P_deja_recuperee: 0, duree_besoins: 4000, duree_compresseurs: 6500}
+    attendu: {P_recuperee: 110, D: 4000, kWh_cumac: 4356000}
+  - nom: "plafond atteint"
+    entrees: {P_systeme_recuperation: 300, somme_puissances_besoins: 300, P_compresseurs: 100, P_deja_recuperee: 50, duree_besoins: 3000, duree_compresseurs: 5000}
+    attendu: {P_recuperee: 150, D: 3000, kWh_cumac: 4455000}
+  - nom: "refus : évaporation à 20 °C"
+    entrees: {t_evaporation_c: 20}
+    attendu: {eligible: false}

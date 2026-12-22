@@ -1,0 +1,47 @@
+id,parametre,valeur,unite,niveau,source,a_faire
+H01,zone climatique CEE,H2,-,B,Pays de la Loire = H2 dans les fiches CEE (H2b est un découpage RE2020),confirmer avec l'arrêté zones des fiches CEE ; sans effet en usage procédé
+H02,effectif,120,personnes,C,hypothèse pour une PME laitière,
+H03,horaires,2x8h 5j/7 (5 h - 21 h),-,C,choix du cas fictif,
+H04,fermetures,4,semaines/an,C,choix du cas fictif (3 sem. août + 1 sem. Noël),
+H05,jours fériés ouvrés hors fermetures,8,jours/an,C,calendrier : 11 fériés dont ~3 dans les semaines de fermeture ou le week-end,ajuster à une année donnée
+H10,fluide groupe froid,R717,-,B,usage courant en agroalimentaire,citer une source sectorielle
+H11,puissance froid nominale,600,kW,C,ordre de grandeur pour une laiterie moyenne,ratio kW froid / tonne produite
+H12,EER moyen,3.0,-,B,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
+H13,T évaporation,-5,°C,B,eau glacée ~1 °C,
+H14,T condensation,38,°C,B,condenseur à eau 30/35 °C,
+H15,charges moyennes groupe froid,0.70 / 0.35,-,C,estimation d'ingénieur,sensibilité
+H16,boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui),35,°C,C,choix du cas : condensation fixe déjà en place,si le site réel est en HP flottante : surcoût électrique 5 à 15 k€/an (estimation relecteur)
+H20,puissance compresseur d'air,75,kW,C,choix du cas fictif,
+H21,charge moyenne compresseur,0.70,-,C,estimation d'ingénieur,sensibilité
+H22,part récupérable sur huile,0.75,-,B,documentation fabricants (récupération sur huile),citer 2 fabricants
+H23,T eau récupérée compresseur,65,°C,B,documentation fabricants,
+H30,puissance utile chaudière,2500,kW,C,choix du cas fictif,
+H31,rendement PCI sans économiseur,0.88,-,B,ordre de grandeur chaudière vapeur,citer une source
+H32,T fumées sans économiseur,220,°C,B,ordre de grandeur,citer une source
+H33,charge moyenne chaudière en production (arrêt hors production),0.50,-,C,estimation d'ingénieur,sensibilité
+H34,rendement PCI avec économiseur (fumées 220 -> 130 °C),0.92,-,B,~1 point par 20 à 22 K de fumées ; recoupé côté fumées (53,8 kW),citer une source
+H35,pression vapeur,10,bar eff.,C,choix du cas,
+H36,enthalpies vapeur saturée 11 bar abs / eau 105 °C,2781 / 440,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
+H37,T eau de bâche,105,°C,B,valeur usuelle dégazeur thermique,
+H40,eau de nettoyage,40,m3/jour,C,estimation,ratio L d'eau / kg produit
+H41,T eau de réseau,10,°C,B,moyenne annuelle courante,
+H42,ECS vestiaires,3,m3/jour,C,120 pers. x 25 L,
+H44,retour de condensats (donnée primaire),69,%,C,choix du cas ; l'appoint en découle (~0.6 m3/h),plage typique industrie laitière à sourcer
+H45,marge de pointe échangeur compresseur,1.25,-,C,règle de dimensionnement interne,profil horaire d'appoint
+H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner avec un profil horaire
+H47,T cibles : nettoyage et ECS 60 °C ; appoint 15 -> 55 °C,60 / 55,°C,C,choix du cas,
+H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
+H50,prix gaz industriel,64.3,€/MWh PCS HT,B,SDES 1er semestre 2026 (cité par Mehdi),vérifier sur le site du SDES et dater
+H51,prix électricité industrielle,120,€/MWh,C,hypothèse illustrative,source SDES/Eurostat
+H52,prix CEE classique,8.88,€/MWh cumac,B,C2E Market novembre 2026 (cité par Mehdi),vérifier et dater
+H53,rapport PCS/PCI gaz naturel,1.11,-,B,valeur conventionnelle,citer la source
+H54,facteur CO2 gaz,0.227,kgCO2e/kWh PCI,B,Base Empreinte ADEME (à vérifier),vérifier la valeur et l'année
+H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,Base Empreinte ADEME mix moyen (à vérifier),vérifier
+H60,pincement PAC (condenseur et évaporateur),3,K,B,valeur courante de pré-dimensionnement,
+H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
+H62,rendement exergétique PAC (COP / COP Carnot),0.55 (plage 0.50 - 0.60),-,B,ordre de grandeur PAC industrielles,données fabricant à 5-10 points
+H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,estimation ; la fiche compte les auxiliaires préexistants,chiffrer avec débits et pertes de charge
+H64,fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
+H65,sortie PAC / finition vapeur,50 -> 60,°C,C,choix de conception v0.3,
+H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
+H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception v0.3 (>= 1 requis pour entrée >= 40 °C),

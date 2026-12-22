@@ -1,0 +1,118 @@
+# Fiche CEE en données — IND-UT-103
+# Extraction faite le 2026-12-20. Texte de la fiche relu mot à mot sur le PDF officiel du ministère (vA17-2).
+
+id: IND-UT-103
+titre: "Système de récupération de chaleur sur un compresseur d'air"
+secteur: industrie
+categorie: utilites
+type_operation: standardisee
+version: "A17-2"
+date_application: null       # A_VERIFIER : non indiquée dans le texte consulté
+attestation_partie_A:
+  applicable_a_partir_du: 2026-07-01   # d'après le nom du document officiel "Partie A à compter du 01-07-2026"
+sources:
+  - libelle: "Ministère — IND-UT-103 vA17-2"
+    url: "https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-103%20vA17-2.pdf"
+    consulte_le: 2026-12-20
+  - libelle: "Ministère — IND-UT-103 vA17-2, Partie A à compter du 01-07-2026"
+    url: "https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-103%20vA17-2%20-%20Partie%20A%20%C3%A0%20compter%20du%2001-07-2026.pdf"
+    consulte_le: 2026-12-20
+  - libelle: "Calculateur CEE ADEME — fiche IND-UT-103"
+    url: "https://calculateur-cee.ademe.fr/pdf/display/31/IND-UT-103"
+    consulte_le: 2026-12-20
+duree_vie_ans: 13
+
+champ_application:
+  description: >
+    Mise en place d'un système de récupération de chaleur sur un compresseur d'air,
+    la chaleur étant valorisée sur site pour le chauffage de locaux, l'eau chaude sanitaire
+    ou un procédé industriel.
+  exclusions:
+    - "Récupération de chaleur interne au compresseur servant à régénérer un sécheur d'air"
+  non_cumulable:
+    - fiche: IND-BA-112
+      condition: "si le compresseur est raccordé à une tour aéroréfrigérante"
+      statut: "sans objet : IND-BA-112 abrogée au 01/08/2025 (arrêté du 27/06/2025, NOR ECOR2517481A)"
+
+conditions:
+  - id: pose_par_professionnel
+    description: "La mise en place est réalisée par un professionnel."
+    type: booleen
+  - id: secteur_industrie
+    description: "Opération réalisée dans le secteur de l'industrie."
+    type: booleen
+  # Lecture retenue (une seule) : le texte de la fiche (§5) PLAFONNE P à P_compresseur ; il ne refuse pas.
+  # L'attestation partie A demande P_echangeur <= P_compresseur : l'outil plafonne ET émet une alerte « attestation non conforme ».
+
+parametres:
+  P_compresseur:
+    unite: "kW électrique"
+    definition: "Puissance électrique nominale du compresseur d'air (plaque signalétique ou document fabricant)."
+  avec_echangeur:
+    type: booleen
+  P_echangeur:
+    unite: "kW thermique"
+    definition: "Puissance thermique de l'échangeur (plaque, ou note de dimensionnement de l'installateur, ou document fabricant)."
+  P:
+    unite: "kW"
+    calcul: "P_echangeur si avec_echangeur, sinon P_compresseur"
+  mode_fonctionnement:
+    choix: ["1x8h", "2x8h", "3x8h_avec_arret_weekend", "3x8h_sans_arret_weekend"]
+  usage:
+    choix: ["chauffage_ou_ecs", "procede_industriel"]
+  zone_climatique:
+    choix: ["H1", "H2", "H3"]
+    applicable_si: "usage == chauffage_ou_ecs"
+
+formule:
+  resultat: "kWh cumac"
+  expression: "forfait[usage][mode_fonctionnement][zone] * P"
+  plafond:
+    regle: "P est « limitée dans tous les cas à la puissance électrique nominale du compresseur » : P = min(P, P_compresseur), pour les deux usages."
+    # VÉRIFIÉ le 2026-12-20 sur le PDF officiel vA17-2 (la colonne P couvre chauffage/ECS et procédé)
+  forfaits_kWh_cumac_par_kW:
+    chauffage_ou_ecs:
+      "1x8h":                     {H1: 6400,  H2: 6000,  H3: 5000}
+      "2x8h":                     {H1: 15900, H2: 15000, H3: 12600}
+      "3x8h_avec_arret_weekend":  {H1: 19700, H2: 18600, H3: 15600}
+      "3x8h_sans_arret_weekend":  {H1: 26700, H2: 25200, H3: 21100}
+    procede_industriel:
+      "1x8h": 10300
+      "2x8h": 25600
+      "3x8h_avec_arret_weekend": 31800
+      "3x8h_sans_arret_weekend": 43100
+
+preuves:
+  - "Avec échangeur : preuve de réalisation mentionnant la puissance thermique de l'échangeur ; si seules marque et référence figurent, note de dimensionnement ou document fabricant."
+  - "Sans échangeur (tuyauterie ou gaine seule) : preuve de réalisation mentionnant la mise en place d'une récupération de chaleur sur un compresseur d'air."
+  - "Attestation sur l'honneur, partie A (annexe 1)."
+
+attestation_partie_A_champs:
+  - date_engagement*
+  - date_preuve_realisation
+  - reference_facture
+  - nom_site*
+  - adresse_travaux*
+  - complement_adresse
+  - code_postal*
+  - ville*
+  - secteur_industrie*: booleen
+  - P_compresseur_kW*
+  - avec_echangeur*: booleen
+  - marque_reference_echangeur   # si absentes de la preuve de réalisation
+  - P_echangeur_kW_thermique     # contrainte P_echangeur <= P_compresseur
+  - mode_fonctionnement*
+  - usage_chaleur*
+  - cout_operation_HT_TTC*       # coût d'investissement ou de service, pose comprise
+  - aides_publiques_hors_CEE*    # montant prévisionnel en €
+
+exemples_test:
+  - nom: "procédé, 2x8h, avec échangeur"
+    entrees: {P_compresseur: 37, avec_echangeur: true, P_echangeur: 30, mode_fonctionnement: "2x8h", usage: procede_industriel}
+    attendu: {P: 30, kWh_cumac: 768000}
+  - nom: "chauffage H2, 2x8h, sans échangeur"
+    entrees: {P_compresseur: 37, avec_echangeur: false, mode_fonctionnement: "2x8h", usage: chauffage_ou_ecs, zone_climatique: H2}
+    attendu: {P: 37, kWh_cumac: 555000}
+  - nom: "plafonnement : échangeur plus puissant que le compresseur"
+    entrees: {P_compresseur: 37, avec_echangeur: true, P_echangeur: 45, mode_fonctionnement: "2x8h", usage: procede_industriel}
+    attendu: {P: 37, kWh_cumac: 947200, alerte: "attestation partie A : P_echangeur > P_compresseur"}

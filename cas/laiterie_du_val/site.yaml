@@ -1,0 +1,72 @@
+# Cas d'étude FICTIF — Laiterie du Val (nom inventé), yaourts et desserts lactés
+# Version 0.3 du 2026-12-22 : corrections après la vérification indépendante (condition j d'IND-UT-137,
+# jours fériés, appoint dépendant de la vapeur, registre complété). Chaque valeur renvoie à hypotheses.csv [Hxx].
+
+site:
+  nom: "Laiterie du Val (fictive)"
+  activite: "Fabrication de yaourts et desserts lactés"
+  localisation: {region: "Pays de la Loire", zone_climatique_cee: H2}     # [H01]
+  effectif: 120                                                         # [H02]
+  horaires:
+    production: {mode_cee: "2x8h", debut: "05:00", fin: "21:00", jours: "lundi-vendredi"}   # [H03]
+    fermetures: ["3 semaines en août", "1 semaine à Noël"]               # [H04]
+    jours_feries_ouvres: 8                                               # [H05]
+    jours_production_an: 232
+    heures_production_an: 3712
+
+equipements:
+  groupe_froid:
+    usage: "Eau glacée process + chambres froides positives"
+    fluide: R717                    # [H10]
+    P_froid_nominale_kW: 600        # [H11]
+    EER_moyen: 3.0                  # [H12]
+    T_evaporation_C: -5             # [H13]
+    T_condensation_C: 38            # [H14]
+    boucle_condenseur: {aller_C: 35, retour_C: 30, regulation: "fixe toute l'année, pas de HP flottante aujourd'hui"}   # [H16]
+    refroidissement: "aéroréfrigérant sec"
+    charge_moyenne: {production: 0.70, hors_production: 0.35}           # [H15]
+  compresseur_air:
+    type: "à vis lubrifié"
+    P_elec_nominale_kW: 75          # [H20]
+    mode_fonctionnement: "2x8h"
+    charge_moyenne: 0.70            # [H21]
+    part_recuperable: 0.75          # [H22]
+    T_eau_recuperee_C: 65           # [H23]
+  chaudiere_vapeur:
+    combustible: gaz_naturel
+    P_utile_nominale_kW: 2500       # [H30]
+    P_nominale_PCI_kW: 2800
+    pression_bar_eff: 10            # [H35]
+    rendement_PCI_actuel: 0.88      # [H31]
+    T_fumees_C: 220                 # [H32]
+    charge_moyenne_production: 0.50 # [H33]  arrêt hors production
+    T_bache_C: 105                  # [H37]
+    retour_condensats: 0.69         # [H44] donnée primaire ; appoint calculé (~0,6 m3/h)
+
+besoins_chaleur:                     # [H40 H41 H42 H47]
+  eau_nettoyage: {volume_m3_jour: 40, T_entree_C: 10, T_cible_C: 60, stockage: "ballon tampon 20 m3 [H46]"}
+  ecs_vestiaires: {volume_m3_jour: 3, T_entree_C: 10, T_cible_C: 60}
+  prechauffage_eau_appoint_chaudiere: {T_entree_C: 15, T_cible_C: 55, debit: "calculé, proportionnel à la vapeur [H48]"}
+
+solutions:
+  - id: S1
+    source: "boucle condenseur du groupe froid (35 °C)"
+    besoin: [eau_nettoyage, ecs_vestiaires]
+    architecture_v03:
+      etage_1: "échangeur direct 10 -> 30 °C sur la boucle (sans électricité, sans CEE)"
+      etage_2: "PAC R1234ze [H64] 30 -> 50 °C ; évaporateur sur la source 35 -> 32 °C [H66] ; condenseur sur boucle de recirculation du ballon, taux 2 [H67] -> entrée condenseur 43,3 °C > 35 °C (condition II.3 j)"
+      finition: "vapeur 50 -> 60 °C [H65]"
+    fiche_cee: IND-UT-137
+    variantes_ecartees:
+      A_pac_10_55: "refusée : condition j (entrée condenseur 10 °C < moyenne chaleur fatale)"
+      serie_2_pac: "refusée : condition j au 1er étage ; et en lecture « série » Q = sortie de la dernière PAC -> COP réglementaire ~3,3"
+  - id: S2
+    source: compresseur_air
+    besoin: prechauffage_eau_appoint_chaudiere
+    technologie: "échangeur sur circuit d'huile, 35 kW = 1,25 x besoin avant projet [H45]"
+    fiche_cee: IND-UT-103      # procédé, 2x8h ; P_cee = min(35, 75)
+  - id: S3
+    source: "fumées de la chaudière"
+    technologie: "économiseur, fumées 220 -> 130 °C [H34]"
+    fiche_cee: IND-UT-104      # ABROGÉE au 29/10/2026 : gain calculé, CEE refusés
+    calcul: "appliqué après S1 et S2 sur la charge résiduelle"

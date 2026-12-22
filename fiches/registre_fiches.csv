@@ -1,0 +1,7 @@
+id,titre,version,statut,date_application,date_abrogation,texte_abrogation,role_dans_le_projet
+IND-UT-137,PAC en rehausse de température de chaleur fatale récupérée,A84-3,en_vigueur,2026-05-25,,,cœur (groupe froid -> PAC)
+IND-UT-103,Récupération de chaleur sur un compresseur d'air,A17-2,en_vigueur,inconnue (partie A au 2026-07-01),,,cœur (compresseur -> appoint chaudière)
+IND-UT-117,Récupération de chaleur sur un groupe de production de froid,A35-4,abrogee,,2025-08-01,arrêté du 27/06/2025 art. 1er (NOR ECOR2517481A ; JO 08/07/2025),historique : test de refus
+IND-UT-104,Économiseur sur les effluents gazeux d'une chaudière vapeur,A14-1,abrogee,,2026-10-29,arrêté du 26/10/2026 (NOR ECOR2621263A ; JO n° 252 du 28/10/2026),historique : test de refus ; gain énergétique calculé quand même
+IND-UT-139,Système de stockage de chaleur fatale,A73-2,en_vigueur,2025-11-01,,,extension S7-8 (non cumulable avec 103 118 137 138 sans restriction de fraction) ; YAML créé
+IND-BA-112,(intitulé non vérifié),,abrogee,,2025-08-01,arrêté du 27/06/2025 art. 1er (NOR ECOR2517481A),citée dans les clauses de non-cumul : sans objet

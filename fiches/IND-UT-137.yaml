@@ -1,0 +1,180 @@
+# Fiche CEE en données — IND-UT-137
+# Texte lu mot à mot le 2026-12-20 sur le PDF officiel du ministère (vA84-3 à compter du 25-05-2026).
+
+id: IND-UT-137
+titre: "Système de pompe(s) à chaleur en rehausse de température de chaleur fatale récupérée"
+secteur: industrie
+categorie: utilites
+type_operation: standardisee
+statut: en_vigueur
+version: "A84-3"
+date_application: 2026-05-25
+applicable_aux_operations_engagees_avant: 2031-01-01
+attestation_partie_A:
+  applicable_a_partir_du: 2026-07-01
+sources:
+  - libelle: "Ministère — IND-UT-137 vA84-3 à compter du 25-05-2026"
+    url: "https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-137%20vA84-3%20%C3%A0%20compter%20du%2025-05-2026.pdf"
+    consulte_le: 2026-12-20
+duree_vie_ans: 14
+
+champ_application:
+  description: >
+    PAC à compression de vapeur entraînée par un moteur électrique, en rehausse de température, dont la source
+    froide est de la chaleur fatale récupérée, pour couvrir un besoin de chaleur du site (procédé, chauffage des
+    locaux ou ECS) de puissance thermique « chaud » ≤ 5 MW.
+  sources_eligibles_exemples:
+    - "buées de séchage"
+    - "fumées de fours ou de chaudières"
+    - "eau ou air produit au condenseur d'un groupe frigorifique"
+  exclusions:
+    - "Géothermie (nappe, sondes, eaux superficielles, réservoirs), aérothermie, solaire thermique, cogénération, chaussées thermoactives"
+    - "Chaleur issue du refroidissement d'un process en circuit fermé côté évaporateur d'un groupe frigorifique"
+    - "Effluents d'un équipement de secours"
+    - "Chaleur fatale venant d'un autre site (hors limites cadastrales de l'entreprise)"
+  non_cumulable:
+    - fiches: [IND-UT-103, IND-UT-118, IND-UT-138, IND-UT-139]
+      condition: "pour une même fraction de la source de chaleur fatale"
+  fractions_multiples: "Possible si la somme des fractions valorisées ≤ volume total de la source."
+
+conditions:
+  - id: pose_par_professionnel
+    type: booleen
+  - id: pac_compression_electrique
+    description: "PAC à compression de vapeur, moteur électrique, en rehausse de température."
+    type: booleen
+  - id: puissance_chaud_max
+    parametre: P_chaud_kW
+    operateur: "<="
+    valeur: 5000
+    unite: "kW"
+  - id: temperature_source_25C
+    description: "Fluide en entrée ≥ 25 °C pendant au moins 90 jours par an (consécutifs ou non)."
+    parametre: jours_source_sup_25C
+    operateur: ">="
+    valeur: 90
+  - id: temperature_source_moyenne
+    description: "Température moyenne annuelle du fluide en entrée strictement supérieure à 18 °C."
+    parametre: t_source_moyenne_annuelle_c
+    operateur: ">"
+    valeur: 18
+  - id: prg_fluide
+    description: "Fluide(s) frigorigène(s) de PRG < 150."
+    parametre: prg
+    operateur: "<"
+    valeur: 150
+  - id: cop_annuel_min
+    description: "COP annuel moyen = Q / E_elec ≥ COP minimal du tableau (fonction de ΔT et de T sortie condenseur)."
+    parametre: cop_annuel_moyen
+    operateur: ">="
+    reference: table_cop_min
+  - id: t_entree_condenseur   # §3, II.3 j
+    description: "Température d'entrée du condenseur côté besoin, PAC en fonctionnement, EN PERMANENCE supérieure à la moyenne des températures de chaleur fatale disponible."
+    parametre: t_entree_condenseur_min_c
+    operateur: ">"
+    reference: t_moyenne_chaleur_fatale_c
+    note: "Empêche de compter comme PAC un chauffage qu'un simple échangeur ferait. Lecture prudente : comparer à la température la plus haute de la source (sortie condenseur du groupe froid)."
+  - id: D_max
+    parametre: D_h_an
+    operateur: "<="
+    valeur: 8760
+  - id: instrumentation
+    description: "Wattmètre(s) compresseurs + auxiliaires ; compteur d'énergie thermique au condenseur et à l'évaporateur ; moyenne journalière ; conservation 6 ans."
+    type: booleen
+
+table_cop_min:
+  # Clé : ΔT (K) = T sortie condenseur (fluide caloporteur) − T sortie évaporateur (fluide frigoporteur)
+  # Valeurs : [COP min si T sortie condenseur ≤ 100 °C, COP min si > 100 °C]
+  # ΔT < 30 : mêmes valeurs que 30 ; ΔT ≥ 70 : valeurs de 70
+  30: [5.9, 4.5]
+  31: [5.7, 4.3]
+  32: [5.5, 4.2]
+  33: [5.4, 4.1]
+  34: [5.2, 3.9]
+  35: [5.1, 3.8]
+  36: [4.9, 3.7]
+  37: [4.8, 3.6]
+  38: [4.7, 3.5]
+  39: [4.5, 3.4]
+  40: [4.4, 3.4]
+  41: [4.3, 3.3]
+  42: [4.2, 3.2]
+  43: [4.1, 3.1]
+  44: [4.0, 3.1]
+  45: [3.9, 3.0]
+  46: [3.9, 2.9]
+  47: [3.8, 2.9]
+  48: [3.7, 2.8]
+  49: [3.6, 2.7]
+  50: [3.5, 2.7]
+  51: [3.5, 2.6]
+  52: [3.4, 2.6]
+  53: [3.3, 2.5]
+  54: [3.3, 2.5]
+  55: [3.2, 2.4]
+  56: [3.2, 2.4]
+  57: [3.1, 2.4]
+  58: [3.1, 2.3]
+  59: [3.0, 2.3]
+  60: [3.0, 2.2]
+  61: [2.9, 2.2]
+  62: [2.9, 2.2]
+  63: [2.8, 2.1]
+  64: [2.8, 2.1]
+  65: [2.7, 2.1]
+  66: [2.7, 2.0]
+  67: [2.6, 2.0]
+  68: [2.6, 2.0]
+  69: [2.6, 2.0]
+  70: [2.5, 2.0]
+
+regles_systeme:
+  auxiliaires: "Pompes et ventilateurs alimentant évaporateurs et condenseurs de chaque PAC, PRÉEXISTANTS OU NON, inclus dans E_elec."
+  montage_parallele: "Besoin commun ; Q et puissance = somme des sorties de chaque PAC."
+  montage_serie: "La 1re PAC est alimentée par la chaleur fatale (directement ou via échangeur) ; Q et puissance = sortie de la DERNIÈRE PAC."
+  utilisation_unique: "Fiche utilisée une seule fois pour un système de plusieurs PAC ; bilan global aux bornes du système."
+  systeme_installe: "Q installé >= Q de l'étude ; E_elec installé <= E_elec de l'étude."
+  fraction: "Une fraction valorisée ne peut pas être revalorisée pendant la durée de vie conventionnelle (14 ans)."
+
+parametres:
+  Q:
+    unite: "kWh/an"
+    definition: "Énergie thermique annuelle fournie en sortie du système, calculée sur 5 à 10 points de fonctionnement et leurs durées."
+  E_elec:
+    unite: "kWh/an"
+    definition: "Énergie électrique annuelle absorbée par compresseur(s) + auxiliaires (pompes et ventilateurs évaporateurs/condenseurs)."
+  D:
+    unite: "h/an"
+    definition: "Durée pendant laquelle la chaleur fatale couvre tout ou partie des besoins, issue de la superposition synchrone des courbes de charge ; ≤ 8 760 h."
+  points_fonctionnement:
+    nombre: "5 à 10"
+    champs: [duree_h, puissance_thermique_kW, taux_charge_pct, puissance_electrique_kW]
+
+formule:
+  resultat: "kWh cumac"
+  expression: "10.986 * (Q - E_elec)"
+
+etude_dimensionnement_contenu:
+  donnees_de_base:
+    site_existant: "Année représentative ; à défaut, campagne de mesures ≥ 2 mois (indisponibilité justifiée)"
+    site_neuf_ou_extension: "Simulation thermique"
+  chaleur_fatale: "Nature, quantité, température, courbe de charge annuelle (moins la chaleur déjà récupérée), schéma des fractions"
+  besoins: "Nature, quantité, température, courbe de charge annuelle, puissance condenseur nécessaire"
+  dimensionnement: "Simultanéité (D), températures moyennes, 5-10 points de fonctionnement, Q, E_elec, COP annuel, puissance élec max, ΔT moyen, P chaud, schéma, économies attendues"
+
+preuves:
+  - "Preuve de réalisation : PAC en rehausse de chaleur fatale, puissance plaquée compresseur(s), puissances thermiques et électriques à tous les points de fonctionnement (ou marque/référence + document fabricant)"
+  - "Étude de dimensionnement datée et signée (document justificatif spécifique)"
+  - "Mesures journalières conservées 6 ans"
+
+exemples_test:
+  - nom: "refus condition j : eau froide à 10 °C en entrée condenseur"
+    entrees: {t_entree_condenseur_min_c: 10, t_moyenne_chaleur_fatale_c: 35}
+    attendu: {eligible: false}
+  - nom: "cas nominal"
+    entrees: {Q: 1200000, E_elec: 300000, delta_T_K: 40, t_sortie_condenseur_c: 65}
+    attendu: {cop_annuel: 4.0, cop_min: 4.4, eligible: false}
+    commentaire: "COP 4,0 < 4,4 exigé pour ΔT = 40 K : refus. Bon test pédagogique."
+  - nom: "cas éligible"
+    entrees: {Q: 1200000, E_elec: 240000, delta_T_K: 40, t_sortie_condenseur_c: 65}
+    attendu: {cop_annuel: 5.0, cop_min: 4.4, eligible: true, kWh_cumac: 10546560}

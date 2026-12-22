@@ -1,0 +1,87 @@
+# Fiche CEE en données — IND-UT-104
+# Texte lu mot à mot le 2026-12-21 sur le PDF officiel du ministère (vA14-1).
+
+id: IND-UT-104
+titre: "Économiseur sur les effluents gazeux d'une chaudière de production de vapeur"
+secteur: industrie
+categorie: utilites
+type_operation: standardisee
+statut: abrogee
+abrogation:
+  date_effet: 2026-10-29
+  texte: "Arrêté du 26 octobre 2026 (NOR ECOR2621263A), JO du 28 octobre 2026, article 1er : 27 fiches supprimées dont IND-UT-104, 105, 118, 130"
+  transition: "Opérations engagées avant le 29/10/2026 maintenues si recensées auprès du ministre avant le 17/11/2026 (article 2)"
+  sources:
+    - "https://cnergie.net/2026/11/05/arretes-cee-26-octobre-2026-27-fiches-supprimees/"
+    - "https://www.calculcee.fr/article/arretes-cee-octobre-2026-fiches-supprimees-agri-th-108/"
+  a_verifier: "Lire l'arrêté sur Légifrance (JORFTEXT000055020242). La page du ministère listait encore la fiche le 21/12/2026."
+# Fiche gardée comme CAS DE TEST : refus automatique du calcul CEE ; le gain énergétique reste calculé.
+version: "A14-1"
+date_application: null        # non indiquée dans le texte de la fiche
+attestation_partie_A:
+  applicable_a_partir_du: 2026-07-01
+sources:
+  - libelle: "Ministère — IND-UT-104 vA14-1"
+    url: "https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-104%20vA14-1.pdf"
+    consulte_le: 2026-12-21
+duree_vie_ans: 10
+
+champ_application:
+  description: >
+    Mise en place d'un économiseur sur les effluents gazeux d'une chaudière de production de vapeur
+    de puissance thermique nominale < 20 MW, alimentée au gaz naturel ou au GPL.
+  definitions:
+    puissance_thermique_nominale: "Rubrique 2910, annexe à l'article R.511-9 du code de l'environnement (PCI, marche continue)"
+    puissance_utile_nominale: "Article R.224-20 du code de l'environnement (puissance max délivrée au fluide caloporteur en marche continue)"
+  exclusions:
+    - "Économiseur sur une chaudière de secours"
+
+conditions:
+  - id: pose_par_professionnel
+    type: booleen
+  - id: chaudiere_vapeur
+    description: "Chaudière de production de vapeur."
+    type: booleen
+  - id: combustible
+    parametre: combustible
+    operateur: in
+    valeur: [gaz_naturel, GPL]
+  - id: puissance_nominale_max
+    description: "Puissance thermique nominale (PCI) strictement inférieure à 20 MW."
+    parametre: P_nominale_PCI_kW
+    operateur: "<"
+    valeur: 20000
+  - id: pas_chaudiere_secours
+    type: booleen
+
+parametres:
+  P:
+    unite: "kW"
+    definition: "Puissance utile nominale de la chaudière (plaque signalétique, ou à défaut document fabricant)."
+  mode_fonctionnement:
+    choix: ["1x8h", "2x8h", "3x8h_avec_arret_weekend", "3x8h_sans_arret_weekend"]
+
+formule:
+  resultat: "kWh cumac"
+  expression: "forfait[mode_fonctionnement] * P"
+  forfaits_kWh_cumac_par_kW:
+    "1x8h": 330
+    "2x8h": 720
+    "3x8h_avec_arret_weekend": 990
+    "3x8h_sans_arret_weekend": 1400
+
+preuves:
+  - "Preuve de réalisation mentionnant la mise en place d'un économiseur de chaleur, ou à défaut marque et référence + document fabricant."
+  - "Attestation sur l'honneur, partie A."
+
+remarque_outil: >
+  Le forfait ne dépend pas du gain réel. L'outil calcule à part le gain énergétique réel
+  (température des fumées avant/après, débit, rendement chaudière) pour l'économie en € et en CO₂.
+
+exemples_test:
+  - nom: "chaudière 2 MW, 2x8h"
+    entrees: {P: 2000, mode_fonctionnement: "2x8h", combustible: gaz_naturel, P_nominale_PCI_kW: 2200}
+    attendu: {kWh_cumac: 1440000}
+  - nom: "refus : chaudière fioul"
+    entrees: {combustible: fioul}
+    attendu: {eligible: false}
