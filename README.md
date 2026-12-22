@@ -16,6 +16,22 @@ Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, ho
 ## Limite assumée
 Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du montage (par exemple une boucle de recirculation pour respecter la condition II.3 j d'IND-UT-137) reste une décision d'ingénieur.
 
+## Avancement
+| Module | Rôle | État |
+|---|---|---|
+| 1. `site.py`, `registre.py` | lire le site, contrôler unités, renvois Hxx et cohérence physique | fait |
+| 2. inventaire | puissances et énergies des sources et des besoins | à faire |
+| 3. appariement | compatibilité de température et de simultanéité, montages | à faire |
+| 4. `cee/` | fiches en vigueur à la date du projet, conditions, kWh cumac | à faire |
+| 5. économie | gaz évité dans l'ordre, euros, CO₂, primes | à faire |
+| 6. traçabilité | formule, entrées et hypothèses de chaque chiffre | à faire |
+
+## Format d'entrée
+Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
+`P_froid: {v: 600, u: kW, h: H11}`. Le chargement refuse le fichier, en listant tous les problèmes, si un champ est inconnu,
+si une unité n'est pas celle attendue (aucune conversion silencieuse), si un renvoi Hxx manque au registre,
+si la valeur du site ne correspond plus à celle du registre, ou si une valeur est physiquement incohérente.
+
 ## Arborescence
 ```
 fiches/      fiches CEE versionnées (YAML) et registre

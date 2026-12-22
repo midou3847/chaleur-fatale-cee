@@ -4,6 +4,8 @@ H02,effectif,120,personnes,C,hypothèse pour une PME laitière,
 H03,horaires,2x8h 5j/7 (5 h - 21 h),-,C,choix du cas fictif,
 H04,fermetures,4,semaines/an,C,choix du cas fictif (3 sem. août + 1 sem. Noël),
 H05,jours fériés ouvrés hors fermetures,8,jours/an,C,calendrier : 11 fériés dont ~3 dans les semaines de fermeture ou le week-end,ajuster à une année donnée
+H06,jours de production par semaine,5,jours/semaine,C,"hypothèse (lundi à vendredi), détaille H03",
+H07,heures de production par jour,16,h/jour,C,"hypothèse (5 h - 21 h), détaille H03",
 H10,fluide groupe froid,R717,-,B,usage courant en agroalimentaire,citer une source sectorielle
 H11,puissance froid nominale,600,kW,C,ordre de grandeur pour une laiterie moyenne,ratio kW froid / tonne produite
 H12,EER moyen,3.0,-,B,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
@@ -11,6 +13,7 @@ H13,T évaporation,-5,°C,B,eau glacée ~1 °C,
 H14,T condensation,38,°C,B,condenseur à eau 30/35 °C,
 H15,charges moyennes groupe froid,0.70 / 0.35,-,C,estimation d'ingénieur,sensibilité
 H16,boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui),35,°C,C,choix du cas : condensation fixe déjà en place,si le site réel est en HP flottante : surcoût électrique 5 à 15 k€/an (estimation relecteur)
+H17,T retour boucle condenseur,30,°C,C,écart 5 K usuel sur une boucle de condenseur,relever sur site
 H20,puissance compresseur d'air,75,kW,C,choix du cas fictif,
 H21,charge moyenne compresseur,0.70,-,C,estimation d'ingénieur,sensibilité
 H22,part récupérable sur huile,0.75,-,B,documentation fabricants (récupération sur huile),citer 2 fabricants
@@ -31,6 +34,7 @@ H45,marge de pointe échangeur compresseur,1.25,-,C,règle de dimensionnement in
 H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner avec un profil horaire
 H47,T cibles : nettoyage et ECS 60 °C ; appoint 15 -> 55 °C,60 / 55,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
+H49,T eau d'appoint chaudière avant préchauffage,15,°C,C,"eau adoucie stockée en local, légèrement plus chaude que le réseau (H41)",mesurer sur site
 H50,prix gaz industriel,64.3,€/MWh PCS HT,B,SDES 1er semestre 2026 (cité par Mehdi),vérifier sur le site du SDES et dater
 H51,prix électricité industrielle,120,€/MWh,C,hypothèse illustrative,source SDES/Eurostat
 H52,prix CEE classique,8.88,€/MWh cumac,B,C2E Market novembre 2026 (cité par Mehdi),vérifier et dater
