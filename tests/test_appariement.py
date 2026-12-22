@@ -35,7 +35,7 @@ def res(brut):
 
 @pytest.fixture(scope="module")
 def ref():
-    return calculer(0.55)
+    return calculer(0.55, t_pac=45)
 
 
 # ------------------------------------------------------------ non-régression
@@ -193,9 +193,20 @@ def test_decouplage_pompe_existante_non_comptee(res):
     s1 = res["S1"]
     assert s1.donnees["etage2.raccordement_source"] == "decouple"
     assert "H28" not in s1["etage2.E_elec"].hypotheses
-    assert s1["etage2.debit_evaporateur"].v == pytest.approx(15.52, abs=0.01)
+    assert s1["etage2.debit_evaporateur"].v == pytest.approx(s1["etage2.P_evaporateur"].v / (4.186 / 3.6 * 3))
     assert s1["etage2.debit_boucle"].v == pytest.approx(96.32, abs=0.01)
-    assert s1["etage2.COP_systeme"].v > 5.9 > s1["etage2.COP_si_pompe_comptee"].v     # la fragilité reste visible
+    # v0.4 : le COP reste au-dessus de 5,9 même si un contrôleur compte la pompe au prorata
+    assert s1["etage2.COP_systeme"].v > s1["etage2.COP_si_pompe_comptee"].v > 5.9
+
+
+def test_v03_a_50_degres_refusee_si_pompe_comptee(brut):
+    """Raison du passage à 45 °C : à 50 °C, la lecture au prorata passait sous le seuil."""
+    d, reg = copy.deepcopy(brut[0]), dict(brut[1])
+    d["conception"][0]["etages"][1]["T_sortie"] = {"v": 50, "u": "°C", "h": "H90"}
+    _hyp(reg, "H90", 50.0, "°C")
+    s1 = resultats(d, reg)[0]["S1"]
+    assert s1["etage2.COP_systeme"].v == pytest.approx(calculer(0.55)["COP_systeme"], rel=1e-12)
+    assert s1["etage2.COP_si_pompe_comptee"].v == pytest.approx(5.55, abs=0.01)
 
 
 def test_piquage_direct_compte_la_pompe_au_prorata(brut):
@@ -203,7 +214,7 @@ def test_piquage_direct_compte_la_pompe_au_prorata(brut):
     d["conception"][0]["etages"][1]["raccordement_source"] = "piquage_direct"
     s1 = resultats(d, reg)[0]["S1"]
     assert "H28" in s1["etage2.E_elec"].hypotheses
-    assert s1["etage2.COP_systeme"].v == pytest.approx(5.55, abs=0.01)
+    assert s1["etage2.COP_systeme"].v == pytest.approx(6.15, abs=0.01)
     assert s1["etage2.COP_systeme"].v == pytest.approx(s1["etage2.COP_si_pompe_comptee"].v)
 
 

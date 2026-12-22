@@ -1,5 +1,7 @@
 # Note de calcul — Laiterie du Val (cas fictif), v0.3
 
+> Remplacée par la [v0.4](note_calcul_v0.4.md) : sortie de la PAC à 45 °C. Gardée pour la méthode et l'historique.
+
 Date : 22/12/2026. Remplace la v0.2, gardée pour l'historique. Tous les chiffres sortent de [calculs_v03.py](calculs_v03.py) et sont contrôlés par [test_v03.py](test_v03.py) (9 tests, tous réussis). Les identifiants [Hxx] renvoient à `hypotheses.csv`, désormais complet.
 
 ## Ce qui change par rapport à la v0.2

@@ -37,7 +37,7 @@ si la valeur du site ne correspond plus à celle du registre, ou si une valeur e
 fiches/      fiches CEE versionnées (YAML) et registre
 cas/         cas d'étude : site.yaml + hypotheses.csv
 src/         moteur (bibliothèque Python)
-reference/   script de référence v0.3, résultats à retrouver
+reference/   script de référence, résultats à retrouver
 tests/       tests pytest
 docs/        note de calcul, validation
 ```

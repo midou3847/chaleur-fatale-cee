@@ -1,4 +1,4 @@
-# Validation — points vérifiés et points ouverts (mise à jour du 22/12/2026, cas v0.3)
+# Validation — points vérifiés et points ouverts (mise à jour du 22/12/2026, cas v0.4)
 
 ## Vérifié sur un texte officiel
 | Point | Source | Résultat |
@@ -9,7 +9,7 @@
 | IND-UT-103 : forfaits et plafond | PDF ministère vA17-2 | P limitée dans tous les cas à la P électrique nominale du compresseur |
 | IND-UT-139 : archivage | PDF ministère vA73-2 | **9 ans**. C'est probablement l'origine de la confusion 6 ans / 9 ans : ce sont deux fiches différentes |
 
-| IND-UT-137 : condition II.3 j | même PDF, §3 II.3 j | entrée condenseur côté besoin **en permanence** > moyenne des T de chaleur fatale. Respectée en v0.3 (43,3 °C > 35 °C) |
+| IND-UT-137 : condition II.3 j | même PDF, §3 II.3 j | entrée condenseur côté besoin **en permanence** > moyenne des T de chaleur fatale. Respectée en v0.4 (40 °C > 35 °C) |
 | IND-UT-137 : auxiliaires | même PDF, §3 | préexistants ou non, inclus dans E_élec |
 | IND-UT-137 : montage série | même PDF, §3 | Q = sortie de la dernière PAC |
 
@@ -29,9 +29,9 @@
 
 ## Ouvert
 - Lecture de la condition j (référence 35 °C ou moyenne 33,5 °C de la boucle) et validité d'une boucle de recirculation → délégataire CEE
-- Rendement de la PAC : la marge est de 8 % seulement (minimum 0,506, base 0,55) → données fabricant à 5 à 10 points de fonctionnement
-- Auxiliaires réels de la PAC (1,5 kW supposés ; il reste 0,73 kW avant de passer sous le COP minimal de 5,9)
-- Pompe existante de la boucle du condenseur : découplage hydraulique et pompe dédiée retenus le 22/12/2026, donc pompe existante non comptée. Un délégataire doit confirmer cette lecture. Comptée au prorata du débit, elle ramène le COP à 5,55 : PAC inéligible
+- Rendement de la PAC : minimum 0,430 si la pompe existante est exclue, 0,517 si elle est comptée au prorata, base 0,55 (COP compresseur de 9,3 à confirmer) → données fabricant à 5 à 10 points de fonctionnement
+- Auxiliaires réels de la PAC (1,5 kW supposés ; il reste 1,40 kW avant de passer sous le COP minimal de 5,9)
+- Pompe existante de la boucle du condenseur : découplage hydraulique et pompe dédiée retenus le 22/12/2026, donc pompe existante non comptée. Un délégataire doit confirmer cette lecture. Comptée au prorata du débit, elle ramène le COP à 6,15 : PAC toujours éligible en v0.4 (sortie à 45 °C). Comptée en entier : 3,08, inéligible
 - Usage « procédé » pour IND-UT-103 (sinon 525 MWhc au lieu de 896)
 - Coût de la condensation fixe si le site réel est en HP flottante
 - Gain de rendement de l'économiseur (+4 points), enthalpies de vapeur, facteurs CO₂, prix → sources datées

@@ -91,8 +91,8 @@ def gain_direct_flottant(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3
     return q / 0.88 * 64.3 * 1.11                                                     # [H31 H50 H53]
 
 
-def bilan(eta_pac=0.55, **kw):
-    r = calculer(eta_pac)
+def bilan(eta_pac=0.55, t_pac=45, **kw):
+    r = calculer(eta_pac, t_pac=t_pac)
     s_prod, s_hors = surcouts(h_prod_an=r["h_prod"], **kw)
     gain_s1 = r["eco_pac_EUR"]                                       # direct + PAC, net de l'électricité PAC
     prime_an = r["prime_137_EUR"] / DUREE_VIE_137

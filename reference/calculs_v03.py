@@ -15,7 +15,8 @@ def cop_min_137(dT, t_sortie_cond=50):
     assert t_sortie_cond <= 100
     return table[min(max(round(dT), 30), 70)]
 
-def calculer(eta_pac=0.55, aux_kW=1.5):
+def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
+    """t_pac : sortie condenseur de la PAC [H65]. 50 °C = v0.3 ; 45 °C = v0.4 (conception retenue)."""
     r = {}
     # 1. Temps [H03 H04 H05]
     r["jours"] = 48 * 5 - 8
@@ -30,8 +31,8 @@ def calculer(eta_pac=0.55, aux_kW=1.5):
     m3j = 40 + 3
     r["E_besoin_60_MWh"] = m3j * CP * 50 * r["jours"] / 1000
     r["Q_direct_MWh"] = m3j * CP * (30 - 10) * r["jours"] / 1000           # échangeur direct 10 -> 30 °C
-    r["Q_pac_MWh"] = m3j * CP * (50 - 30) * r["jours"] / 1000              # PAC 30 -> 50 °C [H65]
-    r["Q_finition_MWh"] = m3j * CP * (60 - 50) * r["jours"] / 1000         # vapeur 50 -> 60 °C
+    r["Q_pac_MWh"] = m3j * CP * (t_pac - 30) * r["jours"] / 1000              # PAC 30 -> t_pac [H65]
+    r["Q_finition_MWh"] = m3j * CP * (60 - t_pac) * r["jours"] / 1000         # vapeur t_pac -> 60 °C
     r["P_pac_moy_kW"] = r["Q_pac_MWh"] * 1000 / r["h_prod"]
     # 5. Vapeur [H30 H33 H36 H38 H44]
     P_util = 2500 * 0.50
@@ -41,11 +42,11 @@ def calculer(eta_pac=0.55, aux_kW=1.5):
     r["E_gaz_MWh"] = r["E_utile_ch_MWh"] / 0.88
     # 6. PAC v0.3 : sortie 50 °C, source 35 -> 32 °C, recirculation r = 2 [H65 H66 H67]
     rec = 2
-    r["t_entree_cond_C"] = (30 + rec * 50) / (1 + rec)
+    r["t_entree_cond_C"] = (30 + rec * t_pac) / (1 + rec)
     r["condition_j_ok"] = r["t_entree_cond_C"] > 35                       # lecture prudente : 35 °C
-    r["COP_carnot"] = carnot_chaud(50, 32)
-    r["dT_K"] = 50 - 32
-    r["COP_min"] = cop_min_137(r["dT_K"])
+    r["COP_carnot"] = carnot_chaud(t_pac, 32)
+    r["dT_K"] = t_pac - 32
+    r["COP_min"] = cop_min_137(r["dT_K"], t_pac)
     r["COP_comp"] = eta_pac * r["COP_carnot"]
     r["E_aux_MWh"] = aux_kW * r["h_prod"] / 1000                           # [H63]
     r["E_elec_pac_MWh"] = r["Q_pac_MWh"] / r["COP_comp"] + r["E_aux_MWh"]

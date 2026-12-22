@@ -1,12 +1,12 @@
 # Cas d'étude FICTIF : Laiterie du Val (nom inventé), yaourts et desserts lactés.
 # Format du moteur : chaque grandeur s'écrit {v: valeur, u: unité, h: renvoi à hypotheses.csv}.
 # Les choix de conception (montage de la PAC, économiseur...) ne sont pas ici : ils sont décrits
-# dans docs/conception_laiterie_v0.3.yaml et seront entrés avec le module 3 (appariement).
+# dans docs/conception_laiterie_v0.4.yaml et saisis dans le bloc conception ci-dessous.
 
 meta:
   nom: Laiterie du Val (fictive)
   fictif: true
-  version: "0.3"
+  version: "0.4"
   date_projet: 2027-03-01          # date d'engagement supposée : fixe la version des fiches CEE
   zone_climatique_cee: {v: H2, u: "-", h: H01}
   registre: hypotheses.csv
@@ -81,7 +81,7 @@ besoins:
     T_entree: {v: 15, u: °C, h: H49}
     T_cible: {v: 55, u: °C, h: H39}
 
-# Conception v0.3, dans l'ordre d'application. Choix d'ingénieur vérifiés par le module 3.
+# Conception v0.4 (sortie PAC à 45 °C, évaporateur découplé), dans l'ordre d'application. Choix d'ingénieur vérifiés par le module 3.
 conception:
   - type: chaine_eau_chaude
     id: S1
@@ -95,7 +95,7 @@ conception:
         pincement: {v: 5, u: K, h: H61}
       - type: pac
         fluide: R1234ze(E)
-        T_sortie: {v: 50, u: °C, h: H65}
+        T_sortie: {v: 45, u: °C, h: H65}
         T_sortie_source: {v: 32, u: °C, h: H66}
         recirculation: {v: 2, u: "-", h: H67}
         rendement_carnot: {v: 0.55, u: "-", h: H62}

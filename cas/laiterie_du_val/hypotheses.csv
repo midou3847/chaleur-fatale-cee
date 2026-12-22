@@ -57,7 +57,7 @@ H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
 H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,B,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
 H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 15.5 m3/h x 10 mCE / 0.5 = 0.85 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; arrondi à 1.5. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
 H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
-H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),50,°C,C,choix de conception v0.3,
+H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata,
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
 H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception v0.3 (>= 1 requis pour entrée >= 40 °C),
 H68,T sortie échangeur direct (préchauffage),30,°C,C,T boucle condenseur 35 °C (H16) moins pincement 5 K (H61),
