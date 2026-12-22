@@ -66,3 +66,6 @@ H70,températures moyennes mensuelles du site (Nantes),climat_mensuel.csv,-,C,"o
 H71,écart entre la T moyenne des heures de production (5 h - 21 h) et la moyenne journalière,1.5,K,C,hypothèse d'ingénieur ; même écart retranché hors production,remplacer par des données horaires
 H72,approche air -> condensation (aéroréfrigérant + boucle + condenseur),12,K,C,hypothèse d'ingénieur ; fourchette de sensibilité 10 à 15 K,donnée constructeur aéroréfrigérant et condenseur
 H73,T de condensation minimale admissible en HP flottante,22,°C,C,"limite usuelle des groupes NH3 à vis (pression différentielle, détendeur) ; fourchette 20 à 25 °C",donnée constructeur du groupe
+H74,usage CEE de la chaleur du compresseur (IND-UT-103),procede_industriel,-,C,"lecture du projet : l'eau d'appoint alimente la vapeur du procédé ; classée en chauffage ou ECS, la prime passe de 896 à 525 MWh cumac",à confirmer par un délégataire CEE
+H75,raccordement de l'évaporateur à la boucle du condenseur,decouple,-,C,choix de conception du 22/12/2026 : bouteille de découplage et pompe dédiée ; la pompe existante H28 est exclue du COP (lecture),à confirmer par un délégataire CEE
+H76,fluide frigorigène de la PAC,R1234ze(E),-,C,choix de conception : PRG très bas (H64),à confirmer avec le fabricant de PAC

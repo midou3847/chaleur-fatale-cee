@@ -214,8 +214,9 @@ def test_v03_a_50_degres_refusee_si_pompe_comptee(brut):
 
 
 def test_piquage_direct_compte_la_pompe_au_prorata(brut):
-    d, reg = copy.deepcopy(brut[0]), brut[1]
-    d["conception"][0]["etages"][1]["raccordement_source"] = "piquage_direct"
+    d, reg = copy.deepcopy(brut[0]), dict(brut[1])
+    d["conception"][0]["etages"][1]["raccordement_source"] = {"v": "piquage_direct", "u": "-", "h": "H95"}
+    _hyp(reg, "H95", "piquage_direct", "-")
     s1 = resultats(d, reg)[0]["S1"]
     assert "H28" in s1["etage2.E_elec"].hypotheses
     assert s1["etage2.COP_systeme"].v == pytest.approx(6.15, abs=0.01)

@@ -10,7 +10,7 @@ Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, ho
 2. fait l'inventaire des sources et des besoins ;
 3. teste la compatibilité de température et de simultanéité de chaque couple ;
 4. applique les fiches CEE **en vigueur à la date du projet** (version, conditions, formule) et refuse les fiches abrogées ;
-5. calcule le gaz évité dans l'ordre (non-additivité), les euros, le CO₂ et les primes (module 5, à faire) ;
+5. calcule le gaz évité dans l'ordre (non-additivité), les euros, le CO₂ et les primes ;
 6. trace chaque chiffre (formule, entrées, hypothèses).
 
 ## Limite assumée
@@ -23,7 +23,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 2. `inventaire.py` | puissances et énergies des sources et des besoins, état initial de la chaudière | fait |
 | 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre | fait |
 | 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
-| 5. économie | gaz évité dans l'ordre, euros, CO₂, primes | à faire |
+| 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait, en relecture |
 | 6. `trace.py` | formule, entrées et hypothèses de chaque chiffre | commencé (module 2 tracé) |
 
 ## Format d'entrée

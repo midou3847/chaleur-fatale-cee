@@ -138,7 +138,7 @@ def test_103_plafond_et_alerte(brut):
 
 
 def test_103_usage_chauffage(brut):
-    s2 = lancer(brut, lambda d, g: d["conception"][1].update(usage_cee="chauffage_ou_ecs"))["S2"]
+    s2 = lancer(brut, lambda d, g: g(d["conception"][1], "usage_cee", "chauffage_ou_ecs"))["S2"]
     assert s2.kWh_cumac.v == 15000 * 35 and "H01" in s2.kWh_cumac.hypotheses
 
 
@@ -217,7 +217,7 @@ def test_103_usage_procede_sans_zone(brut):
 def test_103_usage_chauffage_zone_inconnue(brut):
     def m(d, g):
         g(d["meta"], "zone_climatique_cee", "H2b")
-        d["conception"][1]["usage_cee"] = "chauffage_ou_ecs"
+        g(d["conception"][1], "usage_cee", "chauffage_ou_ecs")
     assert refus(lancer(brut, m)["S2"]) == {"zone climatique"}
 
 
@@ -228,7 +228,7 @@ def test_usage_cee_obligatoire(brut):
 
 @pytest.mark.parametrize("raccordement", ["decouple", "piquage_direct"])
 def test_137_pompe_existante_toujours_signalee(brut, raccordement):
-    s1 = lancer(brut, lambda d, g: pac(d).update(raccordement_source=raccordement))["S1"]
+    s1 = lancer(brut, lambda d, g: g(pac(d), "raccordement_source", raccordement))["S1"]
     detail = statut(s1, "pompe existante de la boucle").detail
     assert "COP 6.15, au-dessus" in detail and "COP 3.08, EN DESSOUS" in detail
 

@@ -144,7 +144,7 @@ def _ind_ut_137(ev: EvaluationCEE, f: Fiche, sol: ChaineEauChaude, r: Resultat, 
             hyp(Q, g("E_aux"), g("COP_carnot"), ev.calculs["COP_min"]))
     cle = f"etage{k}.COP_si_pompe_comptee"
     if cle in r.calculs:
-        lecture = ("exclue grâce au découplage (lecture à confirmer)" if e.raccordement_source == "decouple"
+        lecture = ("exclue grâce au découplage (lecture à confirmer)" if e.raccordement_source.v == "decouple"
                    else "comptée au prorata du débit (lecture à confirmer, le texte ne prévoit pas de prorata)")
         cas = " ; ".join(f"comptée {nom}, COP {c.v:.2f}, " + ("au-dessus" if c.v >= mini else "EN DESSOUS")
                          for nom, c in (("au prorata", r[cle]), ("en entier", g("COP_si_pompe_entiere"))))
@@ -184,7 +184,7 @@ def _ind_ut_103(ev: EvaluationCEE, f: Fiche, sol: EchangeurRecuperation, r: Resu
     mode, zone = site.calendrier.mode_cee, site.meta.zone_climatique_cee
     forfaits = f.donnees["formule"]["forfaits_kWh_cumac_par_kW"]
     chauffage = forfaits["chauffage_ou_ecs"][mode]
-    procede = sol.usage_cee == "procede_industriel"
+    procede = sol.usage_cee.v == "procede_industriel"
     if not procede and zone.v not in chauffage:              # le forfait procédé ne dépend pas de la zone
         ev.juger("zone climatique", False, f"« {zone.v} » n'est pas une zone de la fiche ({', '.join(chauffage)})")
         return None
@@ -202,7 +202,7 @@ def _ind_ut_103(ev: EvaluationCEE, f: Fiche, sol: EchangeurRecuperation, r: Resu
     ev.a_justifier("puissance de l'échangeur", "sur la preuve de réalisation, la plaque ou la note de dimensionnement")
     # le mode 2x8h vient des horaires du site (H03)
     return Calcul(f"{sol.id} kWh cumac {f.id}", forfait * P, "kWh cumac", f"{forfait:g} x {P:g}",
-                  hyp(ev.calculs["P_retenue"], "H03", *(() if procede else (zone,))))
+                  hyp(ev.calculs["P_retenue"], "H03", sol.usage_cee, *(() if procede else (zone,))))
 
 
 # ---------------------------------------------------------------- IND-UT-104 (abrogée)

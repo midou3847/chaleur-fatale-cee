@@ -32,7 +32,7 @@ def groupe_froid(d):
 def test_laiterie_se_charge():
     site, registre, avert = charger_site(CAS / "site.yaml")
     assert site.equipement("groupe_froid").P_froid.v == 600
-    assert len(list(site.grandeurs())) == 56
+    assert len(list(site.grandeurs())) == 59
     # les hypothèses de méthode citées par le code ne sont pas signalées comme inutilisées
     assert not any(a.startswith(("H48", "H56", "H57")) for a in avert)
     assert any(a.startswith("H02") for a in avert)                       # effectif : réellement inutilisé

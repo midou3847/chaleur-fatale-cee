@@ -161,13 +161,18 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{sol.id} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
                             f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
             pompe = _pompe_existante(r, cle, sol, e, site, source, Pev)
-            P_aux, f_aux, h_aux = e.auxiliaires.v, f"{e.auxiliaires.v:g}", hyp(e.auxiliaires)
-            if pompe and e.raccordement_source == "piquage_direct":
+            P_aux, f_aux, h_aux = e.auxiliaires.v, f"{e.auxiliaires.v:g}", hyp(e.auxiliaires, e.raccordement_source)
+            if pompe and e.raccordement_source.v == "piquage_direct":
                 P_aux, f_aux, h_aux = P_aux + pompe.v, f"({f_aux} + {pompe.v:.2f})", h_aux | pompe.hypotheses
             Ea = r.ajouter(f"{cle}.E_aux", Calcul(f"{sol.id} électricité auxiliaires", P_aux * cal.heures_production.v / 1000,
                            "MWh/an", f"{f_aux} x {cal.heures_production.v:g} / 1000", hyp(h_aux, cal.heures_production, "H57")))
             E = r.ajouter(f"{cle}.E_elec", Calcul(f"{sol.id} électricité PAC", Q.v / cop.v + Ea.v, "MWh/an",
                           f"{Q.v:.2f} / {cop.v:.3f} + {Ea.v:.3f}", hyp(Q, cop, Ea)))
+            # ce que le projet consomme en plus : la pompe existante, comptée par la fiche, tournait déjà
+            r.ajouter(f"{cle}.E_elec_ajoutee", Calcul(f"{sol.id} électricité ajoutée par la PAC",
+                      Q.v / cop.v + e.auxiliaires.v * cal.heures_production.v / 1000, "MWh/an",
+                      f"{Q.v:.2f} / {cop.v:.3f} + {e.auxiliaires.v:g} x {cal.heures_production.v:g} / 1000",
+                      hyp(Q, cop, e.auxiliaires, cal.heures_production, "H57")))
             r.ajouter(f"{cle}.COP_systeme", Calcul(f"{sol.id} COP système", Q.v / E.v, "-", f"{Q.v:.2f} / {E.v:.3f}", hyp(Q, E)))
             if pompe:                                # sensibilité affichée quel que soit le raccordement
                 E_pr = Q.v / cop.v + (e.auxiliaires.v + pompe.v) * cal.heures_production.v / 1000
@@ -179,8 +184,8 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
                 r.ajouter(f"{cle}.COP_si_pompe_entiere", Calcul(
                     f"{sol.id} COP système si la pompe existante est comptée en entier", Q.v / E_tot, "-",
                     f"{Q.v:.2f} / {E_tot:.3f}", hyp(Q, cop, e.auxiliaires, p_tot, cal.heures_production, "H57")))
-            r.donnees[f"{cle}.raccordement_source"] = e.raccordement_source
-            r.donnees[f"{cle}.fluide"] = e.fluide
+            r.donnees[f"{cle}.raccordement_source"] = str(e.raccordement_source.v)
+            r.donnees[f"{cle}.fluide"] = str(e.fluide.v)
             r.donnees[f"{cle}.PRG"] = str(e.prg_fluide.v)                     # [H64], contrôlé au module 4
             r.controler(f"étage {k} source refroidie", e.T_sortie_source.v < Ts.v,
                         f"sortie évaporateur {e.T_sortie_source.v:g} < source {Ts.v:g} °C")

@@ -84,6 +84,18 @@ def _verifier_prg(g: Grandeur) -> Grandeur:
 
 
 prg = Annotated[Grandeur, AfterValidator(_verifier_prg)]
+
+
+def _choix(*valeurs: str):
+    """Choix d'ingénieur parmi une liste : il a sa ligne au registre comme une valeur numérique."""
+    def verifier(g: Grandeur) -> Grandeur:
+        if g.u != "-" or g.v not in valeurs:
+            raise ValueError(f"« {g.v} » ({g.u}) inconnu, attendu l'un de {', '.join(valeurs)} (unité « - »)")
+        return g
+    return Annotated[Grandeur, AfterValidator(verifier)]
+
+
+
 rendement_exergetique = _en("-", mini=0, maxi=1, strict=True)
 
 
@@ -205,9 +217,9 @@ class EtagePAC(_Strict):
     # IND-UT-137 compte les pompes qui alimentent l'évaporateur, « préexistantes ou non » :
     #   decouple        bouteille de découplage et pompe dédiée : la pompe existante n'alimente pas l'évaporateur
     #   piquage_direct  la pompe existante alimente l'évaporateur : comptée au prorata des débits
-    raccordement_source: Literal["decouple", "piquage_direct"]
+    raccordement_source: _choix("decouple", "piquage_direct")
     prg_fluide: prg
-    fluide: str
+    fluide: texte
 
 
 class EtageFinitionVapeur(_Strict):
@@ -244,7 +256,7 @@ class EchangeurRecuperation(_Strict):
     pincement: pincement_K
     fiche_cee: str | None = None
     # clés d'IND-UT-103 ; obligatoire : l'usage change le forfait, le moteur ne choisit pas à la place de l'ingénieur
-    usage_cee: Literal["procede_industriel", "chauffage_ou_ecs"]
+    usage_cee: _choix("procede_industriel", "chauffage_ou_ecs")
 
 
 class Economiseur(_Strict):
@@ -361,6 +373,9 @@ def _controles_conception(site: Site) -> list[str]:
     chaudieres = {e.id for e in site.equipements if isinstance(e, ChaudiereVapeur)}
     besoins = {b.id: b for b in site.besoins}
     servis: list[str] = []
+    economiseurs = [s.chaudiere for s in site.conception if isinstance(s, Economiseur)]
+    for c in sorted({c for c in economiseurs if economiseurs.count(c) > 1}):
+        err.append(f"chaudière « {c} » : plusieurs économiseurs, non modélisé")
     for sol in site.conception:
         ou = f"conception[{sol.id}]"
         if hasattr(sol, "source") and sol.source not in sources:

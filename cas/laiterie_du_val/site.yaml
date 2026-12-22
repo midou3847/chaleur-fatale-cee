@@ -95,14 +95,14 @@ conception:
         T_sortie: {v: 30, u: °C, h: H68}
         pincement: {v: 5, u: K, h: H61}
       - type: pac
-        fluide: R1234ze(E)
+        fluide: {v: R1234ze(E), u: "-", h: H76}
         T_sortie: {v: 45, u: °C, h: H65}
         T_sortie_source: {v: 32, u: °C, h: H66}
         recirculation: {v: 2, u: "-", h: H67}
         rendement_carnot: {v: 0.55, u: "-", h: H62}
         pincement: {v: 3, u: K, h: H60}
         auxiliaires: {v: 1.5, u: kW, h: H63}
-        raccordement_source: decouple   # bouteille de découplage + pompe dédiée (décision du 22/12/2026)
+        raccordement_source: {v: decouple, u: "-", h: H75}   # bouteille de découplage + pompe dédiée (décision du 22/12/2026)
         prg_fluide: {v: "<1", u: PRG, h: H64}
       - type: finition_vapeur
 
@@ -111,7 +111,7 @@ conception:
     source: compresseur_air.huile
     besoin: appoint_chaudiere
     fiche_cee: IND-UT-103
-    usage_cee: procede_industriel    # lecture à confirmer : l'eau d'appoint alimente la vapeur du procédé
+    usage_cee: {v: procede_industriel, u: "-", h: H74}    # lecture à confirmer : l'eau d'appoint alimente la vapeur du procédé
     P_echangeur: {v: 35, u: kW, h: H69}
     pincement: {v: 5, u: K, h: H61}
 
