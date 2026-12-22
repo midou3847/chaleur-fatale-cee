@@ -22,7 +22,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 1. `site.py`, `registre.py` | lire le site, contrôler unités, renvois Hxx et cohérence physique | fait |
 | 2. `inventaire.py` | puissances et énergies des sources et des besoins, état initial de la chaudière | fait |
 | 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre | fait |
-| 4. `cee/` | fiches en vigueur à la date du projet, conditions, kWh cumac | à faire |
+| 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
 | 5. économie | gaz évité dans l'ordre, euros, CO₂, primes | à faire |
 | 6. `trace.py` | formule, entrées et hypothèses de chaque chiffre | commencé (module 2 tracé) |
 

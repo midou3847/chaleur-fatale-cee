@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 # Hypothèses de méthode : citées par le code et non par une grandeur du site. Le chargement vérifie
 # qu'elles existent au registre ; les constantes correspondantes sont comparées au registre par les tests.
 HYPOTHESES_DE_METHODE = {
+    "H03": "mode de fonctionnement CEE (forfaits IND-UT-103 et 104)",
     "H09": "cp de l'eau constant (thermo/eau.py)",
     "H27": "point de rosée des fumées de gaz naturel (appariement.py)",
     "H48": "appoint proportionnel au débit de vapeur",
@@ -32,7 +33,8 @@ class Calcul:
 
     def ligne(self) -> str:
         h = " ".join(sorted(self.hypotheses))
-        corps = f"{self.v:.4g} {self.u} (donnée)" if self.formule == "donnée" else f"{self.formule} = {self.v:.4g} {self.u}"
+        v = f"{self.v:,.0f}".replace(",", " ") if abs(self.v) >= 1e4 else f"{self.v:.4g}"
+        corps = f"{v} {self.u} (donnée)" if self.formule == "donnée" else f"{self.formule} = {v} {self.u}"
         return f"{self.nom} = {corps}" + (f"  [{h}]" if h else "")
 
 

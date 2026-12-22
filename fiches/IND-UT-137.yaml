@@ -35,6 +35,7 @@ champ_application:
   non_cumulable:
     - fiches: [IND-UT-103, IND-UT-118, IND-UT-138, IND-UT-139]
       condition: "pour une même fraction de la source de chaleur fatale"
+      portee: meme_source
   fractions_multiples: "Possible si la somme des fractions valorisées ≤ volume total de la source."
 
 conditions:
@@ -153,6 +154,7 @@ parametres:
 formule:
   resultat: "kWh cumac"
   expression: "10.986 * (Q - E_elec)"
+  coefficient: 10.986
 
 etude_dimensionnement_contenu:
   donnees_de_base:

@@ -176,7 +176,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
                     f"{Q.v:.2f} / {E_pr:.3f}", hyp(Q, cop, e.auxiliaires, pompe, cal.heures_production, "H57")))
             r.donnees[f"{cle}.raccordement_source"] = e.raccordement_source
             r.donnees[f"{cle}.fluide"] = e.fluide
-            r.donnees[f"{cle}.PRG"] = e.prg_fluide.v                     # [H64], contrôlé au module 4
+            r.donnees[f"{cle}.PRG"] = str(e.prg_fluide.v)                     # [H64], contrôlé au module 4
             r.controler(f"étage {k} source refroidie", e.T_sortie_source.v < Ts.v,
                         f"sortie évaporateur {e.T_sortie_source.v:g} < source {Ts.v:g} °C")
             r.controler(f"étage {k} cible", e.T_sortie.v <= T_cible, f"sortie {e.T_sortie.v:g} ≤ cible {T_cible:g} °C")

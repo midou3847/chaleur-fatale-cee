@@ -6,6 +6,7 @@ titre: "Système de récupération de chaleur sur un compresseur d'air"
 secteur: industrie
 categorie: utilites
 type_operation: standardisee
+statut: en_vigueur
 version: "A17-2"
 date_application: null       # A_VERIFIER : non indiquée dans le texte consulté
 attestation_partie_A:

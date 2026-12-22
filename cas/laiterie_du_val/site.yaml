@@ -86,6 +86,7 @@ conception:
   - type: chaine_eau_chaude
     id: S1
     source: groupe_froid.condenseur
+    fiche_cee: IND-UT-137
     montage_source: parallele        # échangeur direct et évaporateur reçoivent tous deux la boucle à 35 °C
     chaudiere: chaudiere
     besoins: [eau_nettoyage, ecs_vestiaires]
@@ -109,11 +110,14 @@ conception:
     id: S2
     source: compresseur_air.huile
     besoin: appoint_chaudiere
+    fiche_cee: IND-UT-103
+    usage_cee: procede_industriel    # lecture à confirmer : l'eau d'appoint alimente la vapeur du procédé
     P_echangeur: {v: 35, u: kW, h: H69}
     pincement: {v: 5, u: K, h: H61}
 
   - type: economiseur
     id: S3
+    fiche_cee: IND-UT-104            # abrogée au 29/10/2026 : le moteur doit la refuser
     chaudiere: chaudiere
     rendement_apres: {v: 0.92, u: "-", h: H34}
     T_fumees_apres: {v: 130, u: °C, h: H59}

@@ -16,6 +16,7 @@ Les lignes du registre qu'aucune grandeur n'utilise sont signalées en avertisse
 from __future__ import annotations
 
 import datetime as dt
+import re
 from pathlib import Path
 from typing import Annotated, Iterator, Literal, Union
 
@@ -71,6 +72,18 @@ texte = _en("-", texte=True)
 kJ_kg = _en("kJ/kg", mini=0)
 pourcent = _en("%", mini=0, maxi=100)
 pincement_K = _en("K", mini=0, strict=True)   # un pincement nul suppose un échangeur infini
+
+
+def _verifier_prg(g: Grandeur) -> Grandeur:
+    """Potentiel de réchauffement global : un nombre (150) ou une borne haute (« <1 »)."""
+    if g.u != "PRG":
+        raise ValueError(f"unité attendue « PRG », trouvée « {g.u} »")
+    if isinstance(g.v, str) and not re.fullmatch(r"<\s*\d+(\.\d+)?", g.v):
+        raise ValueError(f"PRG « {g.v} » illisible, attendu un nombre ou « <1 »")
+    return g
+
+
+prg = Annotated[Grandeur, AfterValidator(_verifier_prg)]
 rendement_exergetique = _en("-", mini=0, maxi=1, strict=True)
 
 
@@ -193,7 +206,7 @@ class EtagePAC(_Strict):
     #   decouple        bouteille de découplage et pompe dédiée : la pompe existante n'alimente pas l'évaporateur
     #   piquage_direct  la pompe existante alimente l'évaporateur : comptée au prorata des débits
     raccordement_source: Literal["decouple", "piquage_direct"]
-    prg_fluide: _en("PRG", texte=True)
+    prg_fluide: prg
     fluide: str
 
 
@@ -219,6 +232,7 @@ class ChaineEauChaude(_Strict):
     chaudiere: str
     besoins: list[str]
     etages: list[Etage]
+    fiche_cee: str | None = None             # fiche visée ; son éligibilité est jugée au module 4
 
 
 class EchangeurRecuperation(_Strict):
@@ -228,6 +242,8 @@ class EchangeurRecuperation(_Strict):
     besoin: str
     P_echangeur: kW                          # puissance plaquée
     pincement: pincement_K
+    fiche_cee: str | None = None
+    usage_cee: Literal["procede_industriel", "chauffage_ou_ecs"] = "procede_industriel"   # clés d'IND-UT-103
 
 
 class Economiseur(_Strict):
@@ -238,6 +254,7 @@ class Economiseur(_Strict):
     T_fumees_apres: degC
     pincement_min: pincement_K               # fumées sortantes - eau alimentaire entrante
     regle_rendement: _en("K/point", mini=0, strict=True)   # baisse des fumées pour 1 point de rendement PCI
+    fiche_cee: str | None = None
 
 
 Solution = Annotated[Union[ChaineEauChaude, EchangeurRecuperation, Economiseur], Field(discriminator="type")]

@@ -20,6 +20,7 @@ champ_application:
   non_cumulable:
     - fiches: [IND-UT-103, IND-UT-118, IND-UT-137, IND-UT-138]
       condition: "sans restriction « pour une même fraction » dans le texte (contrairement à IND-UT-137)"
+      portee: toute_source
 conditions:
   - id: pose_par_professionnel
     type: booleen

@@ -1,11 +1,12 @@
 """Ligne de commande : python -m chaleurfatale <site.yaml>
 
 Charge et contrôle le site (module 1), affiche l'inventaire tracé (module 2),
-puis le criblage et la vérification des montages (module 3).
+le criblage et la vérification des montages (module 3), puis les fiches CEE (module 4).
 """
 import sys
 
 from .appariement import cribler, verifier
+from .cee import FicheInconnue, evaluer
 from .inventaire import inventorier
 from .registre import RegistreInvalide
 from .site import DonneesInvalides, charger_site
@@ -29,7 +30,8 @@ def main(argv: list[str]) -> int:
     for p in cribler(inv):
         print(f"{p.source} -> {p.besoin} : {p.verdict} ({p.motif})")
     print("\n## Montages, dans l'ordre d'application")
-    for r in verifier(site, inv):
+    resultats = verifier(site, inv)
+    for r in resultats:
         print(f"### {r.id} ({r.type}) : {'contrôles OK' if r.ok else 'CONTRÔLES EN ÉCHEC'}")
         for c in r.calculs.values():
             print("  " + c.ligne())
@@ -37,6 +39,21 @@ def main(argv: list[str]) -> int:
             print(f"  {k} = {v}")
         for c in r.controles:
             print(f"  [{'ok' if c.ok else 'ÉCHEC'}] {c.nom} : {c.detail}")
+    print("\n## Certificats d'économies d'énergie")
+    try:
+        evaluations = evaluer(site, inv, resultats)
+    except FicheInconnue as e:
+        print(e)
+        return 1
+    marques = {"ok": "ok", "refus": "REFUS", "a_justifier": "à justifier"}
+    for ev in evaluations:
+        print(f"### {ev.solution} -> {ev.fiche} v{ev.version} : {ev.verdict}")
+        for c in ev.conditions:
+            print(f"  [{marques[c.statut]}] {c.nom} : {c.detail}")
+        for c in [*ev.calculs.values(), *([ev.kWh_cumac] if ev.kWh_cumac else [])]:
+            print("  " + c.ligne())
+        for x in ev.alertes:
+            print(f"  ALERTE : {x}")
     if avertissements:
         print(f"\n{len(avertissements)} avertissement(s) :")
         print("\n".join(f"  {a}" for a in avertissements))
