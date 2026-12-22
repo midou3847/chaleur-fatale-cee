@@ -10,7 +10,7 @@ statut: abrogee
 abrogation:
   date_effet: 2026-10-29
   texte: "Arrêté du 26 octobre 2026 (NOR ECOR2621263A), JO du 28 octobre 2026, article 1er : 27 fiches supprimées dont IND-UT-104, 105, 118, 130"
-  transition: "Opérations engagées avant le 29/10/2026 maintenues si recensées auprès du ministre avant le 17/11/2026 (article 2)"
+  transition: "Opérations engagées avant le 29/10/2026 maintenues si la demande est déposée avant le 29/10/2026 ou si elles sont recensées auprès du ministre au plus tard le 17/11/2026 (article 2)"
   sources:
     - "https://cnergie.net/2026/11/05/arretes-cee-26-octobre-2026-27-fiches-supprimees/"
     - "https://www.calculcee.fr/article/arretes-cee-octobre-2026-fiches-supprimees-agri-th-108/"

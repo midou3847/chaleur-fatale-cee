@@ -45,7 +45,7 @@ class Grandeur(BaseModel):
 
 
 def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float | None = None,
-        strict: bool = False):
+        strict: bool = False, non_nul: bool = False):
     """Type « Grandeur exprimée en <unite> », avec bornes physiques facultatives."""
     def verifier(g: Grandeur) -> Grandeur:
         if g.u != unite:
@@ -56,6 +56,8 @@ def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float 
             return g
         if not isinstance(g.v, float):
             raise ValueError(f"valeur numérique attendue, trouvée « {g.v} »")
+        if non_nul and g.v == 0:
+            raise ValueError("une valeur nulle est impossible")
         if mini is not None and (g.v <= mini if strict else g.v < mini):
             raise ValueError(f"{g.v} {'≤' if strict else '<'} minimum physique {mini}")
         if maxi is not None and (g.v >= maxi if strict else g.v > maxi):
@@ -67,6 +69,7 @@ def _en(unite: str, texte: bool = False, mini: float | None = None, maxi: float 
 kW = _en("kW", mini=0)
 degC = _en("°C", mini=-50, maxi=400)
 fraction = _en("-", mini=0, maxi=1)          # charge, part récupérable, rendement
+rendement = _en("-", mini=0, maxi=1, strict=False, non_nul=True)
 sans_unite = _en("-", mini=0)
 texte = _en("-", texte=True)
 kJ_kg = _en("kJ/kg", mini=0)
@@ -163,7 +166,7 @@ class ChaudiereVapeur(_Strict):
     id: str
     combustible: Literal["gaz_naturel"]
     P_utile: kW
-    rendement_pci: fraction
+    rendement_pci: rendement
     T_fumees: degC
     charge_production: fraction
     marche_hors_production: bool
@@ -179,7 +182,7 @@ Equipement = Annotated[Union[GroupeFroid, CompresseurAir, ChaudiereVapeur], Fiel
 class BesoinEauChaude(_Strict):
     type: Literal["eau_chaude"]
     id: str
-    volume: _en("m3/jour", mini=0)
+    volume: _en("m3/jour", mini=0, strict=True)
     T_entree: degC
     T_cible: degC
     periode: Literal["production"]
@@ -263,7 +266,7 @@ class Economiseur(_Strict):
     type: Literal["economiseur"]
     id: str
     chaudiere: str
-    rendement_apres: fraction
+    rendement_apres: rendement
     T_fumees_apres: degC
     pincement_min: pincement_K               # fumées sortantes - eau alimentaire entrante
     regle_rendement: _en("K/point", mini=0, strict=True)   # baisse des fumées pour 1 point de rendement PCI
@@ -337,6 +340,8 @@ def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
                 err.append(f"equipements[{e.id}] : condensation plus froide que l'eau qu'elle chauffe")
             if e.T_evaporation.v >= e.T_condensation.v:
                 err.append(f"equipements[{e.id}] : évaporation ≥ condensation")
+        if isinstance(e, ChaudiereVapeur) and e.marche_hors_production:
+            err.append(f"equipements[{e.id}] : marche hors production non modélisée")
         if isinstance(e, ChaudiereVapeur) and e.h_vapeur.v <= e.h_eau_bache.v:
             err.append(f"equipements[{e.id}] : enthalpie vapeur ≤ enthalpie eau")
 
@@ -373,6 +378,16 @@ def _controles_conception(site: Site) -> list[str]:
     chaudieres = {e.id for e in site.equipements if isinstance(e, ChaudiereVapeur)}
     besoins = {b.id: b for b in site.besoins}
     servis: list[str] = []
+    if any(s.id == "bilan" for s in site.conception):
+        err.append("conception : l'id « bilan » est réservé au résultat global")
+    # l'appoint baisse avec la vapeur [H48] : une récupération calculée avant la chaîne compterait un besoin trop grand
+    recuperees: dict[str, str] = {}
+    for sol in site.conception:
+        if isinstance(sol, EchangeurRecuperation) and isinstance(besoins.get(sol.besoin), BesoinAppointChaudiere):
+            recuperees[besoins[sol.besoin].chaudiere] = sol.id
+        elif isinstance(sol, ChaineEauChaude) and sol.chaudiere in recuperees:
+            err.append(f"conception[{recuperees[sol.chaudiere]}] : à placer après {sol.id}, qui réduit la vapeur et donc l'appoint "
+                       f"de la chaudière « {sol.chaudiere} »")
     economiseurs = [s.chaudiere for s in site.conception if isinstance(s, Economiseur)]
     for c in sorted({c for c in economiseurs if economiseurs.count(c) > 1}):
         err.append(f"chaudière « {c} » : plusieurs économiseurs, non modélisé")
@@ -389,6 +404,10 @@ def _controles_conception(site: Site) -> list[str]:
                 elif not isinstance(besoins[i], BesoinEauChaude):
                     err.append(f"{ou} : le besoin « {i} » n'est pas un besoin d'eau chaude")
             servis += sol.besoins
+            for k, e in enumerate(sol.etages, start=1):
+                if isinstance(e, EtagePAC) and e.T_sortie.v + e.pincement.v <= e.T_sortie_source.v - e.pincement.v:
+                    err.append(f"{ou} : étage {k}, la PAC condense ({e.T_sortie.v:g} + {e.pincement.v:g} °C) plus froid qu'elle "
+                               f"n'évapore ({e.T_sortie_source.v:g} - {e.pincement.v:g} °C)")
             if not sol.etages:
                 err.append(f"{ou} : aucun étage")
             for k, e in enumerate(sol.etages[:-1], start=1):
@@ -432,10 +451,19 @@ def valider_site(donnees: dict, registre: dict[str, Hypothese]) -> tuple[Site, l
 def charger_site(chemin: str | Path) -> tuple[Site, dict[str, Hypothese], list[str]]:
     """Lit site.yaml et son registre. Renvoie (site, registre, avertissements)."""
     chemin = Path(chemin)
-    donnees = yaml.safe_load(chemin.read_text(encoding="utf-8"))
+    try:
+        donnees = yaml.safe_load(chemin.read_text(encoding="utf-8"))
+    except OSError as e:
+        raise DonneesInvalides([f"{chemin} illisible : {e.strerror}"]) from None
+    except yaml.YAMLError as e:
+        raise DonneesInvalides([f"{chemin.name} n'est pas un YAML valide : {e}"]) from None
     if not isinstance(donnees, dict):
         raise DonneesInvalides([f"{chemin.name} est vide ou n'est pas un dictionnaire YAML"])
-    nom_registre = (donnees.get("meta") or {}).get("registre", "hypotheses.csv")
-    registre = charger_registre(chemin.parent / nom_registre)
+    meta = donnees.get("meta")
+    nom_registre = meta.get("registre", "hypotheses.csv") if isinstance(meta, dict) else "hypotheses.csv"
+    try:
+        registre = charger_registre(chemin.parent / str(nom_registre))
+    except OSError as e:
+        raise DonneesInvalides([f"registre {nom_registre} illisible : {e.strerror}"]) from None
     site, avertissements = valider_site(donnees, registre)
     return site, registre, avertissements

@@ -126,10 +126,11 @@ def test_deux_economiseurs_refuses(brut):
         lancer(brut, lambda d, g: d["conception"].append({**d["conception"][2], "id": "S4"}))
 
 
-@pytest.mark.parametrize("champ, valeur", [("usage_cee", "procédé"), ("usage_cee", "autre")])
-def test_choix_hors_liste_refuse(brut, champ, valeur):
+@pytest.mark.parametrize("bloc, champ", [(lambda d: d["conception"][1], "usage_cee"),
+                                         (lambda d: d["conception"][0]["etages"][1], "raccordement_source")])
+def test_choix_hors_liste_refuse(brut, bloc, champ):
     with pytest.raises(DonneesInvalides, match="attendu l'un de"):
-        lancer(brut, lambda d, g: g(d["conception"][1], champ, valeur))
+        lancer(brut, lambda d, g: g(bloc(d), champ, "autre"))
 
 
 # ------------------------------------------------------------ traçabilité et ligne de commande
@@ -150,3 +151,94 @@ def test_ligne_de_commande(tmp_path, capsys, fiche):
     assert main([str(tmp_path / "site.yaml")]) == 0
     sortie = capsys.readouterr().out
     assert "total économie annuelle" in sortie and ("NON MODÉLISÉ" in sortie) == (fiche != "IND-UT-137")
+
+
+# ------------------------------------------------------------ corrections après la relecture indépendante du module 5
+
+def test_recuperation_d_appoint_avant_la_chaine_refusee(brut):
+    """S2 avant S1 garderait un appoint de 27,7 kW alors que S1 le ramène à 25,3 : total surévalué de 698 €/an."""
+    with pytest.raises(DonneesInvalides, match="S2.*à placer après S1"):
+        lancer(brut, lambda d, g: d["conception"].insert(0, d["conception"].pop(1)))
+
+
+@pytest.mark.parametrize("modifier, extrait", [
+    (lambda d, g: g(d["equipements"][2], "rendement_pci", 0), "nulle est impossible"),
+    (lambda d, g: g(d["conception"][2], "rendement_apres", 0), "nulle est impossible"),
+    (lambda d, g: g(d["besoins"][0], "volume", 0), "minimum physique"),
+    (lambda d, g: g(d["conception"][0]["etages"][1], "T_sortie", 25), "la PAC condense"),
+    (lambda d, g: d["equipements"][2].update(marche_hors_production=True), "non modélisée"),
+    (lambda d, g: d["conception"][2].update(id="bilan"), "réservé"),
+])
+def test_saisies_impossibles_refusees_au_chargement(brut, modifier, extrait):
+    with pytest.raises(DonneesInvalides, match=extrait):
+        lancer(brut, modifier)
+
+
+def test_condensation_maintenue_signalee(eco):
+    assert [a for a in eco.alertes if "HP flottante" in a and "38 °C [H14]" in a]
+
+
+def test_alerte_co2(brut):
+    eco = lancer(brut, lambda d, g: g(d["energie"], "co2_electricite", 5))[0]
+    assert eco["S1"].co2_evite.v < 0 and any("S1 augmente les émissions" in a for a in eco.alertes)
+
+
+def test_alerte_par_etage(brut):
+    """La PAC perd de l'argent, mais l'échangeur direct le cache dans le total de S1."""
+    eco = lancer(brut, lambda d, g: g(d["energie"], "prix_electricite", 700))[0]
+    assert eco["S1"].economie.v > 0 and any("étage 2 (PAC)" in a for a in eco.alertes)
+
+
+def test_deux_chaudieres(brut):
+    """L'économiseur d'une chaudière ne change pas le rendement de l'autre ; la part de gaz porte sur les deux."""
+    def m(d, g):
+        d["equipements"].append({**copy.deepcopy(d["equipements"][2]), "id": "chaudiere_2"})
+        s3 = d["conception"].pop()
+        d["conception"].insert(0, {**s3, "chaudiere": "chaudiere_2"})
+    eco, inv = lancer(brut, m)
+    E = inv.chaudieres["chaudiere_2"].energie_utile_an.v
+    assert eco["S3"].gaz_evite.v == pytest.approx(E / 0.88 - E / 0.92, rel=1e-12)
+    assert eco["S1"].gaz_evite.v == pytest.approx(405.995 / 0.88, rel=1e-4)
+    assert eco.totaux["part_gaz"].v == pytest.approx(100 * eco.totaux["gaz_evite"].v / (2 * E / 0.88), rel=1e-12)
+
+
+def test_deux_pac_electricites_additionnees(brut):
+    def m(d, g):
+        p1 = d["conception"][0]["etages"][1]
+        p2 = copy.deepcopy(p1)
+        g(p1, "T_sortie", 40)
+        d["conception"][0]["etages"].insert(2, p2)
+    s1 = lancer(brut, m)[0]["S1"]
+    assert s1.prime is None and sum(c.v for c in s1.details.values()) == pytest.approx(s1.economie.v, rel=1e-12)
+    # PAC 30 -> 40 puis 40 -> 45, avec chacune 1,5 kW d'auxiliaires pendant 3 712 h
+    q = 43 * 4.186 / 3.6 * 232 / 1000
+    cop = lambda t: 0.55 * (t + 3 + 273.15) / (t - 32 + 6)                    # noqa: E731
+    assert s1.elec_ajoutee.v == pytest.approx(q * 10 / cop(40) + q * 5 / cop(45) + 2 * 1.5 * 3712 / 1000, rel=1e-9)
+
+
+def test_formules_affichees_redonnent_la_valeur(eco):
+    """La formule écrite dans la note doit donner le chiffre affiché, aux arrondis près."""
+    for c in [*eco.totaux.values(), *(x for s in eco.solutions for x in s.calculs())]:
+        assert eval(c.formule.replace(" x ", " * "), {"__builtins__": {}}) == pytest.approx(c.v, rel=1e-3), c.nom
+
+
+def test_renvois_du_co2_et_de_la_vapeur(eco):
+    assert {"H54", "H55", "H56"} <= eco["S1"].co2_evite.hypotheses and "H54" in eco["S2"].co2_evite.hypotheses
+
+
+@pytest.mark.parametrize("contenu, extrait", [(None, "illisible"), ("a: [1", "YAML valide"), ("meta: 3", "meta")])
+def test_ligne_de_commande_fichier_illisible(tmp_path, capsys, contenu, extrait):
+    if contenu:
+        (tmp_path / "site.yaml").write_text(contenu, encoding="utf-8")
+        (tmp_path / "hypotheses.csv").write_text((CAS / "hypotheses.csv").read_text(encoding="utf-8"), encoding="utf-8")
+    assert main([str(tmp_path / "site.yaml")]) == 1
+    assert extrait in capsys.readouterr().out
+
+
+def test_ligne_de_commande_montage_en_echec(tmp_path, capsys):
+    for nom in ("site.yaml", "hypotheses.csv"):
+        t = (CAS / nom).read_text(encoding="utf-8")
+        t = t.replace("{v: 30, u: °C, h: H68}", "{v: 32, u: °C, h: H68}").replace("H68,T sortie échangeur direct (préchauffage),30", "H68,T sortie échangeur direct (préchauffage),32")
+        (tmp_path / nom).write_text(t, encoding="utf-8")
+    assert main([str(tmp_path / "site.yaml")]) == 0
+    assert "rien n'est chiffré" in capsys.readouterr().out

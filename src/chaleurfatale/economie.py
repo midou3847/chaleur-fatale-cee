@@ -11,9 +11,10 @@ Les solutions sont chiffrées DANS L'ORDRE de site.conception, avec les charges 
 L'électricité ajoutée est celle que le projet fait consommer en plus. Elle peut être plus petite que E_élec de la fiche
 IND-UT-137, qui compte aussi la part d'une pompe existante : cette pompe tournait déjà, elle ne coûte rien de plus.
 
-Non comptés, donc à ajouter avant toute décision : investissement, entretien, frais du délégataire CEE,
-ventilation évitée au refroidisseur, surcoût d'une condensation maintenue à 38 °C si le site est en HP flottante.
-Si un montage du module 3 est en échec, rien n'est chiffré : les solutions suivantes dépendent de sa charge.
+Non comptés, donc à ajouter avant toute décision : investissement, entretien, part de la prime gardée par le délégataire,
+petites pompes des échangeurs, perte de charge des fumées, ventilation évitée au refroidisseur, et surcoût d'une
+condensation maintenue chaude si le site est en HP flottante (signalé en alerte, chiffré dans reference/).
+Si un montage du module 3 est en échec, rien n'est chiffré, même les autres solutions : un total partiel serait trompeur.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from dataclasses import dataclass, field
 from .appariement import Resultat
 from .cee.moteur import EvaluationCEE
 from .inventaire import Inventaire
-from .site import ChaineEauChaude, Economiseur, Site
+from .site import ChaineEauChaude, Economiseur, GroupeFroid, Site
 from .trace import Calcul, hyp
 
 
@@ -30,7 +31,7 @@ from .trace import Calcul, hyp
 class Chiffrage:
     solution: str
     gaz_evite: Calcul                 # MWh PCI/an
-    elec_ajoutee: Calcul | None       # MWh/an, None si la solution n'en consomme pas
+    elec_ajoutee: Calcul | None       # MWh/an, None si aucune n'est modélisée
     economie: Calcul                  # €/an
     co2_evite: Calcul                 # tCO2e/an
     prime: Calcul | None              # €, une seule fois ; None si aucune prime
@@ -120,6 +121,11 @@ def chiffrer(site: Site, inv: Inventaire, resultats: list[Resultat], evaluations
         c = Chiffrage(sol.id, gaz, elec, _euros(f"{sol.id} économie annuelle", gaz, elec, site),
                       _co2(f"{sol.id} CO₂ évité", gaz, elec, site), prime, motif, details)
         eco.solutions.append(c)
+        if isinstance(sol, ChaineEauChaude):
+            eq = site.equipement(inv.source(sol.source).equipement)
+            if isinstance(eq, GroupeFroid):
+                eco.alertes.append(f"{sol.id} suppose que le groupe froid condense déjà à {eq.T_condensation.v:g} °C [{eq.T_condensation.h}]. "
+                                   "Si le site est en HP flottante, déduire le surcoût électrique du groupe froid")
         for x in (c.economie, *details.values()):
             if x.v < 0:
                 eco.alertes.append(f"{x.nom} négative : l'électricité coûte plus que le gaz évité")

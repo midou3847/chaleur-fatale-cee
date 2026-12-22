@@ -15,7 +15,7 @@ from .site import DonneesInvalides, charger_site
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1:
+    if len(argv) != 1 or argv[0].startswith("-"):
         print(__doc__)
         return 2
     try:

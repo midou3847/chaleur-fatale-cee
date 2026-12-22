@@ -8,7 +8,6 @@
 | IND-UT-137 : COP minimal | même PDF, tableau | 5,9 pour ΔT ≤ 30 K (sortie condenseur ≤ 100 °C) |
 | IND-UT-103 : forfaits et plafond | PDF ministère vA17-2 | P limitée dans tous les cas à la P électrique nominale du compresseur |
 | IND-UT-139 : archivage | PDF ministère vA73-2 | **9 ans**. C'est probablement l'origine de la confusion 6 ans / 9 ans : ce sont deux fiches différentes |
-
 | IND-UT-137 : condition II.3 j | même PDF, §3 II.3 j | entrée condenseur côté besoin **en permanence** > moyenne des T de chaleur fatale. Respectée en v0.4 (40 °C > 35 °C) |
 | IND-UT-137 : auxiliaires | même PDF, §3 | préexistants ou non, inclus dans E_élec |
 | IND-UT-137 : montage série | même PDF, §3 | Q = sortie de la dernière PAC |

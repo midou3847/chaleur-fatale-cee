@@ -38,6 +38,8 @@ Par rapport à la v0.3, S1 perd 3 230 €/an et 4 460 € de prime. S2 et S3 gag
 ## Arbitrage HP flottante, mis à jour
 Le mode hybride garde l'avantage sur la HP flottante intégrale : **+5,1 à +7,9 k€/an** (base +6,3), contre +7,1 à +11,4 en v0.3. Le point mort descend à environ **159 €/MWh d'électricité** (176 en v0.3).
 
+**À relativiser :** ce calcul prend 120 €/MWh [H51]. Au prix moyen publié par le SDES pour le 1er semestre 2026 (150 €/MWh hors TVA), l'avantage de base tombe de 6,3 à environ 1,4 k€/an. L'arbitrage est donc presque neutre, pas gagnant.
+
 ## Limites propres à la v0.4
 - **Le COP compresseur de 9,3 est élevé.** Il vient d'un rendement constant de 0,55 appliqué à un très faible écart de température. Une machine réelle a souvent un rendement plus bas dans cette zone. C'est le premier chiffre à confirmer avec un fabricant : à moins de 0,517, la lecture au prorata fait de nouveau perdre l'éligibilité.
 - La pompe existante (8,7 kW) est estimée, aucune donnée de site.

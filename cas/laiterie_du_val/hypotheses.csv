@@ -9,29 +9,29 @@ H07,heures de production par jour,16,h/jour,C,"hypothèse (5 h - 21 h), détaill
 H09,"chaleur massique de l'eau, prise constante",4.186,kJ/(kg.K),A,"tables IAPWS-IF97 ; variation < 0.3 % entre 10 et 70 °C ; masse volumique 1000 kg/m3 (983 à 60 °C, écart 1.7 %)",
 H10,fluide groupe froid,R717,-,B,usage courant en agroalimentaire,citer une source sectorielle
 H11,puissance froid nominale,600,kW,C,ordre de grandeur pour une laiterie moyenne,ratio kW froid / tonne produite
-H12,EER moyen,3.0,-,B,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
+H12,EER moyen,3.0,-,C,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
 H13,T évaporation,-5,°C,B,eau glacée ~1 °C,
 H14,T condensation,38,°C,B,condenseur à eau 30/35 °C,
 H15,charge moyenne groupe froid en production,0.70,-,C,estimation d'ingénieur,sensibilité
-H16,boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui),35,°C,C,choix du cas : condensation fixe déjà en place,si le site réel est en HP flottante : surcoût électrique 5 à 15 k€/an (estimation relecteur)
+H16,boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui),35,°C,C,choix du cas : condensation fixe déjà en place,"si le site réel est en HP flottante : maintenir 38 °C coûte environ 16.8 k€/an en production (12.4 à 19.7) et 12.7 k€/an hors production (9.7 à 14.7), calcul de reference/arbitrage_hp_flottante.py à 120 €/MWh"
 H17,T retour boucle condenseur,30,°C,C,écart 5 K usuel sur une boucle de condenseur,relever sur site
 H18,charge moyenne groupe froid hors production,0.35,-,C,estimation d'ingénieur,sensibilité
 H20,puissance compresseur d'air,75,kW,C,choix du cas fictif,
 H21,charge moyenne compresseur,0.70,-,C,estimation d'ingénieur,sensibilité
-H22,part récupérable sur huile,0.75,-,B,documentation fabricants (récupération sur huile),citer 2 fabricants
-H23,T eau récupérée compresseur,65,°C,B,documentation fabricants,
-H24,règle : baisse des fumées pour 1 point de rendement PCI,20,K/point,B,ordre de grandeur usuel des économiseurs gaz (1 point par 20 à 22 K) ; borne la plus favorable retenue pour le contrôle,"citer un guide (ADEME, ATEE) ou une donnée constructeur"
+H22,part récupérable sur huile,0.75,-,C,documentation fabricants (récupération sur huile),citer 2 fabricants
+H23,T eau récupérée compresseur,65,°C,C,documentation fabricants,
+H24,règle : baisse des fumées pour 1 point de rendement PCI,20,K/point,C,ordre de grandeur usuel des économiseurs gaz (1 point par 20 à 22 K) ; borne la plus favorable retenue pour le contrôle,"citer un guide (ADEME, ATEE) ou une donnée constructeur"
 H25,pincement minimal fumées sortantes / eau alimentaire,20,K,C,hypothèse d'ingénieur pour un économiseur non condensant,donnée constructeur
-H27,point de rosée de l'eau des fumées de gaz naturel,57,°C,B,ordre de grandeur pour un excès d'air usuel (connaissance générale),citer une source
+H27,point de rosée de l'eau des fumées de gaz naturel,57,°C,C,ordre de grandeur pour un excès d'air usuel (connaissance générale),citer une source
 H28,puissance électrique de la pompe existante de la boucle du condenseur,8.7,kW,C,estimation : 96 m3/h x 20 mCE / rendement 0.6 ; aucune donnée de site,relever la plaque et le point de fonctionnement
 H30,puissance utile chaudière,2500,kW,C,choix du cas fictif,
-H31,rendement PCI sans économiseur,0.88,-,B,ordre de grandeur chaudière vapeur,citer une source
-H32,T fumées sans économiseur,220,°C,B,ordre de grandeur,citer une source
+H31,rendement PCI sans économiseur,0.88,-,C,ordre de grandeur chaudière vapeur,citer une source
+H32,T fumées sans économiseur,220,°C,C,ordre de grandeur,citer une source
 H33,charge moyenne chaudière en production (arrêt hors production),0.50,-,C,estimation d'ingénieur,sensibilité
-H34,rendement PCI avec économiseur (fumées 220 -> 130 °C),0.92,-,B,~1 point par 20 à 22 K de fumées ; recoupé côté fumées (53.8 kW),citer une source
+H34,rendement PCI avec économiseur (fumées 220 -> 130 °C),0.92,-,C,~1 point par 20 à 22 K de fumées ; recoupé côté fumées (53.8 kW),citer une source
 H35,pression vapeur,10,bar eff.,C,choix du cas,
 H36,enthalpie vapeur saturée 11 bar abs,2781,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
-H37,T eau de bâche,105,°C,B,valeur usuelle dégazeur thermique,
+H37,T eau de bâche,105,°C,C,valeur usuelle dégazeur thermique,
 H38,enthalpie eau alimentaire à 105 °C,440,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
 H39,T cible préchauffage eau d'appoint chaudière,55,°C,C,choix du cas (reste sous la T de bâche H37),
 H40,eau de nettoyage,40,m3/jour,C,estimation,ratio L d'eau / kg produit
@@ -43,18 +43,18 @@ H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner 
 H47,T cible eau de nettoyage et ECS,60,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
 H49,T eau d'appoint chaudière avant préchauffage,15,°C,C,"eau adoucie stockée en local, légèrement plus chaude que le réseau (H41)",mesurer sur site
-H50,prix gaz industriel,64.3,€/MWh PCS HT,C,SDES 1er semestre 2026 (cité par Mehdi),vérifier sur le site du SDES et dater
-H51,prix électricité industrielle,120,€/MWh,C,hypothèse illustrative,source SDES/Eurostat
-H52,prix CEE classique,8.88,€/MWh cumac,C,C2E Market novembre 2026 (cité par Mehdi),vérifier et dater
+H50,prix gaz industriel,64.3,€/MWh PCS HT,B,"SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA",chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an)
+H51,prix électricité industrielle,120,€/MWh,C,hypothèse illustrative,le SDES donne 150.0 €/MWh hors TVA en moyenne au 1er semestre 2026 (publié le 04/12/2026) : à mettre à jour
+H52,prix CEE classique,8.88,€/MWh cumac,C,"indice Emmy de novembre 2026, lu sur le baromètre Opéra Énergie ; prix de marché, le bénéficiaire en touche une partie",vérifier sur Emmy
 H53,rapport PCS/PCI gaz naturel,1.11,-,B,valeur conventionnelle,citer la source
-H54,facteur CO2 gaz,0.227,kgCO2e/kWh PCI,B,Base Empreinte ADEME (à vérifier),vérifier la valeur et l'année
-H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,Base Empreinte ADEME mix moyen (à vérifier),vérifier
+H54,facteur CO2 gaz,0.227,kgCO2e/kWh PCI,C,"correspond au millésime 2015 de la Base Empreinte (0.204 par kWh PCS x 1.11), amont compris",le millésime 2022 donnerait 0.239 par kWh PCI selon une source secondaire : à vérifier sur la Base Empreinte puis mettre à jour
+H55,facteur CO2 électricité,0.052,kgCO2e/kWh,C,Base Empreinte ADEME mix moyen (à vérifier),vérifier
 H56,"production actuelle de l'eau chaude (nettoyage, ECS)",vapeur,-,C,"eau chaude produite aujourd'hui par la vapeur au rendement H31, pertes de distribution négligées (sens prudent)","vérifier sur site : injection directe, échangeur, ballon ?"
 H57,modèle de fonctionnement de la PAC,puissance constante,-,C,un seul point de fonctionnement sur les heures de production ; la fiche IND-UT-137 demande une étude sur 5 à 10 points,étude de dimensionnement avec le fabricant
-H59,T fumées après économiseur,130,°C,B,"économiseur non condensant usuel, au-dessus du point de rosée (environ 57 °C au gaz naturel)",donnée constructeur
-H60,pincement PAC (condenseur et évaporateur),3,K,B,valeur courante de pré-dimensionnement,
-H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
-H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,B,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
+H59,T fumées après économiseur,130,°C,C,"économiseur non condensant usuel, au-dessus du point de rosée (environ 57 °C au gaz naturel)",donnée constructeur
+H60,pincement PAC (condenseur et évaporateur),3,K,C,valeur courante de pré-dimensionnement,
+H61,pincement échangeurs eau/eau,5,K,C,valeur courante,
+H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,C,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
 H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 12.0 m3/h x 10 mCE / 0.5 = 0.66 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; total 1.1 kW porté à 1.5 par prudence. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
 H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata,

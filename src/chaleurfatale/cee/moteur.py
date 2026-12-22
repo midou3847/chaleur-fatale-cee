@@ -6,7 +6,8 @@ Pour chaque solution qui vise une fiche :
      pose par un professionnel, étude signée, instrumentation...) ;
   3. les kWh cumac sont calculés si aucune condition n'est refusée. Le verdict reste « sous réserve »
      tant qu'il y a des points à justifier : un pré-diagnostic ne remplace pas le dossier CEE.
-Les seuils, forfaits et coefficients viennent des YAML de fiches/, jamais du code.
+Les forfaits, les coefficients et les seuils viennent des YAML de fiches/, sauf deux températures écrites ici :
+25 °C (source, IND-UT-137) et 100 °C (choix de colonne du tableau de COP).
 
 IND-UT-137   kWh cumac = 10,986 x (Q - E_élec) ; COP = Q / E_élec ≥ table(ΔT, T sortie condenseur)
 IND-UT-103   kWh cumac = forfait(usage, mode, zone) x min(P échangeur, P électrique du compresseur)
