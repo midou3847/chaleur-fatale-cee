@@ -25,10 +25,12 @@ class Calcul:
 
 
 def hyp(*objets) -> frozenset[str]:
-    """Réunit les renvois Hxx de grandeurs du site et de calculs déjà tracés."""
+    """Réunit les renvois Hxx de grandeurs du site, de calculs déjà tracés ou cités directement ("H48")."""
     out: set[str] = set()
     for o in objets:
-        if hasattr(o, "h"):
+        if isinstance(o, str):                    # hypothèse de méthode citée directement, ex. "H48"
+            out.add(o)
+        elif hasattr(o, "h"):
             out.add(o.h)
         elif isinstance(o, Calcul):
             out |= o.hypotheses

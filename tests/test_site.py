@@ -32,9 +32,10 @@ def groupe_froid(d):
 def test_laiterie_se_charge():
     site, registre, avert = charger_site(CAS / "site.yaml")
     assert site.equipement("groupe_froid").P_froid.v == 600
-    assert len(list(site.grandeurs())) == 39
-    # les hypothèses de conception (PAC, économiseur) attendent le module 3 : avertissement, pas erreur
-    assert any(a.startswith("H62") for a in avert)
+    assert len(list(site.grandeurs())) == 52
+    # une hypothèse de méthode (H57) n'est portée par aucune grandeur : avertissement, pas erreur
+    assert any(a.startswith("H57") for a in avert)
+    assert len(site.conception) == 3
 
 
 def test_chaque_grandeur_renvoie_au_registre():

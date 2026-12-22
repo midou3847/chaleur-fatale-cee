@@ -44,6 +44,9 @@ H52,prix CEE classique,8.88,€/MWh cumac,B,C2E Market novembre 2026 (cité par 
 H53,rapport PCS/PCI gaz naturel,1.11,-,B,valeur conventionnelle,citer la source
 H54,facteur CO2 gaz,0.227,kgCO2e/kWh PCI,B,Base Empreinte ADEME (à vérifier),vérifier la valeur et l'année
 H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,Base Empreinte ADEME mix moyen (à vérifier),vérifier
+H56,"production actuelle de l'eau chaude (nettoyage, ECS)",vapeur,-,C,"eau chaude produite aujourd'hui par la vapeur au rendement H31, pertes de distribution négligées (sens prudent)","vérifier sur site : injection directe, échangeur, ballon ?"
+H57,modèle de fonctionnement de la PAC,puissance constante,-,C,un seul point de fonctionnement sur les heures de production ; la fiche IND-UT-137 demande une étude sur 5 à 10 points,étude de dimensionnement avec le fabricant
+H59,T fumées après économiseur,130,°C,B,"économiseur non condensant usuel, au-dessus du point de rosée (environ 57 °C au gaz naturel)",donnée constructeur
 H60,pincement PAC (condenseur et évaporateur),3,K,B,valeur courante de pré-dimensionnement,
 H61,pincement échangeurs eau/eau,5,K,B,valeur courante,
 H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,B,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,données fabricant à 5-10 points
@@ -52,6 +55,8 @@ H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),cite
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),50,°C,C,choix de conception v0.3,
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
 H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception v0.3 (>= 1 requis pour entrée >= 40 °C),
+H68,T sortie échangeur direct (préchauffage),30,°C,C,T boucle condenseur 35 °C (H16) moins pincement 5 K (H61),
+H69,puissance plaquée échangeur compresseur,35,kW,C,"1.25 (H45) x besoin d'appoint avant projet 27.7 kW, arrondi",dimensionnement fournisseur
 H70,températures moyennes mensuelles du site (Nantes),climat_mensuel.csv,-,C,"ordres de grandeur des normales de Nantes, de mémoire, non vérifiés",remplacer par les normales Météo-France 1991-2020 ou des données horaires
 H71,écart entre la T moyenne des heures de production (5 h - 21 h) et la moyenne journalière,1.5,K,C,hypothèse d'ingénieur ; même écart retranché hors production,remplacer par des données horaires
 H72,approche air -> condensation (aéroréfrigérant + boucle + condenseur),12,K,C,hypothèse d'ingénieur ; fourchette de sensibilité 10 à 15 K,donnée constructeur aéroréfrigérant et condenseur

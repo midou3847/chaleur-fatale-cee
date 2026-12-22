@@ -78,3 +78,38 @@ besoins:
     chaudiere: chaudiere
     T_entree: {v: 15, u: °C, h: H49}
     T_cible: {v: 55, u: °C, h: H39}
+
+# Conception v0.3, dans l'ordre d'application. Choix d'ingénieur vérifiés par le module 3.
+conception:
+  - type: chaine_eau_chaude
+    id: S1
+    source: groupe_froid.condenseur
+    besoins: [eau_nettoyage, ecs_vestiaires]
+    etages:
+      - type: echangeur_direct
+        T_sortie: {v: 30, u: °C, h: H68}
+        pincement: {v: 5, u: K, h: H61}
+      - type: pac
+        fluide: R1234ze(E)
+        T_sortie: {v: 50, u: °C, h: H65}
+        T_sortie_source: {v: 32, u: °C, h: H66}
+        recirculation: {v: 2, u: "-", h: H67}
+        rendement_carnot: {v: 0.55, u: "-", h: H62}
+        pincement: {v: 3, u: K, h: H60}
+        auxiliaires: {v: 1.5, u: kW, h: H63}
+        prg_fluide: {v: "<1", u: PRG, h: H64}
+      - type: finition_vapeur
+        chaudiere: chaudiere
+
+  - type: echangeur_recuperation
+    id: S2
+    source: compresseur_air.huile
+    besoin: appoint_chaudiere
+    P_echangeur: {v: 35, u: kW, h: H69}
+    pincement: {v: 5, u: K, h: H61}
+
+  - type: economiseur
+    id: S3
+    chaudiere: chaudiere
+    rendement_apres: {v: 0.92, u: "-", h: H34}
+    T_fumees_apres: {v: 130, u: °C, h: H59}

@@ -1,0 +1,259 @@
+"""Module 3 : appariement des sources et des besoins, puis vérification des montages de l'ingénieur.
+
+1. Criblage automatique (cribler) : pour chaque couple source/besoin, le moteur regarde
+     simultanéité   la source est-elle disponible pendant la période du besoin ?
+     température    T max en échange direct = T source - pincement ; au-delà, il faut une PAC
+     puissance      puissance de la source sur la période / puissance moyenne du besoin
+   Il en déduit une piste : direct, direct puis PAC, PAC, ou incompatible. C'est une aide, pas une conception.
+
+2. Vérification des montages (verifier) : les solutions de site.conception sont appliquées DANS L'ORDRE.
+   Chaque solution réduit la charge de la chaudière avant la suivante (non-additivité) :
+     S1 chaîne d'eau chaude   étages successifs ; les étages direct et PAC remplacent de la vapeur [H56]
+     S2 échangeur de récup.   couvre le besoin d'appoint RECALCULÉ après S1 (appoint proportionnel à la vapeur [H48])
+     S3 économiseur           s'applique à la charge résiduelle de la chaudière
+   Chaque étage porte ses contrôles physiques. Les conditions CEE (seuil de COP, condition j...) sont au module 4 :
+   ce module leur fournit les températures et les énergies.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+from .inventaire import Inventaire
+from .site import ChaineEauChaude, EchangeurRecuperation, Economiseur, EtageDirect, EtageFinitionVapeur, EtagePAC, Site
+from .thermo.eau import CP_KWH_M3_K, puissance_eau_kW
+from .thermo.pac import cop_carnot_chaud, temperature_entree_condenseur
+from .trace import Calcul, hyp
+
+T_ROSEE_FUMEES_GAZ_C = 57.0     # point de rosée de l'eau des fumées de gaz naturel, ordre de grandeur
+
+
+# ---------------------------------------------------------------- résultats
+
+@dataclass(frozen=True)
+class Controle:
+    nom: str
+    ok: bool
+    detail: str
+
+
+@dataclass
+class Resultat:
+    id: str
+    type: str
+    calculs: dict[str, Calcul] = field(default_factory=dict)
+    donnees: dict[str, str] = field(default_factory=dict)          # faits non numériques (fluide, PRG...)
+    controles: list[Controle] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return all(c.ok for c in self.controles)
+
+    def controler(self, nom: str, ok: bool, detail: str) -> None:
+        self.controles.append(Controle(nom, bool(ok), detail))
+
+    def __getitem__(self, cle: str) -> Calcul:
+        return self.calculs[cle]
+
+    def ajouter(self, cle: str, c: Calcul) -> Calcul:
+        self.calculs[cle] = c
+        return c
+
+
+@dataclass(frozen=True)
+class Piste:
+    source: str
+    besoin: str
+    verdict: Literal["direct", "direct puis PAC", "PAC", "incompatible"]
+    T_max_direct: float
+    part_directe: float          # part de l'énergie du besoin couvrable en direct (thermiquement)
+    ratio_puissance: float       # puissance de la source / puissance moyenne du besoin
+    motif: str
+
+
+# ---------------------------------------------------------------- 1. criblage
+
+def cribler(inv: Inventaire, pincement_K: float = 5.0) -> list[Piste]:
+    pistes = []
+    for s in inv.sources:
+        if not s.puissance:                      # fumées : traitées par un économiseur, pas par appariement
+            continue
+        for b in inv.besoins:
+            Ts, Te, Tc = s.T_disponible.v, b.T_entree.v, b.T_cible.v
+            Tmax = Ts - pincement_K
+            if b.periode not in s.puissance:
+                pistes.append(Piste(s.id, b.id, "incompatible", Tmax, 0.0, 0.0,
+                                    f"source absente pendant la période « {b.periode} »"))
+                continue
+            ratio = s.puissance[b.periode].v / b.puissance_production.v
+            part = min(1.0, max(0.0, (Tmax - Te) / (Tc - Te)))
+            verdict = "direct" if part >= 1 else "direct puis PAC" if part > 0 else "PAC"
+            motif = f"T source {Ts:g} °C - {pincement_K:g} K = {Tmax:g} °C pour une cible de {Tc:g} °C"
+            if ratio < 1:
+                motif += f" ; la source ne couvre que {ratio:.0%} de la puissance moyenne"
+            pistes.append(Piste(s.id, b.id, verdict, Tmax, part, ratio, motif))
+    return pistes
+
+
+# ---------------------------------------------------------------- 2. vérification
+
+def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str, Calcul]) -> Resultat:
+    r = Resultat(sol.id, sol.type)
+    cal = inv.calendrier
+    source = inv.source(sol.source)
+    besoins_site = [next(b for b in site.besoins if b.id == i) for i in sol.besoins]
+    entrees = {b.T_entree.v for b in besoins_site}
+    cibles = {b.T_cible.v for b in besoins_site}
+    r.controler("besoins homogènes", len(entrees) == 1 and len(cibles) == 1,
+                f"T d'entrée {sorted(entrees)} et cibles {sorted(cibles)} identiques pour tous les besoins de la chaîne")
+    b0 = besoins_site[0]
+    m3j = sum(b.volume.v for b in besoins_site)
+    vol = Calcul(f"{sol.id} volume journalier", m3j, "m3/j", " + ".join(f"{b.volume.v:g}" for b in besoins_site),
+                 hyp(*(b.volume for b in besoins_site)))
+    Ts = source.T_disponible
+    T_in, T_cible = b0.T_entree.v, b0.T_cible.v
+    h_t = hyp(b0.T_entree)
+    remplace = 0.0
+    h_remplace: set[str] = set()
+    P_source_utilisee = 0.0
+
+    def energie(nom, dT, *h):
+        return Calcul(nom, m3j * CP_KWH_M3_K * dT * cal.jours_production.v / 1000, "MWh/an",
+                      f"{m3j:g} x {CP_KWH_M3_K:.4f} x {dT:g} x {cal.jours_production.v:g} / 1000",
+                      hyp(vol, cal.jours_production, *h))
+
+    for k, e in enumerate(sol.etages, start=1):
+        cle = f"etage{k}"
+        if isinstance(e, EtageDirect):
+            Q = r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} direct {T_in:g} -> {e.T_sortie.v:g} °C",
+                                              e.T_sortie.v - T_in, e.T_sortie, h_t))
+            P = Q.v * 1000 / cal.heures_production.v
+            r.controler(f"étage {k} pincement", e.T_sortie.v <= Ts.v - e.pincement.v,
+                        f"sortie {e.T_sortie.v:g} °C ≤ source {Ts.v:g} - {e.pincement.v:g} K")
+            r.controler(f"étage {k} sens du transfert", e.T_sortie.v > T_in, f"sortie {e.T_sortie.v:g} > entrée {T_in:g} °C")
+            P_source_utilisee += P
+            remplace += Q.v
+            h_remplace |= Q.hypotheses
+        elif isinstance(e, EtagePAC):
+            Q = r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} PAC {T_in:g} -> {e.T_sortie.v:g} °C",
+                                              e.T_sortie.v - T_in, e.T_sortie, h_t))
+            P = r.ajouter(f"{cle}.P_moyenne", Calcul(f"{sol.id} P moyenne PAC", Q.v * 1000 / cal.heures_production.v, "kW",
+                                                     f"{Q.v:.2f} x 1000 / {cal.heures_production.v:g}", hyp(Q, cal.heures_production, "H57")))
+            tec = temperature_entree_condenseur(T_in, e.T_sortie.v, e.recirculation.v)
+            r.ajouter(f"{cle}.T_entree_condenseur", Calcul(f"{sol.id} T entrée condenseur", tec, "°C",
+                      f"({T_in:g} + {e.recirculation.v:g} x {e.T_sortie.v:g}) / (1 + {e.recirculation.v:g})",
+                      hyp(e.recirculation, e.T_sortie, h_t)))
+            r.ajouter(f"{cle}.T_source", Ts)
+            r.ajouter(f"{cle}.T_sortie", Calcul(f"{sol.id} T sortie condenseur", e.T_sortie.v, "°C", "donnée", hyp(e.T_sortie)))
+            dT = r.ajouter(f"{cle}.dT", Calcul(f"{sol.id} écart sortie condenseur - sortie évaporateur", e.T_sortie.v - e.T_sortie_source.v,
+                           "K", f"{e.T_sortie.v:g} - {e.T_sortie_source.v:g}", hyp(e.T_sortie, e.T_sortie_source)))
+            carnot = cop_carnot_chaud(e.T_sortie.v, e.T_sortie_source.v, e.pincement.v)
+            C = r.ajouter(f"{cle}.COP_carnot", Calcul(f"{sol.id} COP de Carnot", carnot, "-",
+                          f"({e.T_sortie.v:g} + {e.pincement.v:g} + 273.15) / ({dT.v:g} + 2 x {e.pincement.v:g})",
+                          hyp(e.T_sortie, e.T_sortie_source, e.pincement)))
+            cop = r.ajouter(f"{cle}.COP_compresseur", Calcul(f"{sol.id} COP compresseur", e.rendement_carnot.v * carnot, "-",
+                            f"{e.rendement_carnot.v:g} x {carnot:.3f}", hyp(C, e.rendement_carnot)))
+            Ea = r.ajouter(f"{cle}.E_aux", Calcul(f"{sol.id} électricité auxiliaires", e.auxiliaires.v * cal.heures_production.v / 1000,
+                           "MWh/an", f"{e.auxiliaires.v:g} x {cal.heures_production.v:g} / 1000", hyp(e.auxiliaires, cal.heures_production)))
+            E = r.ajouter(f"{cle}.E_elec", Calcul(f"{sol.id} électricité PAC", Q.v / cop.v + Ea.v, "MWh/an",
+                          f"{Q.v:.2f} / {cop.v:.3f} + {Ea.v:.3f}", hyp(Q, cop, Ea)))
+            r.ajouter(f"{cle}.COP_systeme", Calcul(f"{sol.id} COP système", Q.v / E.v, "-", f"{Q.v:.2f} / {E.v:.3f}", hyp(Q, E)))
+            Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{sol.id} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
+                            f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
+            r.donnees[f"{cle}.fluide"] = e.fluide
+            r.donnees[f"{cle}.PRG"] = e.prg_fluide.v                     # [H64], contrôlé au module 4
+            r.controler(f"étage {k} source refroidie", e.T_sortie_source.v < Ts.v,
+                        f"sortie évaporateur {e.T_sortie_source.v:g} < source {Ts.v:g} °C")
+            r.controler(f"étage {k} cible", e.T_sortie.v <= T_cible, f"sortie {e.T_sortie.v:g} ≤ cible {T_cible:g} °C")
+            r.controler(f"étage {k} sens du transfert", e.T_sortie.v > T_in, f"sortie {e.T_sortie.v:g} > entrée {T_in:g} °C")
+            P_source_utilisee += Pev.v
+            remplace += Q.v
+            h_remplace |= Q.hypotheses
+        elif isinstance(e, EtageFinitionVapeur):
+            r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} finition vapeur {T_in:g} -> {T_cible:g} °C", T_cible - T_in, b0.T_cible, h_t))
+            r.controler(f"étage {k} chaudière", e.chaudiere in inv.chaudieres, f"chaudière « {e.chaudiere} »")
+            T_in = T_cible
+            continue
+        T_in = e.T_sortie.v
+        h_t = hyp(e.T_sortie)
+
+    r.controler("cible atteinte", abs(T_in - T_cible) < 1e-9, f"dernier étage à {T_in:g} °C pour une cible de {T_cible:g} °C")
+    total = sum(c.v for k_, c in r.calculs.items() if k_.endswith(".Q"))
+    besoin = sum(inv.besoin(i).energie_an.v for i in sol.besoins)
+    r.controler("conservation de l'énergie", abs(total - besoin) < 1e-6 * besoin,
+                f"somme des étages {total:.2f} = besoin {besoin:.2f} MWh/an")
+    dispo = source.puissance["production"].v
+    r.controler("source suffisante", P_source_utilisee <= dispo,
+                f"prélèvement moyen {P_source_utilisee:.1f} kW ≤ {dispo:.0f} kW disponibles en production")
+    r.ajouter("Q_remplace_vapeur", Calcul(f"{sol.id} chaleur retirée à la vapeur", remplace, "MWh/an",
+                                          "somme des étages direct et PAC", frozenset(h_remplace | {"H56"})))
+    ch = next(e.chaudiere for e in sol.etages if isinstance(e, EtageFinitionVapeur)) if any(
+        isinstance(e, EtageFinitionVapeur) for e in sol.etages) else next(iter(inv.chaudieres))
+    _reduire(charge, ch, r["Q_remplace_vapeur"], sol.id)
+    r.ajouter("E_utile_chaudiere_apres", charge[ch])
+    return r
+
+
+def _reduire(charge: dict[str, Calcul], ch: str, Q: Calcul, par: str) -> None:
+    avant = charge[ch]
+    charge[ch] = Calcul(f"E utile {ch} après {par}", avant.v - Q.v, "MWh/an", f"{avant.v:.2f} - {Q.v:.2f}", hyp(avant, Q))
+
+
+def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charge: dict[str, Calcul]) -> Resultat:
+    r = Resultat(sol.id, sol.type)
+    cal = inv.calendrier
+    src = inv.source(sol.source)
+    b_site = next(b for b in site.besoins if b.id == sol.besoin)
+    ch = inv.chaudieres[b_site.chaudiere]
+    reduc = charge[ch.id].v / ch.energie_utile_an.v
+    deb = r.ajouter("debit_appoint", Calcul(f"{sol.id} débit d'appoint après les mesures précédentes", ch.debit_appoint.v * reduc,
+                    "m3/h", f"{ch.debit_appoint.v:.4f} x {charge[ch.id].v:.2f} / {ch.energie_utile_an.v:.2f}",
+                    hyp(ch.debit_appoint, charge[ch.id], "H48")))
+    dT = b_site.T_cible.v - b_site.T_entree.v
+    Pb = r.ajouter("P_besoin", Calcul(f"{sol.id} besoin d'appoint", puissance_eau_kW(deb.v, dT), "kW",
+                   f"{deb.v:.4f} x {CP_KWH_M3_K:.4f} x {dT:g}", hyp(deb, b_site.T_entree, b_site.T_cible)))
+    Ps = src.puissance["production"]
+    Pc = min(Pb.v, sol.P_echangeur.v, Ps.v)
+    P = r.ajouter("P_couverte", Calcul(f"{sol.id} puissance couverte", Pc, "kW",
+                  f"min({Pb.v:.2f}, {sol.P_echangeur.v:g}, {Ps.v:.2f})", hyp(Pb, sol.P_echangeur, Ps)))
+    Q = r.ajouter("Q_remplace_vapeur", Calcul(f"{sol.id} chaleur retirée à la vapeur", Pc * cal.heures_production.v / 1000,
+                  "MWh/an", f"{Pc:.2f} x {cal.heures_production.v:g} / 1000", hyp(P, cal.heures_production)))
+    r.controler("simultanéité", "production" in src.puissance, "source disponible en production")
+    r.controler("pincement", b_site.T_cible.v <= src.T_disponible.v - sol.pincement.v,
+                f"cible {b_site.T_cible.v:g} ≤ source {src.T_disponible.v:g} - {sol.pincement.v:g} K")
+    r.controler("besoin couvert", Pb.v <= min(sol.P_echangeur.v, Ps.v),
+                f"besoin {Pb.v:.1f} kW ≤ min(échangeur {sol.P_echangeur.v:g}, source {Ps.v:.1f}) kW")
+    _reduire(charge, ch.id, Q, sol.id)
+    r.ajouter("E_utile_chaudiere_apres", charge[ch.id])
+    return r
+
+
+def _economiseur(sol: Economiseur, site: Site, inv: Inventaire, charge: dict[str, Calcul]) -> Resultat:
+    r = Resultat(sol.id, sol.type)
+    eq = next(e for e in site.equipements if e.id == sol.chaudiere)
+    E = charge[sol.chaudiere]
+    av = r.ajouter("gaz_avant", Calcul(f"{sol.id} gaz sur la charge résiduelle, sans économiseur", E.v / eq.rendement_pci.v,
+                   "MWh PCI/an", f"{E.v:.2f} / {eq.rendement_pci.v:g}", hyp(E, eq.rendement_pci)))
+    ap = r.ajouter("gaz_apres", Calcul(f"{sol.id} gaz sur la charge résiduelle, avec économiseur", E.v / sol.rendement_apres.v,
+                   "MWh PCI/an", f"{E.v:.2f} / {sol.rendement_apres.v:g}", hyp(E, sol.rendement_apres)))
+    r.ajouter("gaz_evite", Calcul(f"{sol.id} gaz évité", av.v - ap.v, "MWh PCI/an", f"{av.v:.2f} - {ap.v:.2f}", hyp(av, ap)))
+    r.controler("rendement amélioré", sol.rendement_apres.v > eq.rendement_pci.v,
+                f"{sol.rendement_apres.v:g} > {eq.rendement_pci.v:g}")
+    r.controler("fumées refroidies", sol.T_fumees_apres.v < eq.T_fumees.v, f"{sol.T_fumees_apres.v:g} < {eq.T_fumees.v:g} °C")
+    r.controler("pas de condensation", sol.T_fumees_apres.v > T_ROSEE_FUMEES_GAZ_C,
+                f"{sol.T_fumees_apres.v:g} °C > point de rosée ≈ {T_ROSEE_FUMEES_GAZ_C:g} °C (économiseur non condensant)")
+    return r
+
+
+def verifier(site: Site, inv: Inventaire) -> list[Resultat]:
+    """Applique les solutions de site.conception dans l'ordre et renvoie un Resultat par solution."""
+    charge = {k: v.energie_utile_an for k, v in inv.chaudieres.items()}
+    sortie = []
+    for sol in site.conception:
+        if isinstance(sol, ChaineEauChaude):
+            sortie.append(_chaine(sol, site, inv, charge))
+        elif isinstance(sol, EchangeurRecuperation):
+            sortie.append(_recuperation(sol, site, inv, charge))
+        elif isinstance(sol, Economiseur):
+            sortie.append(_economiseur(sol, site, inv, charge))
+    return sortie

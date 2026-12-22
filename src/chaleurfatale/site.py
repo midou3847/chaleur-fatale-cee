@@ -69,6 +69,7 @@ sans_unite = _en("-", mini=0)
 texte = _en("-", texte=True)
 kJ_kg = _en("kJ/kg", mini=0)
 pourcent = _en("%", mini=0, maxi=100)
+kelvin = _en("K", mini=0)
 
 
 class _Strict(BaseModel):
@@ -167,12 +168,71 @@ class BesoinAppointChaudiere(_Strict):
 Besoin = Annotated[Union[BesoinEauChaude, BesoinAppointChaudiere], Field(discriminator="type")]
 
 
+# ---------------------------------------------------------------- conception (module 3)
+# Les montages sont des choix d'ingénieur : le moteur les vérifie, il ne les invente pas.
+
+class EtageDirect(_Strict):
+    type: Literal["echangeur_direct"]
+    T_sortie: degC
+    pincement: kelvin
+
+
+class EtagePAC(_Strict):
+    type: Literal["pac"]
+    T_sortie: degC                           # eau chaude en sortie de condenseur
+    T_sortie_source: degC                    # eau de la boucle en sortie d'évaporateur
+    recirculation: sans_unite                # débit recirculé / débit d'eau neuve, côté condenseur
+    rendement_carnot: fraction               # COP réel / COP de Carnot
+    pincement: kelvin                        # au condenseur et à l'évaporateur
+    auxiliaires: kW                          # pompes ajoutées et existantes (fiche IND-UT-137)
+    prg_fluide: _en("PRG", texte=True)
+    fluide: str
+
+
+class EtageFinitionVapeur(_Strict):
+    type: Literal["finition_vapeur"]
+    chaudiere: str
+
+
+Etage = Annotated[Union[EtageDirect, EtagePAC, EtageFinitionVapeur], Field(discriminator="type")]
+
+
+class ChaineEauChaude(_Strict):
+    """Une source qui chauffe un ou plusieurs besoins d'eau en étages successifs."""
+    type: Literal["chaine_eau_chaude"]
+    id: str
+    source: str                              # id de source de l'inventaire, ex. groupe_froid.condenseur
+    besoins: list[str]
+    etages: list[Etage]
+
+
+class EchangeurRecuperation(_Strict):
+    type: Literal["echangeur_recuperation"]
+    id: str
+    source: str
+    besoin: str
+    P_echangeur: kW                          # puissance plaquée
+    pincement: kelvin
+
+
+class Economiseur(_Strict):
+    type: Literal["economiseur"]
+    id: str
+    chaudiere: str
+    rendement_apres: fraction
+    T_fumees_apres: degC
+
+
+Solution = Annotated[Union[ChaineEauChaude, EchangeurRecuperation, Economiseur], Field(discriminator="type")]
+
+
 class Site(_Strict):
     meta: Meta
     calendrier: Calendrier
     energie: Energie
     equipements: list[Equipement]
     besoins: list[Besoin]
+    conception: list[Solution] = []          # dans l'ordre d'application (non-additivité)
 
     def equipement(self, id_: str):
         return next(e for e in self.equipements if e.id == id_)
@@ -198,7 +258,7 @@ def _parcourir(obj, chemin: str) -> Iterator[tuple[str, Grandeur]]:
 def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
     err: list[str] = []
 
-    ids = [x.id for x in [*site.equipements, *site.besoins]]
+    ids = [x.id for x in [*site.equipements, *site.besoins, *site.conception]]
     for i in sorted({i for i in ids if ids.count(i) > 1}):
         err.append(f"id « {i} » utilisé plusieurs fois")
 
