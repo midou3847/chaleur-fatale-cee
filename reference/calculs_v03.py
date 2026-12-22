@@ -68,7 +68,7 @@ def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
     r["gaz_evite_eco_MWh"] = resid / 0.88 - resid / 0.92                    # [H34]
     r["gaz_evite_eco_naif_MWh"] = r["E_utile_ch_MWh"] / 0.88 - r["E_utile_ch_MWh"] / 0.92
     # 8. Euros [H50 H51 H52 H53]
-    pg, pe, pc = 64.3 * 1.11, 120, 8.88
+    pg, pe, pc = 64.3 * 1.11, 150, 8.88
     r["eco_pac_EUR"] = r["gaz_evite_pac_MWh"] * pg - r["E_elec_pac_MWh"] * pe
     r["eco_direct_seul_EUR"] = r["Q_direct_MWh"] / 0.88 * pg
     r["eco_comp_EUR"] = r["gaz_evite_comp_MWh"] * pg
@@ -77,9 +77,9 @@ def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
     r["prime_137_EUR"] = r["CEE_137_MWhc"] * pc
     r["prime_103_EUR"] = r["CEE_103_MWhc"] * pc
     # 9. CO2 [H54 H55]
-    r["CO2_pac_t"] = r["gaz_evite_pac_MWh"] * 0.227 - r["E_elec_pac_MWh"] * 0.052
-    r["CO2_comp_t"] = r["gaz_evite_comp_MWh"] * 0.227
-    r["CO2_eco_t"] = r["gaz_evite_eco_MWh"] * 0.227
+    r["CO2_pac_t"] = r["gaz_evite_pac_MWh"] * 0.239 - r["E_elec_pac_MWh"] * 0.052
+    r["CO2_comp_t"] = r["gaz_evite_comp_MWh"] * 0.239
+    r["CO2_eco_t"] = r["gaz_evite_eco_MWh"] * 0.239
     return r
 
 if __name__ == "__main__":

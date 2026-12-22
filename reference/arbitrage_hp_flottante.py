@@ -36,7 +36,7 @@ K = 273.15
 CAS = pathlib.Path(__file__).resolve().parent.parent / "cas" / "laiterie_du_val"
 TE, TC_REF, EER_REF = -5.0, 38.0, 3.0                       # [H13 H14 H12]
 P_FROID, CH_PROD, CH_HORS = 600.0, 0.70, 0.35               # [H11 H15 H18]
-PRIX_ELEC = 120.0                                           # €/MWh [H51]
+PRIX_ELEC = 150.0                                           # €/MWh [H51]
 DUREE_VIE_137 = 14                                          # ans, fiche IND-UT-137
 ETA_F = EER_REF * (TC_REF - TE) / (TE + K)                  # = 0,481
 

@@ -127,7 +127,8 @@ def _ind_ut_137(ev: EvaluationCEE, f: Fiche, sol: ChaineEauChaude, r: Resultat, 
 
     tec = g("T_entree_condenseur")
     ev.comparer("condition II.3 j", tec.v > T.v, f"entrée condenseur {tec.v:.1f} °C > chaleur fatale {T.v:g} °C (marge {tec.v - T.v:.1f} K)")
-    ev.a_justifier("condition II.3 j, en permanence", "à tenir aussi au démarrage et ballon froid ; recirculation à faire valider")
+    ev.a_justifier("condition II.3 j, en permanence", "exigée quand la PAC fonctionne : n'autoriser son démarrage que "
+                   "si l'entrée du condenseur dépasse déjà la source ; recirculation à faire valider")
 
     dT, Ts = g("dT"), g("T_sortie")
     mini = cop_minimal(f, dT.v, Ts.v)

@@ -1,5 +1,7 @@
 # Note de calcul — Laiterie du Val (cas fictif), v0.4
 
+> **Prix de l'électricité, CO₂ du gaz et climat mis à jour dans la [note v0.5](note_calcul_v0.5.md).** La conception décrite ici reste valable, mais pas ses euros, ses tonnes de CO₂ ni son arbitrage HP flottante.
+
 Date : 22/12/2026. Ce document ne décrit que les changements par rapport à la [v0.3](note_calcul_v0.3.md) ; le reste (calendrier, besoins, vapeur, méthode) est identique. Les chiffres viennent de `calculer(0.55, t_pac=45)` et du moteur, comparés par les tests.
 
 ## Ce qui change
@@ -37,8 +39,6 @@ Par rapport à la v0.3, S1 perd 3 230 €/an et 4 460 € de prime. S2 et S3 gag
 
 ## Arbitrage HP flottante, mis à jour
 Le mode hybride garde l'avantage sur la HP flottante intégrale : **+5,1 à +7,9 k€/an** (base +6,3), contre +7,1 à +11,4 en v0.3. Le point mort descend à environ **159 €/MWh d'électricité** (176 en v0.3).
-
-**À relativiser :** ce calcul prend 120 €/MWh [H51]. Au prix moyen publié par le SDES pour le 1er semestre 2026 (150 €/MWh hors TVA), l'avantage de base tombe de 6,3 à environ 1,4 k€/an. L'arbitrage est donc presque neutre, pas gagnant.
 
 ## Limites propres à la v0.4
 - **Le COP compresseur de 9,3 est élevé.** Il vient d'un rendement constant de 0,55 appliqué à un très faible écart de température. Une machine réelle a souvent un rendement plus bas dans cette zone. C'est le premier chiffre à confirmer avec un fabricant : à moins de 0,517, la lecture au prorata fait de nouveau perdre l'éligibilité.

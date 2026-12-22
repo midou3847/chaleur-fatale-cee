@@ -1,4 +1,5 @@
 """Arbitrage HP flottante : contrôles du modèle et garde-fou sur la conclusion."""
+import csv
 import itertools
 import pathlib
 import sys
@@ -29,7 +30,16 @@ def test_repli_inferieur_a_l_echangeur_direct_v03():
     assert 0 < a.gain_direct_flottant() < 18816            # boucle plus froide : moins de préchauffage
 
 
-def test_conclusion_sur_toute_la_fourchette():
-    """Garde-fou : si une hypothèse change et que la conclusion bascule, ce test échoue et oblige à le dire."""
-    for ap, tmin, eta in itertools.product((10, 12, 15), (20, 22, 25), (0.50, 0.55)):
-        assert a.bilan(eta, approche=ap, tc_min=tmin)["net_hybride_vs_flottante"] > 0
+def test_conclusion_non_robuste():
+    """Garde-fou : à 150 €/MWh, l'hybride gagne dans le cas de base mais perd au bout de la fourchette. Si ce constat
+    change avec une hypothèse, ce test échoue et oblige à corriger la note de calcul."""
+    nets = [a.bilan(eta, approche=ap, tc_min=tmin)["net_hybride_vs_flottante"]
+            for ap, tmin, eta in itertools.product((10, 12, 15), (20, 22, 25), (0.50, 0.55))]
+    assert a.bilan()["net_hybride_vs_flottante"] == pytest.approx(1390, abs=10)
+    assert min(nets) == pytest.approx(-647, abs=10) and max(nets) == pytest.approx(4006, abs=10)
+
+
+def test_prix_et_climat_identiques_au_registre():
+    registre = {l["id"]: l for l in csv.DictReader((a.CAS / "hypotheses.csv").open(encoding="utf-8"))}
+    assert a.PRIX_ELEC == float(registre["H51"]["valeur"])
+    assert sum(t * j for _, t, j in a.climat()) / 365 == pytest.approx(12.7, abs=0.05)      # moyenne annuelle publiée

@@ -1,4 +1,4 @@
-"""Module 5 : gaz évité, euros, CO₂, primes, et non-régression contre la référence v0.4."""
+"""Module 5 : gaz évité, euros, CO₂, primes, et non-régression contre la référence v0.5."""
 import copy
 import pathlib
 import sys
@@ -59,11 +59,11 @@ def test_identique_a_la_reference(eco):
     assert eco["S1"].details["etage1.economie"].v == pytest.approx(ref["eco_direct_seul_EUR"], rel=1e-12)
 
 
-def test_totaux_de_la_note_v04(eco):
+def test_totaux_de_la_note_v05(eco):
     t = eco.totaux
     assert t["gaz_evite"].v == pytest.approx(772.6, abs=0.05) and t["part_gaz"].v == pytest.approx(14.7, abs=0.05)
-    assert t["economie"].v == pytest.approx(52230, abs=10) and t["prime"].v == pytest.approx(22560, abs=5)
-    assert t["co2_evite"].v == pytest.approx(174.1, abs=0.05)
+    assert t["economie"].v == pytest.approx(51500, abs=10) and t["prime"].v == pytest.approx(22560, abs=5)
+    assert t["co2_evite"].v == pytest.approx(183.4, abs=0.05)
 
 
 # ------------------------------------------------------------ bilans

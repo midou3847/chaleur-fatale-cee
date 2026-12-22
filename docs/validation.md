@@ -1,4 +1,4 @@
-# Validation — points vérifiés et points ouverts (mise à jour du 22/12/2026, cas v0.4)
+# Validation — points vérifiés et points ouverts (mise à jour du 23/12/2026, cas v0.5)
 
 ## Vérifié sur un texte officiel
 | Point | Source | Résultat |

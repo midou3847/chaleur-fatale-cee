@@ -6,7 +6,7 @@
 meta:
   nom: Laiterie du Val (fictive)
   fictif: true
-  version: "0.4"
+  version: "0.5"
   date_projet: 2027-03-01          # date d'engagement supposée : fixe la version des fiches CEE
   zone_climatique_cee: {v: H2, u: "-", h: H01}
   registre: hypotheses.csv
@@ -20,10 +20,10 @@ calendrier:
 
 energie:
   prix_gaz: {v: 64.3, u: €/MWh PCS HT, h: H50}
-  prix_electricite: {v: 120, u: €/MWh, h: H51}
+  prix_electricite: {v: 150, u: €/MWh, h: H51}
   prix_cee: {v: 8.88, u: €/MWh cumac, h: H52}
   pcs_sur_pci: {v: 1.11, u: "-", h: H53}
-  co2_gaz: {v: 0.227, u: kgCO2e/kWh PCI, h: H54}
+  co2_gaz: {v: 0.239, u: kgCO2e/kWh PCI, h: H54}
   co2_electricite: {v: 0.052, u: kgCO2e/kWh, h: H55}
 
 equipements:
