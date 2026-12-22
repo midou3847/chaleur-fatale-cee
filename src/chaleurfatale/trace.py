@@ -30,8 +30,12 @@ def hyp(*objets) -> frozenset[str]:
     for o in objets:
         if isinstance(o, str):                    # hypothèse de méthode citée directement, ex. "H48"
             out.add(o)
+        elif isinstance(o, (set, frozenset)):     # ensemble déjà constitué
+            out |= o
         elif hasattr(o, "h"):
             out.add(o.h)
         elif isinstance(o, Calcul):
             out |= o.hypotheses
+        else:
+            raise TypeError(f"objet sans hypothèse traçable : {o!r}")
     return frozenset(out)

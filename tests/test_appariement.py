@@ -52,6 +52,13 @@ def test_s1_identique_a_la_reference(res, ref):
     assert s1.donnees["etage2.PRG"] == "<1"
 
 
+def test_tracabilite_des_etages(res):
+    s1 = res["S1"]
+    assert {"H41", "H68"} <= s1["etage1.Q"].hypotheses                   # entrée 10 °C, sortie 30 °C
+    assert {"H68", "H65"} <= s1["etage2.Q"].hypotheses                   # entrée = sortie de l'étage 1
+    assert {"H62", "H63", "H57"} <= s1["etage2.E_elec"].hypotheses | s1["etage2.P_moyenne"].hypotheses
+
+
 def test_s2_identique_a_la_reference(res, ref):
     s2 = res["S2"]
     assert s2["debit_appoint"].v == pytest.approx(ref["appoint_m3_h_apres"], rel=1e-12)
