@@ -7,11 +7,11 @@ H05,jours fériés ouvrés hors fermetures,8,jours/an,C,calendrier : 11 fériés
 H06,jours de production par semaine,5,jours/semaine,C,"hypothèse (lundi à vendredi), détaille H03",
 H07,heures de production par jour,16,h/jour,C,"hypothèse (5 h - 21 h), détaille H03",
 H09,"chaleur massique de l'eau, prise constante",4.186,kJ/(kg.K),A,"tables IAPWS-IF97 ; variation < 0.3 % entre 10 et 70 °C ; masse volumique 1000 kg/m3 (983 à 60 °C, écart 1.7 %)",
-H10,fluide groupe froid,R717,-,B,usage courant en agroalimentaire,citer une source sectorielle
+H10,fluide groupe froid,R717,-,C,usage courant en agroalimentaire,citer une source sectorielle
 H11,puissance froid nominale,600,kW,C,ordre de grandeur pour une laiterie moyenne,ratio kW froid / tonne produite
 H12,EER moyen,3.0,-,C,48 % du Carnot à -5/38 °C (contrôle relecteur),citer une doc fabricant
-H13,T évaporation,-5,°C,B,eau glacée ~1 °C,
-H14,T condensation,38,°C,B,condenseur à eau 30/35 °C,
+H13,T évaporation,-5,°C,C,eau glacée ~1 °C,
+H14,T condensation,38,°C,C,condenseur à eau 30/35 °C,
 H15,charge moyenne groupe froid en production,0.70,-,C,estimation d'ingénieur,sensibilité
 H16,boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui),35,°C,C,choix du cas : condensation fixe déjà en place,"si le site réel est en HP flottante : maintenir 38 °C coûte environ 21.0 k€/an en production (15.6 à 24.7) et 16.0 k€/an hors production (12.3 à 18.5), calcul de reference/arbitrage_hp_flottante.py à 150 €/MWh"
 H17,T retour boucle condenseur,30,°C,C,écart 5 K usuel sur une boucle de condenseur,relever sur site
@@ -35,7 +35,7 @@ H37,T eau de bâche,105,°C,C,valeur usuelle dégazeur thermique,
 H38,enthalpie eau alimentaire à 105 °C,440,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
 H39,T cible préchauffage eau d'appoint chaudière,55,°C,C,choix du cas (reste sous la T de bâche H37),
 H40,eau de nettoyage,40,m3/jour,C,estimation,ratio L d'eau / kg produit
-H41,T eau de réseau,10,°C,B,moyenne annuelle courante,
+H41,T eau de réseau,10,°C,C,moyenne annuelle courante,citer une source
 H42,ECS vestiaires,3,m3/jour,C,120 pers. x 25 L,
 H44,retour de condensats (donnée primaire),69,%,C,choix du cas ; l'appoint en découle (~0.6 m3/h),plage typique industrie laitière à sourcer
 H45,marge de pointe échangeur compresseur,1.25,-,C,règle de dimensionnement interne,profil horaire d'appoint
@@ -44,9 +44,9 @@ H47,T cible eau de nettoyage et ECS,60,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
 H49,T eau d'appoint chaudière avant préchauffage,15,°C,C,"eau adoucie stockée en local, légèrement plus chaude que le réseau (H41)",mesurer sur site
 H50,prix gaz industriel,64.3,€/MWh PCS HT,B,"SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA",chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an)
-H51,prix électricité industrielle,150,€/MWh,B,"SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA a priori comprises","prendre la tranche du site : 204.9 €/MWh de 0.02 à 0.5 GWh/an, 72.2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES"
+H51,prix électricité industrielle,150,€/MWh,B,"SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA comprises","prendre la tranche du site : 204.9 €/MWh de 0.02 à 0.5 GWh/an, 72.2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES"
 H52,prix CEE classique,8.88,€/MWh cumac,B,"C2E Market, moyenne au comptant de novembre 2026 ; prix de marché, le bénéficiaire en touche une partie",prix effectif à négocier avec le délégataire
-H53,rapport PCS/PCI gaz naturel,1.11,-,B,valeur conventionnelle,citer la source
+H53,rapport PCS/PCI gaz naturel,1.11,-,C,valeur conventionnelle,citer la source
 H54,facteur CO2 gaz,0.239,kgCO2e/kWh PCI,B,"Base Empreinte ADEME, gaz naturel, France, 2022, amont et combustion, par kWh PCI (lu dans deux documents qui la citent)",ouvrir la fiche officielle sur la Base Empreinte
 H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,"mix moyen France 2024, Base Empreinte ADEME (sources secondaires)",ouvrir la fiche officielle sur la Base Empreinte
 H56,"production actuelle de l'eau chaude (nettoyage, ECS)",vapeur,-,C,"eau chaude produite aujourd'hui par la vapeur au rendement H31, pertes de distribution négligées (sens prudent)","vérifier sur site : injection directe, échangeur, ballon ?"
@@ -56,8 +56,8 @@ H60,pincement PAC (condenseur et évaporateur),3,K,C,valeur courante de pré-dim
 H61,pincement échangeurs eau/eau,5,K,C,valeur courante,
 H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,C,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,donnée fabricant à 5-10 points ; 0.55 est ambitieux pour une petite machine à faible écart de température ; aucune PAC de 47 kW trouvée à ce régime
 H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 12.0 m3/h x 10 mCE / 0.5 = 0.66 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; total 1.1 kW porté à 1.5 par prudence. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
-H64,PRG du fluide PAC R1234ze(E),<1,PRG,B,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
-H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata,
+H64,PRG du fluide PAC R1234ze(E),<1,PRG,C,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
+H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata (à condition que H62 soit au moins 0.52),
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
 H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception ; en v0.4 (sortie 45 °C) un taux de 2 donne une entrée à 40 °C ; condition j tenue au-dessus de 0.5,
 H68,T sortie échangeur direct (préchauffage),30,°C,C,T boucle condenseur 35 °C (H16) moins pincement 5 K (H61),

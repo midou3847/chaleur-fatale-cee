@@ -57,6 +57,9 @@ Pour écrire la [note de calcul](cas/laiterie_du_val/note_de_calcul.md) complèt
 python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
 ```
 
+`meta.points_fragiles`, dans le site, liste ce que l'ingénieur veut faire lire en première page avant les chiffres,
+avec ses renvois [Hxx].
+
 ## Lancer les tests
 ```
 pip install -e .[dev]

@@ -14,11 +14,20 @@ class FicheInconnue(Exception):
     pass
 
 
+class DossierFichesAbsent(Exception):
+    """Aucun YAML de fiche : sans ce refus, toutes les primes tomberaient à 0 € sans explication."""
+
+
 @dataclass(frozen=True)
 class Fiche:
     id: str
     version: str
     donnees: dict
+
+    @property
+    def texte_officiel(self) -> tuple[str, str] | None:
+        """Libellé et adresse du texte lu (première source du YAML)."""
+        return next(((s["libelle"], s["url"]) for s in self.donnees.get("sources", []) if isinstance(s, dict) and "url" in s), None)
 
     @property
     def derniere_consultation(self) -> dt.date | None:
@@ -38,7 +47,13 @@ class Fiche:
         fin = d.get("applicable_aux_operations_engagees_avant")
         if fin and engagement >= fin:
             return False, f"réservée aux opérations engagées avant le {fin:%d/%m/%Y}"
-        return True, f"version {self.version} applicable à une opération engagée le {engagement:%d/%m/%Y}"
+        return True, (f"version {self.version} applicable à une opération engagée le {engagement:%d/%m/%Y}"
+                      + (f" ; engagement à signer avant le {fin:%d/%m/%Y}" if fin else ""))
+
+
+def verifier_dossier(dossier: Path) -> None:
+    if not any(Path(dossier).glob("*.yaml")):
+        raise DossierFichesAbsent(f"aucune fiche CEE dans {dossier} : lancer l'outil depuis le dépôt, installé avec « pip install -e . »")
 
 
 def charger_fiche(id_: str, dossier: Path = DOSSIER_FICHES) -> Fiche:

@@ -10,6 +10,15 @@ meta:
   date_projet: 2027-03-01          # date d'engagement supposée : fixe la version des fiches CEE
   zone_climatique_cee: {v: H2, u: "-", h: H01}
   registre: hypotheses.csv
+  # Affichés en première page de la note. Montants de la haute pression flottante : reference/arbitrage_hp_flottante.py (comparés par un test).
+  points_fragiles:
+    - "Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid,
+      la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 30.5 ou 14.5 k€/an. Et si le site est bien à
+      38 °C fixes, baisser la condensation ferait gagner jusqu'à 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle."
+    - "PAC [H62 H76]. Aucune machine de cette puissance n'a été trouvée à ce régime : le COP est une estimation. L'économie de l'étage 2 de S1 et la prime
+      IND-UT-137 en dépendent."
+    - "Stockage [H46]. S1 a besoin d'un ballon d'environ 20 m3, car l'eau de nettoyage est tirée surtout en fin de poste. Son prix, ses pertes et le
+      risque de légionelles d'une eau gardée à 45 °C ne sont pas traités."
 
 calendrier:
   semaines_fermeture: {v: 4, u: semaines/an, h: H04}

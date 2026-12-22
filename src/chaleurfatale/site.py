@@ -102,6 +102,15 @@ def _choix(*valeurs: str):
 rendement_exergetique = _en("-", mini=0, maxi=1, strict=True)
 
 
+def _nom(t: str) -> str:
+    if not t.strip() or re.search(r"[\n\r|*<>`\[\]]", t):
+        raise ValueError("nom vide, sur plusieurs lignes, ou contenant l'un de | * < > ` [ ] : il casserait la mise en forme de la note")
+    return t
+
+
+Nom = Annotated[str, AfterValidator(_nom)]
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -112,12 +121,13 @@ ModeCEE = Literal["1x8h", "2x8h", "3x8h_avec_arret_weekend", "3x8h_sans_arret_we
 
 
 class Meta(_Strict):
-    nom: str
+    nom: Nom
     fictif: bool
     version: str
     date_projet: dt.date                     # date d'engagement de l'opération : choisit la version des fiches
     zone_climatique_cee: texte
     registre: str = "hypotheses.csv"         # chemin relatif au YAML
+    points_fragiles: list[str] = []          # ce que l'ingénieur veut faire lire avant les chiffres, avec ses renvois [Hxx]
 
 
 class Calendrier(_Strict):
@@ -139,7 +149,7 @@ class Energie(_Strict):
 
 class GroupeFroid(_Strict):
     type: Literal["groupe_froid"]
-    id: str
+    id: Nom
     fluide: texte
     P_froid: kW
     EER: _en("-", mini=0, strict=True)
@@ -154,7 +164,7 @@ class GroupeFroid(_Strict):
 
 class CompresseurAir(_Strict):
     type: Literal["compresseur_air"]
-    id: str
+    id: Nom
     P_electrique: kW
     charge: fraction
     part_recuperable: fraction
@@ -163,7 +173,7 @@ class CompresseurAir(_Strict):
 
 class ChaudiereVapeur(_Strict):
     type: Literal["chaudiere_vapeur"]
-    id: str
+    id: Nom
     combustible: Literal["gaz_naturel"]
     P_utile: kW
     rendement_pci: rendement
@@ -181,7 +191,7 @@ Equipement = Annotated[Union[GroupeFroid, CompresseurAir, ChaudiereVapeur], Fiel
 
 class BesoinEauChaude(_Strict):
     type: Literal["eau_chaude"]
-    id: str
+    id: Nom
     volume: _en("m3/jour", mini=0, strict=True)
     T_entree: degC
     T_cible: degC
@@ -191,7 +201,7 @@ class BesoinEauChaude(_Strict):
 class BesoinAppointChaudiere(_Strict):
     """Préchauffage de l'eau d'appoint : le débit n'est pas une donnée, il découle de la vapeur."""
     type: Literal["appoint_chaudiere"]
-    id: str
+    id: Nom
     chaudiere: str                           # id de la chaudière alimentée
     T_entree: degC
     T_cible: degC
@@ -241,7 +251,7 @@ class ChaineEauChaude(_Strict):
     chaudiere : chaudière qui produit cette eau aujourd'hui [H56] et dont la charge baisse.
     """
     type: Literal["chaine_eau_chaude"]
-    id: str
+    id: Nom
     source: str                              # id de source de l'inventaire, ex. groupe_froid.condenseur
     montage_source: Literal["parallele"]
     chaudiere: str
@@ -252,7 +262,7 @@ class ChaineEauChaude(_Strict):
 
 class EchangeurRecuperation(_Strict):
     type: Literal["echangeur_recuperation"]
-    id: str
+    id: Nom
     source: str
     besoin: str
     P_echangeur: kW                          # puissance plaquée
@@ -264,7 +274,7 @@ class EchangeurRecuperation(_Strict):
 
 class Economiseur(_Strict):
     type: Literal["economiseur"]
-    id: str
+    id: Nom
     chaudiere: str
     rendement_apres: rendement
     T_fumees_apres: degC
@@ -311,6 +321,12 @@ def _controles_croises(site: Site, registre: dict[str, Hypothese]) -> list[str]:
     ids = [x.id for x in [*site.equipements, *site.besoins, *site.conception]]
     for i in sorted({i for i in ids if ids.count(i) > 1}):
         err.append(f"id « {i} » utilisé plusieurs fois")
+
+    for i, texte_ in enumerate(site.meta.points_fragiles, start=1):
+        renvois = set(re.findall(r"H\d{2}", texte_))
+        if not renvois:
+            err.append(f"meta.points_fragiles, point {i} : aucun renvoi [Hxx]")
+        err += [f"meta.points_fragiles, point {i} : renvoi {h} absent du registre" for h in sorted(renvois - set(registre))]
 
     for chemin, g in site.grandeurs():
         h = registre.get(g.h)

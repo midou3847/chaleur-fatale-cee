@@ -132,6 +132,10 @@ def chiffrer(site: Site, inv: Inventaire, resultats: list[Resultat], evaluations
         if c.co2_evite.v < 0:
             eco.alertes.append(f"{sol.id} augmente les émissions de CO₂")
 
+    for ev in evaluations:
+        if ev.verdict == "non modélisée":
+            eco.alertes.append(f"total des primes incomplet : {ev.fiche} ({ev.solution}) n'est pas modélisée")
+
     s = eco.solutions
     t = eco.totaux
     t["gaz_evite"] = _somme("total gaz évité", [c.gaz_evite for c in s], "MWh PCI/an")

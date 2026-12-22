@@ -57,7 +57,8 @@ def test_tracabilite_des_etages(res):
     assert {"H41", "H68"} <= s1["etage1.Q"].hypotheses                   # entrée 10 °C, sortie 30 °C
     assert {"H68", "H65"} <= s1["etage2.Q"].hypotheses                   # entrée = sortie de l'étage 1
     assert {"H62", "H63", "H57"} <= s1["etage2.E_elec"].hypotheses
-    assert "H59" in res["S3"]["gaz_evite"].hypotheses
+    assert "H59" not in res["S3"]["gaz_evite"].hypotheses                # n'entre pas dans la formule...
+    assert any("H59" in c.hypotheses for c in res["S3"].controles)       # ... mais peut faire échouer un contrôle
 
 
 def test_hypotheses_citees_existent(brut, res):
@@ -165,7 +166,7 @@ def test_charge_chaudiere_negative_detectee(brut):
 def test_prelevements_cumules_par_source(brut):
     from chaleurfatale.appariement import _bilan
     _, inv = resultats(*brut)
-    r = _bilan(inv, {}, {"compresseur_air.huile": [("S2", 30.0), ("S4", 30.5)]})
+    r = _bilan(inv, {}, {"compresseur_air.huile": [("S2", 30.0, frozenset()), ("S4", 30.5, frozenset())]})
     assert not r.ok and "60.5 kW" in r.controles[0].detail
 
 

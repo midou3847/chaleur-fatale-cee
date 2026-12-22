@@ -16,6 +16,7 @@ IND-UT-104   kWh cumac = forfait(mode) x P utile nominale (fiche abrogée au 29/
 """
 from __future__ import annotations
 
+import datetime as dt
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,7 +26,7 @@ from ..appariement import Resultat
 from ..inventaire import Inventaire
 from ..site import ChaineEauChaude, Economiseur, EchangeurRecuperation, EtagePAC, Site
 from ..trace import Calcul, hyp
-from .fiches import DOSSIER_FICHES, Fiche, FicheInconnue, charger_fiche
+from .fiches import DOSSIER_FICHES, Fiche, FicheInconnue, charger_fiche, verifier_dossier
 
 Statut = Literal["ok", "refus", "a_justifier", "non_modelise"]
 JOURS_AN = 365
@@ -37,6 +38,7 @@ class Condition:
     nom: str
     statut: Statut
     detail: str
+    hypotheses: frozenset[str] = frozenset()     # hypothèses dont dépend la réponse
 
 
 @dataclass
@@ -48,6 +50,9 @@ class EvaluationCEE:
     alertes: list[str] = field(default_factory=list)
     calculs: dict[str, Calcul] = field(default_factory=dict)
     kWh_cumac: Calcul | None = None
+    texte_officiel: tuple[str, str] | None = None        # libellé et adresse du texte lu
+    lu_le: dt.date | None = None
+    duree_vie_ans: int | None = None
 
     @property
     def verdict(self) -> str:
@@ -58,18 +63,18 @@ class EvaluationCEE:
             return "non modélisée"
         return "éligible sous réserve" if "a_justifier" in statuts else "éligible"
 
-    def juger(self, nom: str, ok: bool, detail: str) -> None:
-        self.conditions.append(Condition(nom, "ok" if ok else "refus", detail))
+    def juger(self, nom: str, ok: bool, detail: str, *h) -> None:
+        self.conditions.append(Condition(nom, "ok" if ok else "refus", detail, hyp(*h)))
 
-    def comparer(self, nom: str, ok: bool, detail: str) -> None:
+    def comparer(self, nom: str, ok: bool, detail: str, *h) -> None:
         """Comme juger, pour un détail écrit en inégalité : un refus ne doit pas l'afficher comme vraie."""
-        self.juger(nom, ok, detail if ok else f"non tenu : il faut {detail}")
+        self.juger(nom, ok, detail if ok else f"non tenu : il faut {detail}", *h)
 
     def non_modelise(self, nom: str, detail: str) -> None:
         self.conditions.append(Condition(nom, "non_modelise", detail))
 
-    def a_justifier(self, nom: str, detail: str) -> None:
-        self.conditions.append(Condition(nom, "a_justifier", detail))
+    def a_justifier(self, nom: str, detail: str, *h) -> None:
+        self.conditions.append(Condition(nom, "a_justifier", detail, hyp(*h)))
 
 
 def cop_minimal(fiche: Fiche, dT_K: float, T_sortie: float) -> float:
@@ -89,6 +94,11 @@ def _prg_inferieur(texte: str, maxi: float) -> bool:
     t = texte.strip()
     v = float(t.lstrip("< "))
     return v <= maxi if t.startswith("<") else v < maxi
+
+
+def _non_cumulables(fiche: Fiche) -> str:
+    ids = [i for c in fiche.donnees["champ_application"].get("non_cumulable", []) for i in c.get("fiches", [])]
+    return ", ".join(ids[:-1]) + " ou " + ids[-1] if len(ids) > 1 else "".join(ids)
 
 
 # ---------------------------------------------------------------- IND-UT-137
@@ -112,28 +122,37 @@ def _ind_ut_137(ev: EvaluationCEE, f: Fiche, sol: ChaineEauChaude, r: Resultat, 
     else:
         ev.a_justifier("nature de la source", f"« {src.nature} » : à justifier comme chaleur fatale")
     seuil = _seuil(f, "puissance_chaud_max")
-    ev.comparer("puissance chaud", g("P_moyenne").v <= seuil, f"{g('P_moyenne').v:.0f} kW ≤ {seuil:g} kW (moyenne ; la fiche vise le maximum)")
+    ev.comparer("puissance chaud", g("P_moyenne").v <= seuil, f"{g('P_moyenne').v:.0f} kW ≤ {seuil:g} kW (moyenne ; la fiche vise le maximum)",
+                g("P_moyenne"))
     # le texte compte les jours où le fluide est à 25 °C, pas les jours de production
     toute_annee = "hors_production" in src.puissance and src.puissance["hors_production"].v > 0
     jours = JOURS_AN if toute_annee else inv.calendrier.jours_production.v
     n = _seuil(f, "temperature_source_25C")
     ev.juger("source ≥ 25 °C", T.v >= 25 and jours >= n, f"{T.v:g} °C pendant {jours:g} jours par an "
-             + ("(source active toute l'année)" if toute_annee else "(jours de production)") + f", minimum {n:g} jours à 25 °C")
+             + ("(source active toute l'année)" if toute_annee else "(jours de production)") + f", minimum {n:g} jours à 25 °C",
+             T, src.puissance["hors_production"] if toute_annee else inv.calendrier.jours_production)
     m = _seuil(f, "temperature_source_moyenne")
     ev.comparer("source, moyenne annuelle", T.v > m, f"{T.v:g} °C > {m:g} °C, température supposée constante quand la source marche "
-                f"[{' '.join(sorted(T.hypotheses))}]")
+                f"[{' '.join(sorted(T.hypotheses))}]", T)
     prg, pmax = r.donnees[f"etage{k}.PRG"], _seuil(f, "prg_fluide")
-    ev.comparer("PRG du fluide", _prg_inferieur(prg, pmax), f"{r.donnees[f'etage{k}.fluide']} : PRG {prg} < {pmax:g}")
+    ev.comparer("PRG du fluide", _prg_inferieur(prg, pmax), f"{r.donnees[f'etage{k}.fluide']} : PRG {prg} < {pmax:g}", e.fluide, e.prg_fluide)
 
     tec = g("T_entree_condenseur")
-    ev.comparer("condition II.3 j", tec.v > T.v, f"entrée condenseur {tec.v:.1f} °C > chaleur fatale {T.v:g} °C (marge {tec.v - T.v:.1f} K)")
+    ev.comparer("condition II.3 j", tec.v > T.v, f"entrée condenseur {tec.v:.1f} °C > chaleur fatale {T.v:g} °C (marge {tec.v - T.v:.1f} K)",
+                tec, T)
+    T_eau = g("T_entree").v
+    if T_eau <= T.v < tec.v:
+        ev.alertes.append(f"condition II.3 j tenue par la seule recirculation : l'eau arrive à {T_eau:g} °C, sous les {T.v:g} °C de la source. "
+                          "La fiche ne dit pas si ce montage est admis : prime perdue si l'administration le refuse")
     ev.a_justifier("condition II.3 j, en permanence", "exigée quand la PAC fonctionne : n'autoriser son démarrage que "
                    "si l'entrée du condenseur dépasse déjà la source ; recirculation à faire valider")
 
     dT, Ts = g("dT"), g("T_sortie")
     mini = cop_minimal(f, dT.v, Ts.v)
     ev.calculs["COP_min"] = Calcul(f"{sol.id} COP minimal", mini, "-", f"table({dT.v:g} K, {Ts.v:g} °C)", hyp(dT, Ts))
-    ev.comparer("COP annuel", cop.v >= mini, f"{cop.v:.3f} ≥ {mini:g} (marge {cop.v / mini - 1:+.1%})")
+    ev.comparer("COP annuel", cop.v >= mini, f"{cop.v:.3f} ≥ {mini:g} (marge {cop.v / mini - 1:+.1%}"
+                + (f" ; écart de {dT.v:g} K, donc première ligne du tableau, {min(f.donnees['table_cop_min'])} K" if dT.v < min(f.donnees["table_cop_min"]) else "")
+                + ")", cop, ev.calculs["COP_min"])
     h = inv.calendrier.heures_production
     marge_aux = ev.calculs["marge_auxiliaires"] = Calcul(
         f"{sol.id} auxiliaires supplémentaires possibles avant le seuil", (Q.v / mini - E.v) * 1000 / h.v, "kW",
@@ -151,16 +170,23 @@ def _ind_ut_137(ev: EvaluationCEE, f: Fiche, sol: ChaineEauChaude, r: Resultat, 
         cas = " ; ".join(f"comptée {nom}, COP {c.v:.2f}, " + ("au-dessus" if c.v >= mini else "EN DESSOUS")
                          for nom, c in (("au prorata", r[cle]), ("en entier", g("COP_si_pompe_entiere"))))
         ev.a_justifier("pompe existante de la boucle", f"{lecture} ; {cas} du minimum {mini:g}"
-                       f" ; au plus {marge_aux.v:.2f} kW d'auxiliaires en plus")
+                       f" ; au plus {marge_aux.v:.2f} kW d'auxiliaires en plus", r[cle], g("COP_si_pompe_entiere"), e.raccordement_source)
+        entier = g("COP_si_pompe_entiere").v
+        if entier < mini <= cop.v:
+            ev.alertes.append(f"prime perdue si l'administration compte la pompe existante en entier : COP {entier:.2f} pour {mini:g} exigé")
     else:
         ev.a_justifier("pompe existante côté source", "aucune pompe décrite pour cette source : si elle alimente l'évaporateur, "
                        f"l'ajouter aux auxiliaires (au plus {marge_aux.v:.2f} kW en plus)")
 
     ev.a_justifier("points de fonctionnement", "5 à 10 points demandés, dont la puissance maximale ; un seul modélisé [H57]")
-    ev.a_justifier("étude de dimensionnement", "préalable aux travaux, datée et signée")
+    ev.a_justifier("étude de dimensionnement", "préalable aux travaux, datée et signée, sur une année représentative ; à défaut, "
+                   "campagne de mesures d'au moins 2 mois")
+    ev.a_justifier("preuve de réalisation", "puissance plaquée du ou des compresseurs, puissances thermiques et électriques (auxiliaires neufs compris) à tous "
+                   "les points de fonctionnement ; ou marque et référence, avec un document du fabricant")
     ev.a_justifier("instrumentation", "électricité, chaleur au condenseur et à l'évaporateur ; mesures conservées 6 ans")
     ev.a_justifier("pose", "par un professionnel")
-    ev.a_justifier("fraction de chaleur fatale", "ni déjà récupérée, ni déjà valorisée en CEE (sinon joindre les études antérieures)")
+    ev.a_justifier("fraction de chaleur fatale", "ni déjà récupérée, ni déjà valorisée en CEE (sinon joindre les études antérieures) ; "
+                   f"non réutilisable pendant {f.donnees['duree_vie_ans']} ans ; pas de cumul avec {_non_cumulables(f)} pour la même fraction")
     ev.a_justifier("origine de la chaleur", "procédé du même site industriel, hors cogénération et hors équipement de secours")
     ev.a_justifier("type de PAC", "compression de vapeur, moteur électrique")
     ev.a_justifier("système installé", "chaleur au moins égale et électricité au plus égale à celles de l'étude")
@@ -193,12 +219,13 @@ def _ind_ut_103(ev: EvaluationCEE, f: Fiche, sol: EchangeurRecuperation, r: Resu
     forfait = forfaits["procede_industriel"][mode] if procede else chauffage[zone.v]
     if procede:
         ev.a_justifier("usage procédé", "sinon forfait chauffage ou ECS" + (
-            f", on tomberait à {chauffage[zone.v] * P / 1000:.0f} MWh cumac" if zone.v in chauffage else ""))
+            f", on tomberait à {chauffage[zone.v] * P / 1000:.0f} MWh cumac" if zone.v in chauffage else ""),
+            sol.usage_cee, zone)
     besoin = r["P_besoin"].v
     if sol.P_echangeur.v > SURDIMENSIONNEMENT * besoin:
         ev.a_justifier("dimensionnement de l'échangeur", f"{sol.P_echangeur.v:g} kW plaqués pour {besoin:.1f} kW de besoin ; la règle "
                        f"de {SURDIMENSIONNEMENT:g} [H45] donne {SURDIMENSIONNEMENT * besoin:.1f} kW. Le forfait porte sur la plaque : "
-                       "un surdimensionnement gonfle les CEE sans économie réelle")
+                       "un surdimensionnement gonfle les CEE sans économie réelle", sol.P_echangeur, r["P_besoin"], "H45")
     ev.a_justifier("origine de la chaleur", "valorisée sur le site industriel, hors régénération interne d'un sécheur d'air")
     ev.a_justifier("pose", "par un professionnel")
     ev.a_justifier("puissance de l'échangeur", "sur la preuve de réalisation, la plaque ou la note de dimensionnement")
@@ -214,7 +241,7 @@ def _ind_ut_104(ev: EvaluationCEE, f: Fiche, sol: Economiseur, r: Resultat, site
     admis = next(c["valeur"] for c in f.donnees["conditions"] if c["id"] == "combustible")
     ev.juger("combustible", ch.combustible in admis, ch.combustible)
     pn, pmax = ch.P_utile.v / ch.rendement_pci.v, _seuil(f, "puissance_nominale_max")
-    ev.comparer("puissance nominale", pn < pmax, f"{pn:.0f} kW PCI < {pmax:g} kW")
+    ev.comparer("puissance nominale", pn < pmax, f"{pn:.0f} kW PCI < {pmax:g} kW", ch.P_utile, ch.rendement_pci)
     ev.a_justifier("transition après abrogation", f.donnees["abrogation"]["transition"])
     ev.a_justifier("pose", "par un professionnel")
     forfait = f.donnees["formule"]["forfaits_kWh_cumac_par_kW"][site.calendrier.mode_cee]
@@ -229,6 +256,8 @@ _CALCULS = {"IND-UT-137": (ChaineEauChaude, _ind_ut_137), "IND-UT-103": (Echange
 
 def evaluer(site: Site, inv: Inventaire, resultats: list[Resultat], dossier: Path = DOSSIER_FICHES) -> list[EvaluationCEE]:
     """Une évaluation par solution qui vise une fiche. Une fiche sans YAML n'empêche pas d'évaluer les autres."""
+    if any(sol.fiche_cee for sol in site.conception):
+        verifier_dossier(dossier)
     par_id = {r.id: r for r in resultats}
     bilan_ok = par_id["bilan"].ok
     sorties: list[EvaluationCEE] = []
@@ -243,7 +272,8 @@ def evaluer(site: Site, inv: Inventaire, resultats: list[Resultat], dossier: Pat
             ev.non_modelise("fiche connue", str(e))
             sorties.append(ev)
             continue
-        ev = EvaluationCEE(sol.id, f.id, f.version)
+        ev = EvaluationCEE(sol.id, f.id, f.version, texte_officiel=f.texte_officiel, lu_le=f.derniere_consultation,
+                           duree_vie_ans=f.donnees.get("duree_vie_ans"))
         sorties.append(ev)
         ok, raison = f.applicabilite(site.meta.date_projet)
         ev.juger("fiche applicable", ok, raison)
@@ -261,6 +291,8 @@ def evaluer(site: Site, inv: Inventaire, resultats: list[Resultat], dossier: Pat
         if not isinstance(sol, type_attendu):
             ev.juger("fiche adaptée à la solution", False, f"{f.id} ne vise pas une solution « {sol.type} »")
             continue
+        ev.a_justifier("accord du demandeur CEE", "contribution (rôle actif et incitatif) à prouver par un écrit antérieur à l'engagement : "
+                       "à obtenir AVANT de signer un devis, sinon la prime est perdue")
         kwh = calcul(ev, f, sol, r, site, inv)
         if ev.verdict.startswith("éligible"):
             ev.kWh_cumac = kwh

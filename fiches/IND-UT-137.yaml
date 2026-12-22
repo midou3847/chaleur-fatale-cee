@@ -79,6 +79,9 @@ conditions:
     parametre: D_h_an
     operateur: "<="
     valeur: 8760
+  - id: chaleur_non_deja_recuperee
+    description: "Chaleur fatale ni déjà récupérée, ni déjà valorisée par une opération CEE (études antérieures à joindre)."
+    type: booleen
   - id: instrumentation
     description: "Wattmètre(s) compresseurs + auxiliaires ; compteur d'énergie thermique au condenseur et à l'évaporateur ; moyenne journalière ; conservation 6 ans."
     type: booleen
@@ -165,7 +168,7 @@ etude_dimensionnement_contenu:
   dimensionnement: "Simultanéité (D), températures moyennes, 5-10 points de fonctionnement, Q, E_elec, COP annuel, puissance élec max, ΔT moyen, P chaud, schéma, économies attendues"
 
 preuves:
-  - "Preuve de réalisation : PAC en rehausse de chaleur fatale, puissance plaquée compresseur(s), puissances thermiques et électriques à tous les points de fonctionnement (ou marque/référence + document fabricant)"
+  - "Preuve de réalisation : PAC en rehausse de chaleur fatale, puissance plaquée compresseur(s), puissances thermiques et électriques (auxiliaires compris s'ils ne préexistaient pas) à tous les points de fonctionnement (ou marque/référence + document fabricant)"
   - "Étude de dimensionnement datée et signée (document justificatif spécifique)"
   - "Mesures journalières conservées 6 ans"
 

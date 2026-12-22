@@ -34,7 +34,7 @@ conditions:
     description: "Compteurs d'énergie amont et aval du stockage + auxiliaires ; conservation 9 ans."
     type: booleen
 parametres:
-  eta: {unite: "-", definition: "Rendement du système de stockage (pertes de distribution incluses)"}
+  eta: {unite: "-", definition: "Rendement du système de stockage (pertes de distribution incluses). La fiche l'exprime en % : 90 % s'écrit 0.9 ici."}
   C: {unite: "kWh", definition: "Capacité maximale de stockage"}
   Nc: {unite: "cycles/an", definition: "Cycles équivalents à 100 % de C sur une année représentative"}
 formule:

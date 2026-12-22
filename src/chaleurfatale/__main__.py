@@ -9,6 +9,7 @@ puis les euros, le CO₂ et les primes (module 5).
 import sys
 from pathlib import Path
 
+from .cee.fiches import DossierFichesAbsent
 from .dossier import Dossier, etudier
 from .note import MARQUE, rediger
 from .registre import RegistreInvalide
@@ -21,7 +22,7 @@ def main(argv: list[str]) -> int:
         return 2
     try:
         d = etudier(argv[0])
-    except (DonneesInvalides, RegistreInvalide) as e:
+    except (DonneesInvalides, RegistreInvalide, DossierFichesAbsent) as e:
         print(e)
         return 1
     return ecrire_note(d, Path(argv[2])) if len(argv) == 3 else afficher(d)
@@ -58,7 +59,7 @@ def afficher(d: Dossier) -> int:
         for k, v in r.donnees.items():
             print(f"  {k} = {v}")
         for c in r.controles:
-            print(f"  [{'ok' if c.ok else 'ÉCHEC'}] {c.nom} : {c.detail}")
+            print(f"  [{'ok' if c.ok else 'ÉCHEC'}] {c.nom} : {c.detail}{' (MARGE NULLE)' if c.sans_marge else ''}")
     print("\n## Certificats d'économies d'énergie")
     marques = {"ok": "ok", "refus": "REFUS", "a_justifier": "à justifier", "non_modelise": "NON MODÉLISÉ"}
     for ev in evaluations:
@@ -80,6 +81,8 @@ def afficher(d: Dossier) -> int:
         print(x.ligne())
     for x in eco.alertes:
         print(f"ALERTE : {x}")
+    for x in site.meta.points_fragiles:
+        print(f"POINT FRAGILE : {x}")
     if avertissements:
         print(f"\n{len(avertissements)} avertissement(s) :")
         print("\n".join(f"  {a}" for a in avertissements))
@@ -87,4 +90,6 @@ def afficher(d: Dossier) -> int:
 
 
 if __name__ == "__main__":
+    for flux in (sys.stdout, sys.stderr):        # une console Windows redirigée n'est pas en UTF-8 et planterait sur « ≤ »
+        flux.reconfigure(encoding="utf-8")
     sys.exit(main(sys.argv[1:]))
