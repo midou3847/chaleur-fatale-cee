@@ -163,13 +163,7 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
     out += [f"- **Fiabilité des données :** {len(utilisees)} hypothèses entrent dans ces totaux, dont {n['C']} de niveau C "
             f"({NIVEAUX['C']}), {n['B']} de niveau B et {n['A']} de niveau A (annexe).",
             f"- **Dossier CEE :** {sum(len(_points(e)) for e in d.evaluations)} points restent à justifier (partie 5)."]
-    if s:
-        bas, haut = s.fourchette("economie")
-        premieres = ", ".join(f"{d.registre[v.plage.id].parametre} [{v.plage.id}]" for v in [v for v in s.classement("economie") if v.plage.nature == "incertitude"][:3])
-        out += [f"- **Fourchette :** entre {environ(euros - bas, 2)} et {environ(euros + haut, 2)} € par an si chaque donnée incertaine varie dans sa plage (partie 7). "
-                f"C'est un ordre de grandeur, qui ne compte pas les points fragiles. À vérifier en premier : {_registre(premieres)}."]
-        out += [f"- **Équilibre fragile :** {len(s.paires)} couples d'écarts plausibles suffisent à faire perdre une prime ou à bloquer "
-                "le chiffrage (partie 7)."] if s.paires else []
+    out += _alertes_sensibilite(d, s) if s else []
     out += [f"- **Alerte :** {fr(a)}." for a in eco.alertes]
     cee: dict[str, list[str]] = {}                              # une même alerte n'est écrite qu'une fois
     for e in d.evaluations:
@@ -177,6 +171,42 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
             cee.setdefault(a, []).append(e.solution)
     out += [f"- **Alerte CEE, {', '.join(s)} :** {fr(a)}." for a, s in cee.items()]
     return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in NON_COMPTES] + [""]
+
+
+def _bornes(s: Sensibilite, base: float) -> tuple[str, str]:
+    """Bornes de l'économie, arrondies à 2 chiffres ; à 3 si la fourchette est étroite, pour ne pas en exclure la base."""
+    bas, haut = s.fourchette("economie")
+    chiffres = 2 if bas + haut > 0.1 * abs(base) else 3
+    return environ(base - bas, chiffres), environ(base + haut, chiffres)
+
+
+def _alertes_sensibilite(d: Dossier, s: Sensibilite) -> list[str]:
+    out = []
+    base = d.economie.totaux["economie"].v
+    incertaines = [v for v in s.classement("economie") if v.plage.nature == "incertitude" and v.amplitude("economie") >= 0.5][:3]
+    if incertaines:
+        bas, haut = _bornes(s, base)
+        pire = f" ; environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" if s.extremes else ""
+        premieres = ", ".join(f"{d.registre[v.plage.id].parametre} [{v.plage.id}]" for v in incertaines)
+        out += [f"- **Fourchette :** plutôt entre {bas} et {haut} € par an, si les erreurs sur les données se compensent en partie{pire} "
+                "(partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : "
+                f"ce n'est donc pas un minimum. À vérifier en premier : {_registre(premieres)}."]
+    seules = [e for v in s.variations if v.plage.nature == "incertitude" for e in v.effets.values() if _perte(e.basculement)]
+    a_deux = [p for p in s.paires if not p.avec_choix and _perte(p.basculement)]
+    if seules or a_deux:
+        exemple = _nom_bout(seules[0].bout, d) if seules else f"{_nom_bout(a_deux[0].a, d)} et {_nom_bout(a_deux[0].b, d)}"
+        out += ["- **Prime fragile :** " + ("une seule donnée défavorable" if seules else "deux données défavorables ensemble")
+                + f" {'peut' if seules else 'peuvent'} suffire à faire refuser une fiche, par exemple {exemple} (partie 7)."]
+    return out
+
+
+def _perte(texte: str) -> bool:
+    return "refusée pour" in texte
+
+
+def _nom_bout(b: Bout, d: Dossier) -> str:
+    h, v = next(iter(b.valeurs.items()))
+    return f"{h} à {_valeur(h, v, d)}"
 
 
 def _phrase_prime(d: Dossier) -> str:
@@ -308,7 +338,8 @@ def _regrouper(paires: list[tuple[str, str]]) -> list[tuple[str, list[str]]]:
 
 def _sensibilite(d: Dossier, s: Sensibilite) -> list[str]:
     out = ["## 7. Sensibilité : ce qui change le résultat", "",
-           "Chaque hypothèse varie seule entre deux valeurs plausibles, tout le reste restant fixe, et tout le calcul est refait. Les plages sont "
+           "Chaque hypothèse varie entre deux valeurs plausibles et tout le calcul est refait. Le reste ne bouge pas, sauf les hypothèses qui en "
+           "dépendent physiquement (notées « avec » dans le dernier tableau). Les plages sont "
            "écrites par l'ingénieur, avec leur motif à la fin de cette partie. « Incertitude » : valeur à mesurer ou à faire confirmer. "
            "« Choix » : taille du site, horaires ou conception, connus ou décidés avant le projet.", ""]
     for cle, titre, unite in (("economie", "Effet sur l'économie annuelle", "€/an"), ("prime", "Effet sur les primes CEE", "€, une fois")):
@@ -323,34 +354,53 @@ def _sensibilite(d: Dossier, s: Sensibilite) -> list[str]:
     co2 = "; ".join(f"{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)} ({' / '.join(ecart(x, 1) for x in v.ecarts('co2'))})"
                     for v in s.classement("co2")[:3])
     out += [f"**CO₂ (base : {nombre(d.economie.totaux['co2_evite'].v, 1)} t/an).** Effets les plus forts, en t/an : {co2.replace(';', ' ;')}.", ""]
-    bas, haut = s.fourchette("economie")
     base = d.economie.totaux["economie"].v
-    out += [f"**Fourchette de l'économie : {environ(base - bas, 2)} à {environ(base + haut, 2)} €/an.** Elle cumule les seules incertitudes par la racine de la somme "
-            "des carrés, ce qui les suppose indépendantes. C'est un ordre de grandeur, pas une probabilité.", "",
-            "### Ce qui fait perdre une prime ou bloque le chiffrage", ""]
-    seuls = [(v, e) for v in s.variations for e in v.effets.values() if e.basculement]
+    bas, haut = _bornes(s, base)
+    extremes = (f"Si toutes jouaient du même côté, on irait d'environ {environ(s.extremes[0], 2)} à {environ(s.extremes[1], 2)} €/an (cas recalculés). "
+                if s.extremes else "")
+    out += [f"**Fourchette de l'économie : {bas} à {haut} €/an.** Elle cumule les seules incertitudes par la racine de la somme des carrés : on suppose "
+            f"qu'elles sont indépendantes et se compensent en partie. {extremes}"
+            "Ce sont des ordres de grandeur, pas des probabilités.", "", "### Ce qui fait basculer une prime ou le chiffrage", ""]
+    seuls = [(v, e) for v in s.variations for e in v.effets.values() if e.bascules]
     if seuls:
-        out += ["Hypothèses qui suffisent seules :", "",
-                *(f"- **{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)} :** {fr(e.basculement)}, "
-                  + (f"à partir de {_valeur(v.plage.id, e.seuil, d)} environ (base {_valeur(v.plage.id, v.base, d)})" if e.seuil is not None
-                     else f"avec {_valeur(v.plage.id, e.bout.valeur, d)}") + "." for v, e in seuls), ""]
+        out += ["Hypothèses qui suffisent seules :", ""]
+        for v, e in seuls:
+            etapes = [f"{fr(b.texte)}, " + (f"à partir de {_valeur(v.plage.id, b.seuil, d)} environ" if b.seuil is not None
+                                            else f"avec {_valeur(v.plage.id, e.bout.valeur, d)}") for b in e.bascules]
+            out += [f"- **{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)} (base {_valeur(v.plage.id, v.base, d)}) :** {' ; puis '.join(etapes)}."]
+        out += [""]
     else:
-        out += ["Seule, aucune hypothèse ne suffit à l'intérieur de sa plage.", ""]
-    groupes: dict[str, list[tuple[str, str]]] = {}
-    for p in s.paires:
-        noms = tuple(f"{next(iter(b.valeurs))} à {_valeur(*next(iter(b.valeurs.items())), d)}" for b in (p.a, p.b))
-        groupes.setdefault(p.basculement, []).append(noms)
-    if groupes:
-        out += ["À deux, en revanche :", ""]
-        for t, paires in groupes.items():
-            out += [f"- **{fr(t)[:1].upper()}{fr(t)[1:]}**", *(f"  - {a}, avec {' ou '.join(l)}" for a, l in _regrouper(paires))]
-        out.append("")
+        out += ["Dans les plages choisies, aucune hypothèse ne suffit à elle seule.", ""]
+    nulles = {h for r in d.resultats for c in r.controles if c.sans_marge for h in c.hypotheses}
+    if nulles:
+        out += [f"Attention aux contrôles sans marge de la partie 1 : ce constat suppose que {_ids(nulles)} bougent ensemble, comme indiqué dans les plages. "
+                "Si l'une bouge et que la conception ne suit pas, plus rien n'est chiffré.", ""]
+    if any(_points(e) for e in d.evaluations):
+        out += ["Les lectures de fiche à confirmer (partie 5) ne sont pas des plages : une réponse défavorable de l'administration peut faire perdre une prime "
+                "quelles que soient les données.", ""]
+    justes = [f"{_nom_bout(e.bout, d)} ({', '.join(e.sans_marge)})" for v in s.variations for e in v.effets.values() if e.sans_marge]
+    if justes:
+        out += [f"Tiennent tout juste au bout de leur plage : {fr(' ; '.join(justes))}.", ""]
+    for avec_choix, titre in ((False, "Deux incertitudes ensemble, donc un risque réel tant qu'elles ne sont pas mesurées :"),
+                              (True, "Couples avec au moins un choix, donc à éviter par la conception :")):
+        groupes: dict[str, list[tuple[str, str]]] = {}
+        for p in s.paires:
+            if p.avec_choix == avec_choix:
+                groupes.setdefault(p.basculement, []).append((_nom_bout(p.a, d), _nom_bout(p.b, d)))
+        if groupes:
+            out += [titre, ""]
+            for x, paires in groupes.items():
+                out += [f"- **{fr(x)[:1].upper()}{fr(x)[1:]}**", *(f"  - {a}, avec {' ou '.join(l)}" for a, l in _regrouper(paires))]
+            out.append("")
+    if s.paires:
+        out += ["« Plus rien n'est chiffré » : l'outil refuse le montage tel quel, il faudrait le redessiner. Les combinaisons de trois hypothèses ne sont pas testées.", ""]
     out += ["### Plages utilisées", ""]
     out += _tableau(["Id", "Nature", "Valeur basse", "Base", "Valeur haute", "Motif"],
                     [[v.plage.id, v.plage.nature, _bout(v.plage.bas, d), _valeur(v.plage.id, v.base, d), _bout(v.plage.haut, d), _registre(v.plage.motif)]
                      for v in s.variations])
     if s.non_testees:
-        out += [f"Sans plage, donc non testées : {_ids(s.non_testees)}.", ""]
+        out += [f"Sans plage, donc non testées : {_ids(s.non_testees)}."
+                + (f" Ne varient qu'avec une autre : {_ids(s.suiveuses)}." if s.suiveuses else ""), ""]
     return out
 
 

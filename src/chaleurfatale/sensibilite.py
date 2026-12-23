@@ -8,29 +8,32 @@ Les plages sont écrites par l'ingénieur dans plages.csv : id, nature, bas, hau
     l'échangeur direct sort plus froid). Sans suivi, le montage serait incohérent et le contrôle échouerait à tort.
 
 Le moteur refait tout le calcul (modules 2 à 5) à chaque bout de plage et mesure l'écart sur les euros, le CO₂ et la prime.
-Si la situation change à un bout (chiffrage bloqué, fiche perdue), il cherche le seuil par dichotomie entre la base et ce bout.
-Cette recherche suppose un seul basculement dans l'intervalle.
+Si la situation change à un bout (chiffrage bloqué, fiche perdue ou gagnée, projet perdant), il cherche par dichotomie la valeur
+où elle bascule, puis recommence au-delà : une même hypothèse peut faire perdre la prime, puis bloquer le chiffrage.
 
 Fourchette globale : racine de la somme des carrés des écarts. Elle vaut pour des écarts indépendants et des plages de même
-vraisemblance : c'est un ordre de grandeur, pas une probabilité.
+vraisemblance : c'est un ordre de grandeur, pas une probabilité. Le cas extrême, où toutes les
+incertitudes jouent du même côté, est recalculé pour de bon.
 
 Paires : varier une hypothèse à la fois cache les cumuls. Les bouts de plage sans conséquence seuls sont donc aussi croisés
-deux à deux, pour trouver les couples qui font refuser une fiche ou bloquent le chiffrage.
+deux à deux. Si les deux bouts entraînent la même troisième hypothèse, leurs écarts s'ajoutent (boucle 2 K plus froide et
+pincement 2 K plus grand : l'échangeur direct sort 4 K plus froid). Les triplets ne sont pas testés.
 """
 from __future__ import annotations
 
 import csv
 import math
-import re
 from dataclasses import dataclass, field, replace
 from itertools import combinations
 from pathlib import Path
 
 from .dossier import Dossier, calculer
-from .registre import Hypothese
+from .registre import _NOMBRE, Hypothese
 from .site import DonneesInvalides, valider_site
+from .trace import HYPOTHESES_DE_METHODE
 
 COLONNES = ["id", "nature", "bas", "haut", "suivi_bas", "suivi_haut", "motif"]
+BLOQUE = "plus rien n'est chiffré"
 ITERATIONS = 30                                    # la dichotomie divise l'intervalle par 2 à chaque pas
 
 
@@ -54,14 +57,25 @@ class Plage:
 
 
 @dataclass(frozen=True)
+class Bascule:
+    texte: str                                     # ce qui change de nature
+    seuil: float | None                            # valeur de l'hypothèse où cela bascule ; None pour un texte
+
+
+@dataclass(frozen=True)
 class Effet:
     """Écarts par rapport au cas de base ; None si rien n'est chiffré à ce bout."""
     bout: Bout
     economie: float | None
     co2: float | None
     prime: float | None
-    basculement: str = ""                          # ce qui change de nature : chiffrage bloqué, fiche perdue
-    seuil: float | None = None                     # valeur de l'hypothèse où cela bascule
+    bascules: tuple[Bascule, ...] = ()             # dans l'ordre, de la base vers ce bout
+    sans_marge: tuple[str, ...] = ()               # contrôles qui ne tiennent plus que tout juste à ce bout
+
+    @property
+    def basculement(self) -> str:
+        """Situation à ce bout ; vide si seuls des montants ont bougé."""
+        return self.bascules[-1].texte if self.bascules else ""
 
 
 @dataclass(frozen=True)
@@ -83,13 +97,17 @@ class Paire:
     a: Bout
     b: Bout
     basculement: str
+    avec_choix: bool                               # au moins un des deux se décide : l'ingénieur peut éviter la paire
 
 
 @dataclass
 class Sensibilite:
     variations: list[Variation] = field(default_factory=list)
     paires: list[Paire] = field(default_factory=list)
-    non_testees: list[str] = field(default_factory=list)          # au dossier mais sans plage
+    non_testees: list[str] = field(default_factory=list)          # utilisées par le calcul, mais jamais modifiées
+    suiveuses: list[str] = field(default_factory=list)            # sans plage propre : ne varient qu'avec une autre
+    extremes: tuple[float, float] | None = None                   # économie si toutes les incertitudes jouent contre, puis pour ;
+                                                                  # None si l'un des deux cas n'est pas chiffrable
 
     def classement(self, cle: str) -> list[Variation]:
         return sorted(self.variations, key=lambda v: (-v.amplitude(cle), v.plage.id))
@@ -97,18 +115,14 @@ class Sensibilite:
     def fourchette(self, cle: str) -> tuple[float, float]:
         """(baisse, hausse) cumulées des incertitudes, toutes deux positives."""
         num = [v for v in self.variations if v.plage.nature == "incertitude"]
-        baisse = math.sqrt(sum(min(0.0, *v.ecarts(cle), 0.0) ** 2 for v in num))
-        hausse = math.sqrt(sum(max(0.0, *v.ecarts(cle), 0.0) ** 2 for v in num))
-        return baisse, hausse
+        baisses, hausses = [-min(0.0, *v.ecarts(cle), 0.0) for v in num], [max(0.0, *v.ecarts(cle), 0.0) for v in num]
+        return math.hypot(*baisses), math.hypot(*hausses)
 
 
 # ---------------------------------------------------------------- lecture des plages
 
 def _lire(texte: str) -> float | str:
-    try:
-        return float(texte)
-    except ValueError:
-        return texte
+    return float(texte) if _NOMBRE.match(texte) else texte                 # même règle qu'au registre : ni 1e3, ni nan
 
 
 def charger_plages(chemin: Path, registre: dict[str, Hypothese], variables: set[str]) -> list[Plage]:
@@ -116,11 +130,11 @@ def charger_plages(chemin: Path, registre: dict[str, Hypothese], variables: set[
     try:
         with chemin.open(encoding="utf-8", newline="") as f:
             lecteur = csv.DictReader(f)
-            lignes = list(lecteur)
+            colonnes, lignes = lecteur.fieldnames, list(lecteur)
     except (OSError, UnicodeDecodeError) as e:
         raise DonneesInvalides([f"plages {chemin.name} illisibles : {e}"]) from None
-    if lecteur.fieldnames != COLONNES:
-        raise DonneesInvalides([f"plages : colonnes attendues {COLONNES}, trouvées {lecteur.fieldnames}"])
+    if colonnes != COLONNES:
+        raise DonneesInvalides([f"plages : colonnes attendues {COLONNES}, trouvées {colonnes}"])
     err: list[str] = []
     plages: list[Plage] = []
     for n, l in enumerate(lignes, start=2):
@@ -142,14 +156,16 @@ def charger_plages(chemin: Path, registre: dict[str, Hypothese], variables: set[
         for cote, sens in (("bas", -1), ("haut", 1)):
             if not l[cote].strip():
                 bouts[cote] = None
+                if l[f"suivi_{cote}"].strip():
+                    err.append(f"{ou} : suivi_{cote} rempli mais {cote} vide")
                 continue
             valeurs = {id_: _lire(l[cote].strip())}
             for x in l[f"suivi_{cote}"].split():
-                m = re.fullmatch(r"(H\d{2})=(\S+)", x)
-                if not m or m[1] not in variables or m[1] == id_:
-                    err.append(f"{ou} : suivi « {x} » invalide, attendu Hxx=valeur d'une autre grandeur du site")
+                h, egal, v = x.partition("=")
+                if not egal or not v or h not in variables or h in valeurs:
+                    err.append(f"{ou} : suivi « {x} » invalide, attendu Hxx=valeur d'une autre grandeur du site, une seule fois")
                     continue
-                valeurs[m[1]] = _lire(m[2])
+                valeurs[h] = _lire(v)
             for h, v in valeurs.items():
                 if isinstance(v, float) != isinstance(registre[h].valeur_lue(), float):
                     err.append(f"{ou} : « {v} » et {h} (« {registre[h].valeur} ») ne sont pas du même type")
@@ -188,60 +204,100 @@ def _basculement(base: Dossier, d: Dossier) -> str:
     """Ce qui a changé de nature par rapport à la base. Vide si seuls des montants ont bougé."""
     if d.economie.refus:
         echecs = [f"{r.id}, {c.nom}" for r in d.resultats for c in r.controles if not c.ok]
-        return "plus rien n'est chiffré (" + " ; ".join(echecs) + ")"
-    perdues = []
+        return f"{BLOQUE} ({' ; '.join(echecs)})"
+    textes = []
     apres = {e.solution: e for e in d.evaluations}
     for e in base.evaluations:
-        if e.kWh_cumac and not apres[e.solution].kWh_cumac:
-            refus = [c.nom for c in apres[e.solution].conditions if c.statut == "refus"]
-            perdues.append(f"{e.fiche} refusée pour {e.solution} ({', '.join(refus)})")
-    return " ; ".join(perdues)
+        x = apres[e.solution]
+        if e.kWh_cumac and not x.kWh_cumac:
+            textes.append(f"{e.fiche} refusée pour {e.solution} ({', '.join(c.nom for c in x.conditions if c.statut == 'refus')})")
+        elif x.kWh_cumac and not e.kWh_cumac:
+            textes.append(f"{e.fiche} devient éligible pour {e.solution}")
+    if d.economie.totaux["economie"].v < 0 <= base.economie.totaux["economie"].v:
+        textes.append("le projet devient perdant")
+    return " ; ".join(textes)
 
 
-def _entre(base: dict[str, float | str], bout: Bout, t: float) -> dict[str, float]:
-    return {h: base[h] + t * (v - base[h]) for h, v in bout.valeurs.items()}
+def _etat(d: Dossier, valeurs: dict[str, float | str]) -> tuple[str, Dossier | None]:
+    try:
+        x = refaire(d, valeurs)
+    except DonneesInvalides as e:                  # incohérence vue au chargement : même conséquence, rien n'est chiffré
+        return f"{BLOQUE} (données incohérentes : {' ; '.join(e.erreurs)})", None
+    return _basculement(d, x), x
+
+
+def _nature(texte: str) -> str:
+    """Le détail d'un blocage change avec les valeurs ; le blocage, lui, reste le même."""
+    return BLOQUE if texte.startswith(BLOQUE) else texte
+
+
+def _bascules(d: Dossier, base: dict[str, float | str], bout: Bout, fin: str) -> tuple[Bascule, ...]:
+    if not fin:
+        return ()
+    if any(isinstance(v, str) for v in bout.valeurs.values()):
+        return (Bascule(fin, None),)
+
+    def a(t: float) -> dict[str, float]:           # les hypothèses qui suivent avancent du même pas
+        return {h: base[h] + t * (v - base[h]) for h, v in bout.valeurs.items()}
+
+    sorties: list[Bascule] = []
+    depart, courant = 0.0, ""
+    while _nature(courant) != _nature(fin) and len(sorties) < 5:
+        bon, mauvais = depart, 1.0
+        for _ in range(ITERATIONS):
+            t = (bon + mauvais) / 2
+            bon, mauvais = (t, mauvais) if _nature(_etat(d, a(t))[0]) == _nature(courant) else (bon, t)
+        depart, courant = mauvais, _etat(d, a(mauvais))[0]
+        sorties.append(Bascule(courant or "retour à la situation de base", a(mauvais)[next(iter(bout.valeurs))]))
+    return tuple(sorties)
 
 
 def _effet(d: Dossier, bout: Bout) -> Effet:
-    base = {h: d.registre[h].valeur_lue() for h in bout.valeurs}
-
-    def etat(valeurs) -> tuple[str, Dossier | None]:
-        try:
-            x = refaire(d, valeurs)
-        except DonneesInvalides as e:              # incohérence vue au chargement : même conséquence, rien n'est chiffré
-            return f"données refusées ({' ; '.join(e.erreurs)})", None
-        return _basculement(d, x), x
-
-    texte, x = etat(bout.valeurs)
-    seuil = None
-    if texte and all(isinstance(v, float) for v in bout.valeurs.values()):
-        bon, mauvais = 0.0, 1.0
-        for _ in range(ITERATIONS):
-            t = (bon + mauvais) / 2
-            bon, mauvais = (bon, t) if etat(_entre(base, bout, t))[0] else (t, mauvais)
-        seuil = next(iter(_entre(base, bout, mauvais).values()))
+    texte, x = _etat(d, bout.valeurs)
+    bascules = _bascules(d, {h: d.registre[h].valeur_lue() for h in bout.valeurs}, bout, texte)
     if x is None or x.economie.refus:
-        return Effet(bout, None, None, None, texte, seuil)
+        return Effet(bout, None, None, None, bascules)
     a, b = d.economie.totaux, x.economie.totaux
-    return Effet(bout, *(b[k].v - a[k].v for k in ("economie", "co2_evite", "prime")), texte, seuil)
+    deja = {(r.id, c.nom) for r in d.resultats for c in r.controles if c.sans_marge}
+    justes = tuple(f"{r.id}, {c.nom}" for r in x.resultats for c in r.controles if c.sans_marge and (r.id, c.nom) not in deja)
+    return Effet(bout, *(b[k].v - a[k].v for k in ("economie", "co2_evite", "prime")), bascules, justes)
+
+
+def _ensemble(d: Dossier, *bouts: Bout) -> dict[str, float | str]:
+    """Plusieurs bouts à la fois. Une hypothèse touchée par plusieurs cumule leurs écarts."""
+    valeurs: dict[str, float | str] = {}
+    for b in bouts:
+        for h, v in b.valeurs.items():
+            valeurs[h] = valeurs[h] + v - d.registre[h].valeur_lue() if h in valeurs and isinstance(v, float) else v
+    return valeurs
+
+
+def _extremes(d: Dossier, variations: list[Variation]) -> tuple[float, float] | None:
+    """Économie annuelle quand chaque incertitude prend son bout le plus défavorable, puis le plus favorable."""
+    sorties = []
+    for sens in (-1, 1):
+        bouts = []
+        for v in variations:
+            e = max(v.effets.values(), key=lambda e: sens * (e.economie or 0.0))
+            if v.plage.nature == "incertitude" and sens * (e.economie or 0.0) > 0:
+                bouts.append(e.bout)
+        _, x = _etat(d, _ensemble(d, *bouts))
+        if x is None or x.economie.refus:
+            return None
+        sorties.append(x.economie.totaux["economie"].v)
+    return sorties[0], sorties[1]
 
 
 def _paires(d: Dossier, variations: list[Variation]) -> list[Paire]:
-    """Croise deux à deux les bouts inoffensifs seuls. Une hypothèse suivie des deux côtés rend la paire incohérente : écartée."""
+    """Croise deux à deux les bouts de plage inoffensifs seuls."""
     # une hypothèse absente de tout contrôle et de toute condition ne peut rien faire basculer
     decisives = set().union(*(c.hypotheses for r in d.resultats for c in r.controles),
                             *(c.hypotheses for e in d.evaluations for c in e.conditions))
-    surs = [e.bout for v in variations for e in v.effets.values() if not e.basculement and e.bout.valeurs.keys() & decisives]
+    surs = [(e.bout, v.plage) for v in variations for e in v.effets.values() if not e.basculement and e.bout.valeurs.keys() & decisives]
     sorties = []
-    for a, b in combinations(surs, 2):
-        if a.valeurs.keys() & b.valeurs.keys():
-            continue
-        try:
-            texte = _basculement(d, refaire(d, {**a.valeurs, **b.valeurs}))
-        except DonneesInvalides as e:
-            texte = f"données refusées ({' ; '.join(e.erreurs)})"
-        if texte:
-            sorties.append(Paire(a, b, texte))
+    for (a, pa), (b, pb) in combinations(surs, 2):
+        if pa.id != pb.id and (texte := _etat(d, _ensemble(d, a, b))[0]):
+            sorties.append(Paire(a, b, texte, "choix" in (pa.nature, pb.nature)))
     return sorties
 
 
@@ -253,4 +309,7 @@ def analyser(d: Dossier) -> Sensibilite | None:
     plages = charger_plages(d.dossier / d.site.meta.plages, d.registre, variables)
     variations = [Variation(p, d.registre[p.id].valeur_lue(), {c: _effet(d, b) for c, b in (("bas", p.bas), ("haut", p.haut)) if b})
                   for p in plages]
-    return Sensibilite(variations, _paires(d, variations), sorted(variables - {p.id for p in plages}))
+    propres = {p.id for p in plages}
+    suiveuses = {h for p in plages for b in (p.bas, p.haut) if b for h in b.valeurs} - propres
+    return Sensibilite(variations, _paires(d, variations), sorted((variables | set(HYPOTHESES_DE_METHODE)) - propres - suiveuses), sorted(suiveuses),
+                       _extremes(d, variations))

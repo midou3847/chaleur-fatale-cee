@@ -54,7 +54,7 @@ H57,modèle de fonctionnement de la PAC,puissance constante,-,C,un seul point de
 H59,T fumées après économiseur,130,°C,C,"économiseur non condensant usuel, au-dessus du point de rosée (environ 57 °C au gaz naturel)",donnée constructeur
 H60,pincement PAC (condenseur et évaporateur),3,K,C,valeur courante de pré-dimensionnement,
 H61,pincement échangeurs eau/eau,5,K,C,valeur courante,
-H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,C,ordre de grandeur PAC industrielles ; plage de sensibilité 0.50 à 0.60,donnée fabricant à 5-10 points ; 0.55 est ambitieux pour une petite machine à faible écart de température ; aucune PAC de 47 kW trouvée à ce régime
+H62,rendement exergétique PAC (COP / COP Carnot),0.55,-,C,ordre de grandeur PAC industrielles ; plage de sensibilité 0.45 à 0.60 (0.50 en bas avant le module 7),donnée fabricant à 5-10 points ; 0.55 est ambitieux pour une petite machine à faible écart de température ; aucune PAC de 47 kW trouvée à ce régime
 H63,auxiliaires PAC (pompe évaporateur + recirculation condenseur),1.5,kW,C,pompes dédiées seulement : évaporateur 12.0 m3/h x 10 mCE / 0.5 = 0.66 kW ; recirculation condenseur 8.1 m3/h x 10 mCE / 0.5 = 0.44 kW ; total 1.1 kW porté à 1.5 par prudence. Pompe existante exclue grâce au découplage (H28),chiffrer avec débits et pertes de charge
 H64,PRG du fluide PAC R1234ze(E),<1,PRG,C,PRG AR5 (connaissance générale),citer le règlement F-gas ou la fiche fluide
 H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de conception v0.4 (50 en v0.3) : garde un COP au-dessus de 5.9 même si la pompe existante H28 est comptée au prorata (à condition que H62 soit au moins 0.52),

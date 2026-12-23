@@ -2,11 +2,11 @@ id,nature,bas,haut,suivi_bas,suivi_haut,motif
 H04,choix,3,6,,,3 à 6 semaines de fermeture
 H05,choix,7,10,,,selon l'année
 H06,choix,,6,,,samedi travaillé
-H11,choix,400,800,,,taille du site
-H12,incertitude,2.5,3.5,,,groupe ancien ou récent
-H15,incertitude,0.5,0.85,,,saison et charge du site
-H16,incertitude,33,37,H14=36 H17=28 H66=30 H68=28,H14=40 H17=32 H66=34 H68=32,"boucle 2 K plus froide ou plus chaude ; l'échangeur, la PAC et la condensation suivent"
-H17,incertitude,28,32,,,écart de 3 à 7 K sur la boucle
+H11,choix,400,800,H28=5.8,H28=11.6,taille du site ; la pompe existante de la boucle suit le débit
+H12,incertitude,2.5,3.5,H28=9.14,H28=8.39,groupe ancien ou récent ; la pompe existante suit le débit
+H15,incertitude,0.5,0.85,H17=31.43,H17=28.93,"saison et charge du site ; à débit constant, l'écart de la boucle suit la charge"
+H16,incertitude,33,37,H14=36 H17=28 H66=30 H68=28 H63=1.6,H14=40 H17=32 H66=34 H68=32 H63=1.38,"boucle 2 K plus froide ou plus chaude ; l'échangeur, la PAC, ses pompes et la condensation suivent"
+H17,incertitude,28,32,H28=6.21,H28=14.5,"écart de 3 à 7 K sur la boucle ; plus l'écart est petit, plus la pompe existante débite"
 H18,incertitude,0.2,0.5,,,charge de nuit et de week-end
 H20,choix,55,90,,,tailles voisines du catalogue
 H21,incertitude,0.5,0.85,,,charge du compresseur
@@ -19,30 +19,30 @@ H30,choix,2000,3000,,,"taille du site, à charge moyenne égale"
 H31,incertitude,0.86,0.90,H34=0.90,H34=0.94,le gain de l'économiseur reste à 4 points
 H32,incertitude,200,240,H34=0.911,H34=0.929,"le gain suit la baisse des fumées, à 22.5 K par point comme dans le cas de base"
 H33,incertitude,0.35,0.65,,,0.15 de plus ou de moins
-H34,incertitude,0.91,0.925,,,"gain de 3 à 4.5 points pour 90 K de fumées, soit 1 point par 30 à 20 K"
+H34,incertitude,0.915,0.925,,,"en haut, 1 point par 20 K de fumées [H24] ; en bas, 1 point par 26 K, marge prudente sans source"
 H37,incertitude,102,110,H38=428,H38=461,température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables)
 H39,choix,50,60,,,60 °C est la limite permise par une source à 65 °C
-H40,incertitude,30,50,,,un quart de plus ou de moins ; faute de ratio sourcé
-H41,incertitude,8,14,,,moyenne annuelle selon la région et l'origine de l'eau
-H42,incertitude,2,5,,,15 à 40 L par personne
+H40,incertitude,30,50,H63=1.14,H63=1.84,"un quart de plus ou de moins, sans ratio sourcé (il faudrait la production en tonnes) ; les pompes de la PAC suivent"
+H41,incertitude,9,14,H49=14,H49=19,l'air fait 12.7 °C en moyenne à Nantes (climat_mensuel.csv) et l'eau de réseau en est proche : 10 °C est sans doute trop froid ; l'eau d'appoint suit
+H42,incertitude,2,5,H63=1.46,H63=1.56,15 à 40 L par personne ; les pompes de la PAC suivent
 H44,incertitude,50,85,,,part de vapeur consommée directement par le procédé
 H47,choix,55,65,,,selon le nettoyage
-H49,incertitude,10,20,,,eau prise au réseau ou stockée au chaud
+H49,incertitude,10,20,,,"eau stockée au chaud ou non, à température de réseau égale"
 H50,incertitude,51.4,77.2,,,20 % de plus ou de moins ; le prix de la tranche du site n'a pas pu être lu
-H51,incertitude,120,204.9,,,"en haut, prix SDES de la tranche 0.02 à 0.5 GWh/an ; en bas, 20 % de moins"
-H52,incertitude,7,9.5,,,"en bas, part gardée par le délégataire ; en haut, marché tendu"
+H51,incertitude,120,204.9,,,"en haut, prix SDES de la tranche 0.02 à 0.5 GWh/an, borne prudente car le site dépasse 1 GWh/an ; en bas, 20 % de moins"
+H52,incertitude,7,9.5,,,"en bas, environ 20 % gardés par le délégataire (sans source) ; en haut, marché tendu"
 H53,incertitude,1.10,1.12,,,selon la composition du gaz
-H54,incertitude,0.201,,,,"combustion seule, sans l'amont"
+H54,choix,0.201,,,,"autre périmètre : combustion seule, sans l'amont"
 H55,incertitude,0.03,0.079,,,année peu carbonée ; valeur RE2020 du chauffage électrique (connaissance générale)
-H59,incertitude,125,140,,,rendement inchangé
+H59,choix,125,140,H34=0.9222,H34=0.9156,"taille de l'économiseur ; le gain suit la baisse des fumées, à 22.5 K par point"
 H60,choix,2,5,,,échangeurs généreux ou serrés
-H61,choix,3,7,H68=32,H68=28,la sortie de l'échangeur direct suit
-H62,incertitude,0.50,0.60,,,plage du registre
+H61,choix,3,7,H68=32 H63=1.37,H68=28 H63=1.61,la sortie de l'échangeur direct et les pompes de la PAC suivent
+H62,incertitude,0.45,0.60,,,élargie vers le bas : 0.55 est ambitieux et aucune machine n'a été trouvée à ce régime
 H63,incertitude,1.1,2.5,,,calcul des deux pompes sans marge ; pertes de charge plus fortes que prévu
-H65,choix,40,50,,,choix de conception
-H66,choix,30,33,,,choix de conception
-H67,choix,1,3,,,choix de conception
-H68,choix,25,,,,"plus haut, le pincement n'est plus tenu"
+H65,choix,40,50,H63=1.21,H63=1.75,choix de conception ; les pompes de la PAC suivent
+H66,choix,30,33,H63=1.13,H63=1.94,"choix de conception ; moins la source se refroidit, plus il faut de débit"
+H67,choix,1,3,H63=1.29,H63=1.69,choix de conception ; la pompe de recirculation suit
+H68,choix,25,,H63=1.79,,"plus haut, le pincement n'est plus tenu ; la PAC chauffe davantage et ses pompes suivent"
 H69,choix,28,40,,,tailles voisines ; la règle de 1.25 donne 31.6 kW après S1
-H74,choix,chauffage_ou_ecs,,,,autre lecture de la fiche IND-UT-103
+H74,incertitude,chauffage_ou_ecs,,,,"autre lecture de la fiche IND-UT-103, à trancher par un délégataire"
 H75,choix,piquage_direct,,,,"sans bouteille de découplage, la pompe existante compte dans le COP"

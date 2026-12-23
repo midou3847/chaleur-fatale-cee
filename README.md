@@ -25,7 +25,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
 | 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
-| 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, seuils et couples qui font perdre une prime | fait, en relecture |
+| 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime | fait, en relecture |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple

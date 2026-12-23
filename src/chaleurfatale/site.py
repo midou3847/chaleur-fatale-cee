@@ -442,6 +442,14 @@ def _controles_conception(site: Site) -> list[str]:
     return err
 
 
+def _constantes() -> dict[str, tuple[float, str]]:
+    """Constantes écrites dans le code et inscrites au registre : si le registre change seul, le calcul garderait l'ancienne valeur."""
+    from .appariement import T_ROSEE_FUMEES_GAZ_C
+    from .cee.moteur import SURDIMENSIONNEMENT
+    from .thermo.eau import CP_KJ_KG_K
+    return {"H09": (CP_KJ_KG_K, "thermo/eau.py"), "H27": (T_ROSEE_FUMEES_GAZ_C, "appariement.py"), "H45": (SURDIMENSIONNEMENT, "cee/moteur.py")}
+
+
 def valider_site(donnees: dict, registre: dict[str, Hypothese]) -> tuple[Site, list[str]]:
     """Valide un site déjà lu (dict). Renvoie (site, avertissements) ou lève DonneesInvalides."""
     try:
@@ -459,6 +467,10 @@ def valider_site(donnees: dict, registre: dict[str, Hypothese]) -> tuple[Site, l
     if manquantes:
         raise DonneesInvalides([f"hypothèse de méthode {h} ({HYPOTHESES_DE_METHODE[h]}) absente du registre"
                                 for h in manquantes])
+    ecarts = [f"{h} (« {registre[h].valeur} ») : le code utilise {v:g}, à changer aussi dans {ou}"
+              for h, (v, ou) in _constantes().items() if registre[h].valeur_lue() != v]
+    if ecarts:
+        raise DonneesInvalides(ecarts)
     utilises = {g.h for _, g in site.grandeurs()} | set(HYPOTHESES_DE_METHODE)
     avertissements = [f"{h} ({registre[h].parametre}) n'est utilisée par aucune grandeur du site"
                       for h in sorted(set(registre) - utilises)]
