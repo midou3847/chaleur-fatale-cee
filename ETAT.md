@@ -2,7 +2,7 @@
 
 À lire en premier, au début de chaque étape. **Ce fichier est un résumé, pas une preuve** : lire un fichier avant de le modifier, et vérifier tout ce qui touche aux CEE sur la source officielle. Les chiffres clés et le statut des fiches écrits ici sont comparés au calcul par `tests/test_textes.py`.
 
-Mis à jour le 23/12/2026. Cas v0.6. Branche `module-7-sensibilite`, en attente de l'accord de Mehdi. `main` contient les modules 1 à 6 (commit 1488eca, cas v0.5).
+Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7. Aucune branche en attente.
 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
@@ -58,7 +58,7 @@ pytest -q                            # avant chaque fusion : tout, environ 10 s
 Un test échoue si la note du dépôt n'a pas été régénérée après un changement. GitHub Actions relance tout à chaque envoi.
 
 ## 4. Fait et testé
-- Modules 1 à 6 : fusionnés dans `main` avec l'accord de Mehdi. Module 7 et cas v0.6 : codés, vérifiés, **non fusionnés**.
+- Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
 - Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis.
 - Ce que les tests ne voient pas : une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
@@ -141,8 +141,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
 ## 11. Prochaine étape
-1. Accord de Mehdi pour fusionner `module-7-sensibilite`.
-2. Mehdi a annoncé **autre chose à faire avant l'interface** : lui demander quoi, ne pas deviner.
-3. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3).
-4. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
-5. Publication.
+1. Mehdi a annoncé **autre chose à faire avant l'interface** : lui demander quoi, ne pas deviner.
+2. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3).
+3. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
+4. Publication.
