@@ -13,6 +13,7 @@ import re
 from .cee.moteur import EvaluationCEE
 from .dossier import Dossier
 from .site import ChaineEauChaude, EchangeurRecuperation, EtageDirect, EtagePAC
+from .sensibilite import Bout, Sensibilite, Variation
 from .thermo.eau import CP_KJ_KG_K, CP_KWH_M3_K
 from .trace import HYPOTHESES_DE_METHODE, Calcul
 
@@ -20,6 +21,7 @@ MARQUE = "<!-- note écrite par chaleurfatale : ne pas modifier à la main -->"
 NATURES = {"condenseur_froid": "condenseur du groupe froid", "huile_compresseur": "compresseur d'air (circuit d'huile)",
            "fumees": "fumées de la chaudière"}
 NIVEAUX = {"A": "texte officiel, table de référence ou donnée fabricant", "B": "guide ou statistique publiée", "C": "hypothèse d'ingénieur"}
+SEUIL_AFFICHAGE = 0.01             # une hypothèse qui change le total de moins de 1 % n'est citée que par son numéro
 TOTAUX = {"economie": "économie", "co2_evite": "CO₂", "prime": "prime"}
 NON_COMPTES = [
     "L'investissement : l'outil ne donne donc aucun temps de retour.",
@@ -62,9 +64,17 @@ def nombre(v: float, decimales: int | None = None) -> str:
     return t if re.search("[1-9]", t) else t.removeprefix("-")                       # jamais « -0 »
 
 
-def environ(v: float) -> str:
+def environ(v: float, chiffres: int = 3) -> str:
     """Arrondi à 3 chiffres significatifs, pour les phrases : les données ne valent pas mieux."""
-    return nombre(round(v, 2 - math.floor(math.log10(abs(v))))) if v else "0"
+    return nombre(round(v, chiffres - 1 - math.floor(math.log10(abs(v))))) if v else "0"
+
+
+def ecart(v: float | None, decimales: int = 0) -> str:
+    """Nombre avec son signe ; « bloqué » si rien n'est chiffré."""
+    if v is None:
+        return "bloqué"
+    t = nombre(v, decimales)
+    return f"+{t}" if v > 0 and re.search("[1-9]", t) else t
 
 
 def _cellule(texte: str) -> str:
@@ -121,7 +131,7 @@ def _montage(sol, d: Dossier) -> list[str]:
 
 # ---------------------------------------------------------------- parties
 
-def _resultat(d: Dossier) -> list[str]:
+def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
     eco, evs = d.economie, {e.solution: e for e in d.evaluations}
     out = ["## 1. Résultat", ""]
     if eco.refus:
@@ -153,6 +163,13 @@ def _resultat(d: Dossier) -> list[str]:
     out += [f"- **Fiabilité des données :** {len(utilisees)} hypothèses entrent dans ces totaux, dont {n['C']} de niveau C "
             f"({NIVEAUX['C']}), {n['B']} de niveau B et {n['A']} de niveau A (annexe).",
             f"- **Dossier CEE :** {sum(len(_points(e)) for e in d.evaluations)} points restent à justifier (partie 5)."]
+    if s:
+        bas, haut = s.fourchette("economie")
+        premieres = ", ".join(f"{d.registre[v.plage.id].parametre} [{v.plage.id}]" for v in [v for v in s.classement("economie") if v.plage.nature == "incertitude"][:3])
+        out += [f"- **Fourchette :** entre {environ(euros - bas, 2)} et {environ(euros + haut, 2)} € par an si chaque donnée incertaine varie dans sa plage (partie 7). "
+                f"C'est un ordre de grandeur, qui ne compte pas les points fragiles. À vérifier en premier : {_registre(premieres)}."]
+        out += [f"- **Équilibre fragile :** {len(s.paires)} couples d'écarts plausibles suffisent à faire perdre une prime ou à bloquer "
+                "le chiffrage (partie 7)."] if s.paires else []
     out += [f"- **Alerte :** {fr(a)}." for a in eco.alertes]
     cee: dict[str, list[str]] = {}                              # une même alerte n'est écrite qu'une fois
     for e in d.evaluations:
@@ -256,6 +273,87 @@ def _economie(d: Dossier) -> list[str]:
     return out + ["### Total", "", *_calculs(list(d.economie.totaux.values()))]
 
 
+def _valeur(h: str, v: float | str, d: Dossier) -> str:
+    unite = d.registre[h].unite
+    return (nombre(v) if isinstance(v, float) else v.replace("_", " ")) + ("" if unite in ("-", "PRG") else f" {unite}")
+
+
+def _bout(b: Bout | None, d: Dossier) -> str:
+    """« 33 °C (H17 = 28 °C) » : la valeur, puis celles qui la suivent."""
+    if b is None:
+        return ""
+    premiere, *suivantes = (_valeur(h, v, d) for h, v in b.valeurs.items())
+    ids = list(b.valeurs)[1:]
+    return premiere + (f" (avec {', '.join(f'{h} = {v}' for h, v in zip(ids, suivantes))})" if ids else "")
+
+
+def _classement(variations: list[Variation], cle: str, d: Dossier) -> list[str]:
+    def cote(v: Variation, c: str) -> list[str]:
+        return [_valeur(v.plage.id, v.effets[c].bout.valeur, d), ecart(getattr(v.effets[c], cle))] if c in v.effets else ["", ""]
+    entete = ["Hypothèse", "Nature", "Base", "Valeur basse", "Écart (€)", "Valeur haute", "Écart (€)"]
+    return _tableau(entete, [[f"{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)}", v.plage.nature, _valeur(v.plage.id, v.base, d), *cote(v, "bas"), *cote(v, "haut")]
+                             for v in variations])
+
+
+def _regrouper(paires: list[tuple[str, str]]) -> list[tuple[str, list[str]]]:
+    """Couples écrits « A, avec B ou C » : on commence par la valeur la plus souvent en cause."""
+    reste, out = list(paires), []
+    while reste:
+        noms = [n for p in reste for n in p]
+        a = max(noms, key=noms.count)
+        out.append((a, [y if x == a else x for x, y in reste if a in (x, y)]))
+        reste = [p for p in reste if a not in p]
+    return out
+
+
+def _sensibilite(d: Dossier, s: Sensibilite) -> list[str]:
+    out = ["## 7. Sensibilité : ce qui change le résultat", "",
+           "Chaque hypothèse varie seule entre deux valeurs plausibles, tout le reste restant fixe, et tout le calcul est refait. Les plages sont "
+           "écrites par l'ingénieur, avec leur motif à la fin de cette partie. « Incertitude » : valeur à mesurer ou à faire confirmer. "
+           "« Choix » : taille du site, horaires ou conception, connus ou décidés avant le projet.", ""]
+    for cle, titre, unite in (("economie", "Effet sur l'économie annuelle", "€/an"), ("prime", "Effet sur les primes CEE", "€, une fois")):
+        base = d.economie.totaux[cle].v
+        ordre = s.classement(cle)
+        seuil = SEUIL_AFFICHAGE * abs(base)
+        fortes = [v for v in ordre if v.amplitude(cle) >= max(seuil, 0.5) or any(e.basculement for e in v.effets.values())]
+        faibles = [v.plage.id for v in ordre if v not in fortes and v.amplitude(cle) >= 0.5]
+        out += [f"### {titre} (base : {nombre(base, 0)} {unite})", "", *(_classement(fortes, cle, d) if fortes else ["Aucun effet notable.", ""])]
+        if faibles:
+            out += [f"Effet inférieur à {SEUIL_AFFICHAGE:.0%} de la base : ".replace("%", " %") + f"{_ids(faibles)}. Aucun effet pour les autres.", ""]
+    co2 = "; ".join(f"{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)} ({' / '.join(ecart(x, 1) for x in v.ecarts('co2'))})"
+                    for v in s.classement("co2")[:3])
+    out += [f"**CO₂ (base : {nombre(d.economie.totaux['co2_evite'].v, 1)} t/an).** Effets les plus forts, en t/an : {co2.replace(';', ' ;')}.", ""]
+    bas, haut = s.fourchette("economie")
+    base = d.economie.totaux["economie"].v
+    out += [f"**Fourchette de l'économie : {environ(base - bas, 2)} à {environ(base + haut, 2)} €/an.** Elle cumule les seules incertitudes par la racine de la somme "
+            "des carrés, ce qui les suppose indépendantes. C'est un ordre de grandeur, pas une probabilité.", "",
+            "### Ce qui fait perdre une prime ou bloque le chiffrage", ""]
+    seuls = [(v, e) for v in s.variations for e in v.effets.values() if e.basculement]
+    if seuls:
+        out += ["Hypothèses qui suffisent seules :", "",
+                *(f"- **{v.plage.id}, {_registre(d.registre[v.plage.id].parametre)} :** {fr(e.basculement)}, "
+                  + (f"à partir de {_valeur(v.plage.id, e.seuil, d)} environ (base {_valeur(v.plage.id, v.base, d)})" if e.seuil is not None
+                     else f"avec {_valeur(v.plage.id, e.bout.valeur, d)}") + "." for v, e in seuls), ""]
+    else:
+        out += ["Seule, aucune hypothèse ne suffit à l'intérieur de sa plage.", ""]
+    groupes: dict[str, list[tuple[str, str]]] = {}
+    for p in s.paires:
+        noms = tuple(f"{next(iter(b.valeurs))} à {_valeur(*next(iter(b.valeurs.items())), d)}" for b in (p.a, p.b))
+        groupes.setdefault(p.basculement, []).append(noms)
+    if groupes:
+        out += ["À deux, en revanche :", ""]
+        for t, paires in groupes.items():
+            out += [f"- **{fr(t)[:1].upper()}{fr(t)[1:]}**", *(f"  - {a}, avec {' ou '.join(l)}" for a, l in _regrouper(paires))]
+        out.append("")
+    out += ["### Plages utilisées", ""]
+    out += _tableau(["Id", "Nature", "Valeur basse", "Base", "Valeur haute", "Motif"],
+                    [[v.plage.id, v.plage.nature, _bout(v.plage.bas, d), _valeur(v.plage.id, v.base, d), _bout(v.plage.haut, d), _registre(v.plage.motif)]
+                     for v in s.variations])
+    if s.non_testees:
+        out += [f"Sans plage, donc non testées : {_ids(s.non_testees)}.", ""]
+    return out
+
+
 def _annexe(d: Dossier) -> list[str]:
     roles = _roles(d)
     citees = {h for c in _tous_les_calculs(d) for h in c.hypotheses}
@@ -284,13 +382,13 @@ def _tous_les_calculs(d: Dossier) -> list[Calcul]:
             *(c for s in d.economie.solutions for c in s.calculs()), *d.economie.totaux.values()]
 
 
-def rediger(d: Dossier) -> str:
+def rediger(d: Dossier, s: Sensibilite | None = None) -> str:
     m = d.site.meta
     out = [MARQUE, f"# Note de calcul : {m.nom}", "",
            f"Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). Version {m.version} du cas, "
            f"projet engagé le {m.date_projet:%d/%m/%Y}."]
     if m.fictif:
         out += ["", "> **Cas d'étude fictif.** Le site n'existe pas ; ses données sont des hypothèses, listées en annexe."]
-    out += ["", *_resultat(d), *_site(d), *_solutions(d), *_cee(d), *_justifier(d.evaluations), *_economie(d),
-            "## 7. Limites de la méthode", "", *(f"- {x}" for x in LIMITES), "", *_annexe(d)]
+    out += ["", *_resultat(d, s), *_site(d), *_solutions(d), *_cee(d), *_justifier(d.evaluations), *_economie(d),
+            *(_sensibilite(d, s) if s else []), f"## {8 if s else 7}. Limites de la méthode", "", *(f"- {x}" for x in LIMITES), "", *_annexe(d)]
     return "\n".join(out).rstrip() + "\n"

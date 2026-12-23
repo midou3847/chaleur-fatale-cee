@@ -1,0 +1,48 @@
+id,nature,bas,haut,suivi_bas,suivi_haut,motif
+H04,choix,3,6,,,3 à 6 semaines de fermeture
+H05,choix,7,10,,,selon l'année
+H06,choix,,6,,,samedi travaillé
+H11,choix,400,800,,,taille du site
+H12,incertitude,2.5,3.5,,,groupe ancien ou récent
+H15,incertitude,0.5,0.85,,,saison et charge du site
+H16,incertitude,33,37,H14=36 H17=28 H66=30 H68=28,H14=40 H17=32 H66=34 H68=32,"boucle 2 K plus froide ou plus chaude ; l'échangeur, la PAC et la condensation suivent"
+H17,incertitude,28,32,,,écart de 3 à 7 K sur la boucle
+H18,incertitude,0.2,0.5,,,charge de nuit et de week-end
+H20,choix,55,90,,,tailles voisines du catalogue
+H21,incertitude,0.5,0.85,,,charge du compresseur
+H22,incertitude,0.6,0.8,,,selon le fabricant
+H23,incertitude,60,75,,,selon le réglage de l'huile
+H24,incertitude,,22,,,autre borne de la règle (1 point par 20 à 22 K)
+H25,incertitude,15,25,,,donnée constructeur attendue
+H28,incertitude,5.5,15,,,pompe petite ou surdimensionnée
+H30,choix,2000,3000,,,"taille du site, à charge moyenne égale"
+H31,incertitude,0.86,0.90,H34=0.90,H34=0.94,le gain de l'économiseur reste à 4 points
+H32,incertitude,200,240,H34=0.911,H34=0.929,"le gain suit la baisse des fumées, à 22.5 K par point comme dans le cas de base"
+H33,incertitude,0.35,0.65,,,0.15 de plus ou de moins
+H34,incertitude,0.91,0.925,,,"gain de 3 à 4.5 points pour 90 K de fumées, soit 1 point par 30 à 20 K"
+H37,incertitude,102,110,H38=428,H38=461,température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables)
+H39,choix,50,60,,,60 °C est la limite permise par une source à 65 °C
+H40,incertitude,30,50,,,un quart de plus ou de moins ; faute de ratio sourcé
+H41,incertitude,8,14,,,moyenne annuelle selon la région et l'origine de l'eau
+H42,incertitude,2,5,,,15 à 40 L par personne
+H44,incertitude,50,85,,,part de vapeur consommée directement par le procédé
+H47,choix,55,65,,,selon le nettoyage
+H49,incertitude,10,20,,,eau prise au réseau ou stockée au chaud
+H50,incertitude,51.4,77.2,,,20 % de plus ou de moins ; le prix de la tranche du site n'a pas pu être lu
+H51,incertitude,120,204.9,,,"en haut, prix SDES de la tranche 0.02 à 0.5 GWh/an ; en bas, 20 % de moins"
+H52,incertitude,7,9.5,,,"en bas, part gardée par le délégataire ; en haut, marché tendu"
+H53,incertitude,1.10,1.12,,,selon la composition du gaz
+H54,incertitude,0.201,,,,"combustion seule, sans l'amont"
+H55,incertitude,0.03,0.079,,,année peu carbonée ; valeur RE2020 du chauffage électrique (connaissance générale)
+H59,incertitude,125,140,,,rendement inchangé
+H60,choix,2,5,,,échangeurs généreux ou serrés
+H61,choix,3,7,H68=32,H68=28,la sortie de l'échangeur direct suit
+H62,incertitude,0.50,0.60,,,plage du registre
+H63,incertitude,1.1,2.5,,,calcul des deux pompes sans marge ; pertes de charge plus fortes que prévu
+H65,choix,40,50,,,choix de conception
+H66,choix,30,33,,,choix de conception
+H67,choix,1,3,,,choix de conception
+H68,choix,25,,,,"plus haut, le pincement n'est plus tenu"
+H69,choix,28,40,,,tailles voisines ; la règle de 1.25 donne 31.6 kW après S1
+H74,choix,chauffage_ou_ecs,,,,autre lecture de la fiche IND-UT-103
+H75,choix,piquage_direct,,,,"sans bouteille de découplage, la pompe existante compte dans le COP"

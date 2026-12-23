@@ -127,6 +127,7 @@ class Meta(_Strict):
     date_projet: dt.date                     # date d'engagement de l'opération : choisit la version des fiches
     zone_climatique_cee: texte
     registre: str = "hypotheses.csv"         # chemin relatif au YAML
+    plages: str | None = None                # plages de variation pour l'analyse de sensibilité, chemin relatif au YAML
     points_fragiles: list[str] = []          # ce que l'ingénieur veut faire lire avant les chiffres, avec ses renvois [Hxx]
 
 

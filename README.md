@@ -25,6 +25,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
 | 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
+| 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, seuils et couples qui font perdre une prime | fait, en relecture |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
@@ -35,7 +36,7 @@ si la valeur du site ne correspond plus à celle du registre, ou si une valeur e
 ## Arborescence
 ```
 fiches/      fiches CEE versionnées (YAML) et registre
-cas/         cas d'étude : site.yaml, hypotheses.csv et note_de_calcul.md (écrite par l'outil)
+cas/         cas d'étude : site.yaml, hypotheses.csv, plages.csv et note_de_calcul.md (écrite par l'outil)
 src/         moteur (bibliothèque Python)
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
@@ -59,6 +60,8 @@ python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val
 
 `meta.points_fragiles`, dans le site, liste ce que l'ingénieur veut faire lire en première page avant les chiffres,
 avec ses renvois [Hxx].
+
+`meta.plages` nomme le fichier des valeurs basses et hautes (`plages.csv`) ; la note contient alors l'analyse de sensibilité.
 
 ## Lancer les tests
 ```

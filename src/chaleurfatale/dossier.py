@@ -23,13 +23,18 @@ class Dossier:
     resultats: list[Resultat]
     evaluations: list[EvaluationCEE]
     economie: Economie
+    dossier: Path                                  # dossier du site : plages.csv y est cherché
 
 
 def etudier(chemin: str | Path) -> Dossier:
     """Lit site.yaml et son registre, puis calcule tout. Lève DonneesInvalides ou RegistreInvalide."""
-    site, registre, avertissements = charger_site(chemin)
+    return calculer(*charger_site(chemin), Path(chemin).parent)
+
+
+def calculer(site: Site, registre: dict[str, Hypothese], avertissements: list[str], dossier: Path) -> Dossier:
+    """Modules 2 à 5 sur un site déjà lu (l'analyse de sensibilité relance ce calcul avec d'autres valeurs)."""
     inv = inventorier(site)
     resultats = verifier(site, inv)
     evaluations = evaluer(site, inv, resultats)
     return Dossier(site, registre, avertissements, inv, cribler(inv), resultats, evaluations,
-                   chiffrer(site, inv, resultats, evaluations))
+                   chiffrer(site, inv, resultats, evaluations), dossier)

@@ -26,6 +26,8 @@ Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui rest
 - **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle, et plus rien n'est chiffré.
 - **Fiabilité des données :** 39 hypothèses entrent dans ces totaux, dont 31 de niveau C (hypothèse d'ingénieur), 5 de niveau B et 3 de niveau A (annexe).
 - **Dossier CEE :** 18 points restent à justifier (partie 5).
+- **Fourchette :** entre 35 000 et 67 000 € par an si chaque donnée incertaine varie dans sa plage (partie 7). C'est un ordre de grandeur, qui ne compte pas les points fragiles. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
+- **Équilibre fragile :** 33 couples d'écarts plausibles suffisent à faire perdre une prime ou à bloquer le chiffrage (partie 7).
 - **Alerte :** S1 suppose que le groupe froid condense déjà à 38 °C [H14]. Si le site est en HP flottante, déduire le surcoût électrique du groupe froid.
 - **Alerte CEE, S1, S2 :** statut de la fiche vérifié le 20/12/2026 : à revérifier au Journal officiel avant l'engagement.
 - **Alerte CEE, S1 :** condition II.3 j tenue par la seule recirculation : l'eau arrive à 30 °C, sous les 35 °C de la source. La fiche ne dit pas si ce montage est admis : prime perdue si l'administration le refuse.
@@ -280,7 +282,141 @@ Pas de prime : IND-UT-104 refusée.
 | Total CO₂ évité | 109,00 + 25,50 + 48,89 | **183,4** tCO2e/an |  |
 | Total primes CEE, sous réserve, versées une fois | 14605,40 + 7956,48 | **22 562** € |  |
 
-## 7. Limites de la méthode
+## 7. Sensibilité : ce qui change le résultat
+
+Chaque hypothèse varie seule entre deux valeurs plausibles, tout le reste restant fixe, et tout le calcul est refait. Les plages sont écrites par l'ingénieur, avec leur motif à la fin de cette partie. « Incertitude » : valeur à mesurer ou à faire confirmer. « Choix » : taille du site, horaires ou conception, connus ou décidés avant le projet.
+
+### Effet sur l'économie annuelle (base : 51 499 €/an)
+
+| Hypothèse | Nature | Base | Valeur basse | Écart (€) | Valeur haute | Écart (€) |
+|---|---|---|---|---|---|---|
+| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -11 063 | 77,2 €/MWh PCS HT | +11 063 |
+| H06, jours de production par semaine | choix | 5 jours/semaine |  |  | 6 jours/semaine | +10 655 |
+| H33, charge moyenne chaudière en production (arrêt hors production) | incertitude | 0,5 | 0,35 | -7 303 | 0,65 | +7 303 |
+| H40, eau de nettoyage | incertitude | 40 m3/jour | 30 m3/jour | -6 510 | 50 m3/jour | +6 510 |
+| H30, puissance utile chaudière | choix | 2 500 kW | 2 000 kW | -4 869 | 3 000 kW | +4 869 |
+| H44, retour de condensats (donnée primaire) | incertitude | 69 % | 50 % | +2 796 | 85 % | -3 759 |
+| H34, rendement PCI avec économiseur (fumées 220 → 130 °C) | incertitude | 0,92 | 0,91 | -3 530 | 0,925 | +1 736 |
+| H41, T eau de réseau | incertitude | 10 °C | 8 °C | +1 760 | 14 °C | -3 520 |
+| H32, T fumées sans économiseur | incertitude | 220 °C | 200 °C | -3 173 | 240 °C | +3 112 |
+| H65, T sortie PAC (finition vapeur ensuite jusqu'à H47) | choix | 45 °C | 40 °C | -2 993 | 50 °C | +2 551 |
+| H04, fermetures | choix | 4 semaines/an | 3 semaines/an | +1 110 | 6 semaines/an | -2 220 |
+| H31, rendement PCI sans économiseur | incertitude | 0,88 | 0,86 | +1 614 | 0,9 | -1 529 |
+| H51, prix électricité industrielle | incertitude | 150 €/MWh | 120 €/MWh | +729 | 204,9 €/MWh | -1 333 |
+| H42, ECS vestiaires | incertitude | 3 m3/jour | 2 m3/jour | -651 | 5 m3/jour | +1 302 |
+| H68, T sortie échangeur direct (préchauffage) | choix | 30 °C | 25 °C | -936 |  |  |
+| H39, T cible préchauffage eau d'appoint chaudière | choix | 55 °C | 50 °C | -910 | 60 °C | +910 |
+| H49, T eau d'appoint chaudière avant préchauffage | incertitude | 15 °C | 10 °C | +910 | 20 °C | -910 |
+| H16, boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui) | incertitude | 35 °C | 33 °C | -709 | 37 °C | +630 |
+| H60, pincement PAC (condenseur et évaporateur) | choix | 3 K | 2 K | +288 | 5 K | -570 |
+| H63, auxiliaires PAC (pompe évaporateur + recirculation condenseur) | incertitude | 1,5 kW | 1,1 kW | +223 | 2,5 kW | -557 |
+
+Effet inférieur à 1 % de la base : H05 H37 H53 H61 H62 H66. Aucun effet pour les autres.
+
+### Effet sur les primes CEE (base : 22 562 €, une fois)
+
+| Hypothèse | Nature | Base | Valeur basse | Écart (€) | Valeur haute | Écart (€) |
+|---|---|---|---|---|---|---|
+| H68, T sortie échangeur direct (préchauffage) | choix | 30 °C | 25 °C | +5 050 |  |  |
+| H52, prix CEE classique | incertitude | 8,88 €/MWh cumac | 7 €/MWh cumac | -4 777 | 9,5 €/MWh cumac | +1 575 |
+| H65, T sortie PAC (finition vapeur ensuite jusqu'à H47) | choix | 45 °C | 40 °C | -4 743 | 50 °C | +4 456 |
+| H40, eau de nettoyage | incertitude | 40 m3/jour | 30 m3/jour | -3 523 | 50 m3/jour | +3 523 |
+| H74, usage CEE de la chaleur du compresseur (IND-UT-103) | choix | procede industriel | chauffage ou ecs | -3 294 |  |  |
+| H06, jours de production par semaine | choix | 5 jours/semaine |  |  | 6 jours/semaine | +3 022 |
+| H61, pincement échangeurs eau/eau | choix | 5 K | 3 K | -2 020 | 7 K | +2 020 |
+| H16, boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui) | incertitude | 35 °C | 33 °C | +1 802 | 37 °C | -1 853 |
+| H69, puissance plaquée échangeur compresseur | choix | 35 kW | 28 kW | -1 591 | 40 kW | +1 137 |
+| H42, ECS vestiaires | incertitude | 3 m3/jour | 2 m3/jour | -352 | 5 m3/jour | +705 |
+| H04, fermetures | choix | 4 semaines/an | 3 semaines/an | +315 | 6 semaines/an | -630 |
+| H75, raccordement de l'évaporateur à la boucle du condenseur | choix | decouple | piquage direct | -392 |  |  |
+| H60, pincement PAC (condenseur et évaporateur) | choix | 3 K | 2 K | +187 | 5 K | -371 |
+| H63, auxiliaires PAC (pompe évaporateur + recirculation condenseur) | incertitude | 1,5 kW | 1,1 kW | +145 | 2,5 kW | -362 |
+
+Effet inférieur à 1 % de la base : H05 H62 H66. Aucun effet pour les autres.
+
+**CO₂ (base : 183,4 t/an).** Effets les plus forts, en t/an : H06, jours de production par semaine (+37,9) ; H54, facteur CO2 gaz (-29,4) ; H33, charge moyenne chaudière en production (arrêt hors production) (-24,5 / +24,5).
+
+**Fourchette de l'économie : 35 000 à 67 000 €/an.** Elle cumule les seules incertitudes par la racine de la somme des carrés, ce qui les suppose indépendantes. C'est un ordre de grandeur, pas une probabilité.
+
+### Ce qui fait perdre une prime ou bloque le chiffrage
+
+Seule, aucune hypothèse ne suffit à l'intérieur de sa plage.
+
+À deux, en revanche :
+
+- **IND-UT-137 refusée pour S1 (COP annuel)**
+  - H75 à piquage direct, avec H11 à 400 kW ou H15 à 0,5 ou H16 à 33 °C ou H17 à 28 °C ou H28 à 15 kW ou H40 à 30 m3/jour ou H60 à 5 K ou H62 à 0,5 ou H63 à 2,5 kW ou H65 à 50 °C
+  - H60 à 5 K, avec H40 à 30 m3/jour ou H62 à 0,5 ou H63 à 2,5 kW ou H65 à 50 °C ou H66 à 30 °C
+  - H63 à 2,5 kW, avec H40 à 30 m3/jour ou H62 à 0,5 ou H65 à 50 °C ou H66 à 30 °C
+  - H62 à 0,5, avec H65 à 50 °C
+- **Plus rien n'est chiffré (S2, pincement)**
+  - H23 à 60 °C, avec H39 à 60 °C ou H61 à 7 K
+  - H39 à 60 °C, avec H61 à 7 K
+- **Plus rien n'est chiffré (S3, gain de rendement plausible)**
+  - H59 à 140 °C, avec H24 à 22 K/point ou H32 à 200 °C ou H34 à 0,925
+  - H24 à 22 K/point, avec H34 à 0,925
+- **Plus rien n'est chiffré (S3, pincement fumées / eau)**
+  - H25 à 25 K, avec H37 à 110 °C ou H59 à 125 °C
+  - H37 à 110 °C, avec H59 à 125 °C
+- **IND-UT-137 refusée pour S1 (condition II.3 j)**
+  - H65 à 40 °C, avec H67 à 1 ou H68 à 25 °C
+  - H67 à 1, avec H68 à 25 °C
+
+### Plages utilisées
+
+| Id | Nature | Valeur basse | Base | Valeur haute | Motif |
+|---|---|---|---|---|---|
+| H04 | choix | 3 semaines/an | 4 semaines/an | 6 semaines/an | 3 à 6 semaines de fermeture |
+| H05 | choix | 7 jours/an | 8 jours/an | 10 jours/an | selon l'année |
+| H06 | choix |  | 5 jours/semaine | 6 jours/semaine | samedi travaillé |
+| H11 | choix | 400 kW | 600 kW | 800 kW | taille du site |
+| H12 | incertitude | 2,5 | 3 | 3,5 | groupe ancien ou récent |
+| H15 | incertitude | 0,5 | 0,7 | 0,85 | saison et charge du site |
+| H16 | incertitude | 33 °C (avec H14 = 36 °C, H17 = 28 °C, H66 = 30 °C, H68 = 28 °C) | 35 °C | 37 °C (avec H14 = 40 °C, H17 = 32 °C, H66 = 34 °C, H68 = 32 °C) | boucle 2 K plus froide ou plus chaude ; l'échangeur, la PAC et la condensation suivent |
+| H17 | incertitude | 28 °C | 30 °C | 32 °C | écart de 3 à 7 K sur la boucle |
+| H18 | incertitude | 0,2 | 0,35 | 0,5 | charge de nuit et de week-end |
+| H20 | choix | 55 kW | 75 kW | 90 kW | tailles voisines du catalogue |
+| H21 | incertitude | 0,5 | 0,7 | 0,85 | charge du compresseur |
+| H22 | incertitude | 0,6 | 0,75 | 0,8 | selon le fabricant |
+| H23 | incertitude | 60 °C | 65 °C | 75 °C | selon le réglage de l'huile |
+| H24 | incertitude |  | 20 K/point | 22 K/point | autre borne de la règle (1 point par 20 à 22 K) |
+| H25 | incertitude | 15 K | 20 K | 25 K | donnée constructeur attendue |
+| H28 | incertitude | 5,5 kW | 8,7 kW | 15 kW | pompe petite ou surdimensionnée |
+| H30 | choix | 2 000 kW | 2 500 kW | 3 000 kW | taille du site, à charge moyenne égale |
+| H31 | incertitude | 0,86 (avec H34 = 0,9) | 0,88 | 0,9 (avec H34 = 0,94) | le gain de l'économiseur reste à 4 points |
+| H32 | incertitude | 200 °C (avec H34 = 0,911) | 220 °C | 240 °C (avec H34 = 0,929) | le gain suit la baisse des fumées, à 22,5 K par point comme dans le cas de base |
+| H33 | incertitude | 0,35 | 0,5 | 0,65 | 0,15 de plus ou de moins |
+| H34 | incertitude | 0,91 | 0,92 | 0,925 | gain de 3 à 4,5 points pour 90 K de fumées, soit 1 point par 30 à 20 K |
+| H37 | incertitude | 102 °C (avec H38 = 428 kJ/kg) | 105 °C | 110 °C (avec H38 = 461 kJ/kg) | température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables) |
+| H39 | choix | 50 °C | 55 °C | 60 °C | 60 °C est la limite permise par une source à 65 °C |
+| H40 | incertitude | 30 m3/jour | 40 m3/jour | 50 m3/jour | un quart de plus ou de moins ; faute de ratio sourcé |
+| H41 | incertitude | 8 °C | 10 °C | 14 °C | moyenne annuelle selon la région et l'origine de l'eau |
+| H42 | incertitude | 2 m3/jour | 3 m3/jour | 5 m3/jour | 15 à 40 L par personne |
+| H44 | incertitude | 50 % | 69 % | 85 % | part de vapeur consommée directement par le procédé |
+| H47 | choix | 55 °C | 60 °C | 65 °C | selon le nettoyage |
+| H49 | incertitude | 10 °C | 15 °C | 20 °C | eau prise au réseau ou stockée au chaud |
+| H50 | incertitude | 51,4 €/MWh PCS HT | 64,3 €/MWh PCS HT | 77,2 €/MWh PCS HT | 20 % de plus ou de moins ; le prix de la tranche du site n'a pas pu être lu |
+| H51 | incertitude | 120 €/MWh | 150 €/MWh | 204,9 €/MWh | en haut, prix SDES de la tranche 0,02 à 0,5 GWh/an ; en bas, 20 % de moins |
+| H52 | incertitude | 7 €/MWh cumac | 8,88 €/MWh cumac | 9,5 €/MWh cumac | en bas, part gardée par le délégataire ; en haut, marché tendu |
+| H53 | incertitude | 1,1 | 1,11 | 1,12 | selon la composition du gaz |
+| H54 | incertitude | 0,201 kgCO2e/kWh PCI | 0,239 kgCO2e/kWh PCI |  | combustion seule, sans l'amont |
+| H55 | incertitude | 0,03 kgCO2e/kWh | 0,052 kgCO2e/kWh | 0,079 kgCO2e/kWh | année peu carbonée ; valeur RE2020 du chauffage électrique (connaissance générale) |
+| H59 | incertitude | 125 °C | 130 °C | 140 °C | rendement inchangé |
+| H60 | choix | 2 K | 3 K | 5 K | échangeurs généreux ou serrés |
+| H61 | choix | 3 K (avec H68 = 32 °C) | 5 K | 7 K (avec H68 = 28 °C) | la sortie de l'échangeur direct suit |
+| H62 | incertitude | 0,5 | 0,55 | 0,6 | plage du registre |
+| H63 | incertitude | 1,1 kW | 1,5 kW | 2,5 kW | calcul des deux pompes sans marge ; pertes de charge plus fortes que prévu |
+| H65 | choix | 40 °C | 45 °C | 50 °C | choix de conception |
+| H66 | choix | 30 °C | 32 °C | 33 °C | choix de conception |
+| H67 | choix | 1 | 2 | 3 | choix de conception |
+| H68 | choix | 25 °C | 30 °C |  | plus haut, le pincement n'est plus tenu |
+| H69 | choix | 28 kW | 35 kW | 40 kW | tailles voisines ; la règle de 1,25 donne 31,6 kW après S1 |
+| H74 | choix | chauffage ou ecs | procede industriel |  | autre lecture de la fiche IND-UT-103 |
+| H75 | choix | piquage direct | decouple |  | sans bouteille de découplage, la pompe existante compte dans le COP |
+
+Sans plage, donc non testées : H01 H07 H10 H13 H14 H36 H38 H64 H76.
+
+## 8. Limites de la méthode
 
 - Un seul point de fonctionnement : pas de charge partielle, ni de calcul heure par heure.
 - Le moteur vérifie un montage, il ne le conçoit pas : le choix des étages et des températures est un choix d'ingénieur.

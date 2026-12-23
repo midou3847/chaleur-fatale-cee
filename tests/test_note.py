@@ -29,13 +29,8 @@ def variante(tmp_path, *remplacements):
 
 
 @pytest.fixture(scope="module")
-def d():
-    return etudier(CAS / "site.yaml")
-
-
-@pytest.fixture(scope="module")
-def note(d):
-    return rediger(d)
+def note(d, sens):
+    return rediger(d, sens)
 
 
 def test_note_du_depot_a_jour(note):
@@ -285,11 +280,25 @@ def test_cible_non_utf8_intacte(tmp_path, capsys):
     assert main([str(CAS / "site.yaml"), "--note", str(cible)]) == 1 and cible.read_bytes() == b"\xff\xfe\x00abc"
 
 
-def test_commande_note_et_reecriture(tmp_path, capsys, note):
+def test_commande_note(tmp_path, capsys, note):
     cible = tmp_path / "note.md"
-    for _ in range(2):                                           # une note de l'outil peut être réécrite
-        assert main([str(CAS / "site.yaml"), "--note", str(cible)]) == 0
+    assert main([str(CAS / "site.yaml"), "--note", str(cible)]) == 0
     assert cible.read_text(encoding="utf-8") == note and note.startswith(MARQUE)
+
+
+def test_note_reecrite_sans_plages(tmp_path, capsys):
+    """Une note de l'outil peut être réécrite ; sans plages.csv, elle n'a pas de partie sensibilité."""
+    p = variante(tmp_path, ("site.yaml", "  plages: plages.csv ", "  # "))
+    cible = tmp_path / "note.md"
+    for _ in range(2):
+        assert main([str(p), "--note", str(cible)]) == 0
+    n = cible.read_text(encoding="utf-8")
+    assert "Sensibilité" not in n and "Fourchette" not in n and "## 7. Limites" in n
+
+
+def test_plages_illisibles(tmp_path, capsys):
+    assert main([str(variante(tmp_path)), "--note", str(tmp_path / "note.md")]) == 1
+    assert "plages.csv" in capsys.readouterr().out and not (tmp_path / "note.md").exists()
 
 
 def test_n_ecrase_pas_un_autre_fichier(tmp_path, capsys):

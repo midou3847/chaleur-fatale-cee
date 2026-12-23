@@ -10,6 +10,7 @@ meta:
   date_projet: 2027-03-01          # date d'engagement supposée : fixe la version des fiches CEE
   zone_climatique_cee: {v: H2, u: "-", h: H01}
   registre: hypotheses.csv
+  plages: plages.csv               # valeurs basses et hautes pour l'analyse de sensibilité
   # Affichés en première page de la note. Montants de la haute pression flottante : reference/arbitrage_hp_flottante.py (comparés par un test).
   points_fragiles:
     - "Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid,

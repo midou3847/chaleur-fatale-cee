@@ -1,6 +1,7 @@
 """Ligne de commande :
     python -m chaleurfatale <site.yaml>                    affiche tous les calculs
-    python -m chaleurfatale <site.yaml> --note <note.md>   écrit la note de calcul (module 6)
+    python -m chaleurfatale <site.yaml> --note <note.md>   écrit la note de calcul (module 6), avec
+                                                           l'analyse de sensibilité (module 7) si le site donne des plages
 
 Charge et contrôle le site (module 1), affiche l'inventaire tracé (module 2),
 le criblage et la vérification des montages (module 3), les fiches CEE (module 4),
@@ -13,6 +14,7 @@ from .cee.fiches import DossierFichesAbsent
 from .dossier import Dossier, etudier
 from .note import MARQUE, rediger
 from .registre import RegistreInvalide
+from .sensibilite import analyser
 from .site import DonneesInvalides
 
 
@@ -30,11 +32,17 @@ def main(argv: list[str]) -> int:
 
 def ecrire_note(d: Dossier, chemin: Path) -> int:
     """Écrit la note. N'écrase qu'une note déjà écrite par l'outil, jamais un autre fichier."""
+    if not chemin.parent.is_dir():               # vu avant l'analyse de sensibilité, qui prend quelques secondes
+        print(f"{chemin} : écriture impossible (dossier {chemin.parent} absent)")
+        return 1
     try:
         if chemin.exists() and not chemin.read_text(encoding="utf-8").startswith(MARQUE):
             print(f"{chemin} existe et n'est pas une note écrite par l'outil : rien n'a été écrit")
             return 1
-        chemin.write_text(rediger(d), encoding="utf-8")
+        chemin.write_text(rediger(d, analyser(d)), encoding="utf-8")
+    except DonneesInvalides as e:                # plages.csv
+        print(e)
+        return 1
     except (OSError, UnicodeDecodeError) as e:
         print(f"{chemin} : écriture impossible ({e})")
         return 1

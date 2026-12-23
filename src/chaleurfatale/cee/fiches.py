@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -61,5 +62,11 @@ def charger_fiche(id_: str, dossier: Path = DOSSIER_FICHES) -> Fiche:
     if not chemin.is_file():
         connues = sorted(p.stem for p in Path(dossier).glob("*.yaml"))
         raise FicheInconnue(f"fiche « {id_} » absente de {Path(dossier).name}/ (connues : {', '.join(connues)})")
+    return _lire(chemin, chemin.stat().st_mtime_ns)
+
+
+@lru_cache(maxsize=32)
+def _lire(chemin: Path, modifie_le: int) -> Fiche:
+    """Lecture gardée en mémoire (l'analyse de sensibilité relit les fiches des centaines de fois) ; refaite si le fichier change."""
     d = yaml.safe_load(chemin.read_text(encoding="utf-8"))
     return Fiche(d["id"], d["version"], d)
