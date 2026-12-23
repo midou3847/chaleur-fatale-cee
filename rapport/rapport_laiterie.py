@@ -10,10 +10,12 @@ Les phrases, elles, sont écrites pour CE cas : `verifier_le_cas` refuse d'écri
 from __future__ import annotations
 
 import argparse
+import io
 import re
 import sys
 from pathlib import Path
 
+import yaml
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -76,6 +78,12 @@ def verifier_le_cas(d: Dossier, s: Sensibilite) -> None:
     vu = [(e.solution, e.fiche, e.verdict) for e in d.evaluations]
     attendu = [("S1", "IND-UT-137", "éligible sous réserve"), ("S2", "IND-UT-103", "éligible sous réserve"), ("S3", "IND-UT-104", "refusée")]
     etages = [e.type for e in d.site.conception[0].etages]
+    premieres = [v.plage.id for v in s.classement("economie") if v.plage.nature == "incertitude"][:3]
+    s1 = d.economie["S1"].economie.v if not d.economie.refus else 0
+    prod, hors = surcouts(h_prod_an=d.inventaire.calendrier.heures_production.v)
+    serre = any(c.nom == "étage 1 pincement" and c.sans_marge for r in d.resultats if r.id == "S1" for c in r.controles)
+    if premieres != ["H50", "H33", "H40"] or not serre or not prod < s1 < prod + hors:
+        raise SystemExit("Le classement, la marge de l'échangeur ou l'arbitrage du groupe froid a changé : relire les phrases du rapport.")
     if not d.site.meta.fictif or d.economie.refus or vu != attendu or etages != ["echangeur_direct", "pac", "finition_vapeur"] \
             or s.extremes is None or "IND-UT-137 refusée" not in s.pire:
         raise SystemExit("Le cas a changé de nature : relire les phrases de rapport_laiterie.py avant d'écrire le rapport.")
@@ -148,7 +156,7 @@ class Montee(Figure):
         for t in range(0, tmax + 1, 20):
             c.setStrokeColor(FILET)
             c.line(x0, Y(t), x1, Y(t))
-                        self.texte(x0 - 5, Y(t) - 3, str(t), 8, couleur=GRIS, ancre="d")
+            self.texte(x0 - 5, Y(t) - 3, str(t), 8, couleur=GRIS, ancre="d")
         self.texte(0, self.height - 7, "Température de l'eau (°C)", 8, couleur=GRIS)
         q = 0
         for nom, a, b, e, couleur in self.etages:
@@ -256,6 +264,8 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
     volume = sum(x.volume.v for x in d.site.besoins if x.type == "eau_chaude")
     cumac = {k: nombre(cee[k].kWh_cumac.v / 1000, 0) for k in ("S1", "S2")}
     cop, seuil = r1["etage2.COP_systeme"].v, cee["S1"].calculs["COP_min"].v
+    a_justifier = sum(c.statut == "a_justifier" for k in ("S1", "S2") for c in cee[k].conditions)
+    abrogation = yaml.safe_load((RACINE / "fiches" / "IND-UT-104.yaml").read_text(encoding="utf-8"))["abrogation"]["date_effet"]
     rdt_min = cee["S1"].calculs["rendement_min"].v
 
     page1 = [
@@ -267,7 +277,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         Spacer(1, 10),
         P(f"Trois récupérations de chaleur feraient économiser environ {b(environ(base) + ' € par an')} à ce site, en réduisant de "
                   f"{nombre(t['part_gaz'].v, 1)} % le gaz de sa chaufferie. Les données d'entrée sont des hypothèses : le résultat se lit comme un "
-                  f"ordre de grandeur, plutôt entre {bas} et {haut} € par an.", _style("chapeau", 11, 16, spaceAfter=9)),
+                  f"ordre de grandeur, plutôt entre {bas} et {haut} € par an si le groupe froid est bien réglé comme supposé (page 3).", _style("chapeau", 11, 16, spaceAfter=9)),
         chiffres_cles([(f"{environ(base)} €", "économisés par an"),
                        (f"{environ(t['gaz_evite'].v)} MWh", "de gaz évités par an (PCI)"),
                        (f"{environ(t['co2_evite'].v)} t", "de CO₂ évitées par an"),
@@ -275,7 +285,8 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         P("Le site et les trois solutions", H2),
         P(f"La laiterie produit {nombre(cal.heures_production.v)} h par an ({nombre(cal.jours_production.v)} jours en 2x8 h). Une chaudière vapeur au gaz de "
                   f"{nombre(chaudiere.P_utile.v)} kW fournit toute la chaleur, y compris pour {nombre(volume)} m³ d'eau par jour à {nombre(T3)} °C pour le nettoyage et les vestiaires. "
-                  f"Pendant ce temps, le groupe froid rejette {environ(froid.energie_an.v, 2)} MWh de chaleur par an.", TEXTE),
+                  f"Sur l'année entière, le groupe froid rejette {environ(froid.energie_an.v, 2)} MWh de chaleur, dont "
+                  f"{environ(rejet * cal.heures_production.v / 1000, 2)} pendant la production.", TEXTE),
         Schema([
             [("Groupe froid", f"eau à {nombre(froid.T_disponible.v)} °C, {nombre(rejet, 0)} kW rejetés"),
              ("S1. Échangeur, puis PAC", f"eau de {nombre(T0)} à {nombre(T2)} °C"),
@@ -295,7 +306,12 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
                 [.36, .16, .16, .15, .17], droites=(1, 2, 3, 4), total=True),
         Spacer(1, 5),
         P("Les gains ne s'additionnent pas librement : chaque solution est calculée sur ce qui reste après la précédente. "
-                  "Le prix de l'électricité consommée par la PAC est déjà déduit. Montants hors investissement.", PETIT),
+                  "Le prix de l'électricité consommée par la PAC est déjà déduit. Montants hors investissement ; totaux calculés avant arrondi.", PETIT),
+        P("Comment ces chiffres sont produits", H2),
+        P("Les calculs viennent d'un outil en Python écrit pour ce projet. Il lit la description du site, contrôle les températures et les puissances de chaque montage, "
+                  "applique les fiches CEE, puis écrit une note où chaque chiffre porte sa formule et ses hypothèses. Une interface permet d'essayer d'autres valeurs ou un autre site. "
+                  "Des tests automatiques comparent le moteur à un calcul de référence écrit séparément. "
+                  f"Ce rapport correspond à la version {d.site.meta.version} du cas.", TEXTE),
     ]
 
     page2 = [
@@ -318,15 +334,17 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
             f"{b('Ballon nécessaire.')} L'eau de nettoyage est tirée surtout en fin de poste : il faudrait stocker environ "
             f"{nombre(float(d.registre['H46'].valeur))} m³. Son prix, ses pertes et le risque de légionelles ne sont pas traités."]),
         P("Les primes CEE", H2),
-        P(f"L'outil applique les fiches en vigueur à la date d'engagement supposée, le {d.site.meta.date_projet:%d/%m/%Y}, et vérifie leurs conditions une par une.", TEXTE),
-        tableau(["Fiche", "Résultat", "Calcul", "Ce qui peut faire perdre la prime"], [
+        P(f"L'outil applique les fiches en vigueur à la date d'engagement supposée, le {d.site.meta.date_projet:%d/%m/%Y}, et contrôle les conditions calculables. "
+                  f"Il reste {a_justifier} points à justifier dans les deux dossiers, dont une étude de la PAC sur 5 à 10 points de fonctionnement.", TEXTE),
+        tableau(["Fiche", "Résultat", "Calcul", "Ce qui peut réduire ou annuler la prime"], [
             [f"{b('S1')}, IND-UT-137<br/>PAC sur chaleur fatale", f"Éligible sous réserve<br/>{nombre(eco['S1'].prime.v, 0)} €",
              f"{cumac['S1']} MWh cumac.<br/>COP de {nombre(cop, 1)} pour {nombre(seuil, 1)} exigé",
-             f"Pompe existante comptée en entier : COP de {nombre(r1['etage2.COP_si_pompe_entiere'].v, 1)}. Recirculation au condenseur non admise par l'administration"],
+             f"Pompe existante comptée : COP de {nombre(r1['etage2.COP_si_pompe_comptee'].v, 2)} au prorata du débit, de {nombre(r1['etage2.COP_si_pompe_entiere'].v, 2)} en entier. "
+             "Recirculation au condenseur non admise par l'administration"],
             [f"{b('S2')}, IND-UT-103<br/>compresseur d'air", f"Éligible sous réserve<br/>{nombre(eco['S2'].prime.v, 0)} €",
              f"{cumac['S2']} MWh cumac pour {nombre(cee['S2'].calculs['P_retenue'].v)} kW installés",
-             f"Usage classé en chauffage et non en procédé : la prime baisse. L'échangeur de {nombre(recup.P_echangeur.v)} kW est généreux pour {nombre(r2['P_besoin'].v, 0)} kW de besoin"],
-            [f"{b('S3')}, IND-UT-104<br/>économiseur", "Refusée<br/>0 €", "Aucun", "Fiche abrogée au 29/10/2026. Le gain de gaz reste compté, sans prime"]],
+             f"Usage classé en chauffage et non en procédé : la prime baisse. L'échangeur est surdimensionné ({nombre(recup.P_echangeur.v)} kW pour {nombre(r2['P_besoin'].v, 0)} kW de besoin), ce qui gonfle la prime sans économie réelle"],
+            [f"{b('S3')}, IND-UT-104<br/>économiseur", "Refusée<br/>0 €", "Aucun", f"Fiche abrogée au {abrogation:%d/%m/%Y}. Le gain de gaz reste compté, sans prime"]],
             [.21, .19, .24, .36]),
         Spacer(1, 5),
         P(f"MWh cumac : énergie économisée, cumulée et actualisée sur la durée de vie de la fiche. Prime au prix de {nombre(d.site.energie.prix_cee.v)} €/MWh cumac, avant la part "
@@ -343,7 +361,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
     page3 = [
         PageBreak(),
         P("Ce qui change le résultat", H2),
-        P("Chaque donnée incertaine varie seule entre deux valeurs plausibles, et tout le calcul est refait. Le prix du gaz, la charge de la chaudière et le volume "
+        P("Chaque donnée incertaine varie entre deux valeurs plausibles, avec celles qui en dépendent directement, et tout le calcul est refait. Le prix du gaz, la charge de la chaudière et le volume "
                   "d'eau de nettoyage sont à vérifier en premier.", TEXTE),
         Tornade(barres),
         Spacer(1, 9),
@@ -353,9 +371,11 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         *puces([
             f"{b('Réglage du groupe froid.')} Le calcul suppose une condensation déjà fixe à {nombre(groupe.T_condensation.v)} °C. Si le site la laisse baisser par temps froid, "
             f"la maintenir coûterait environ {environ(prod, 2)} €/an en production : il ne resterait qu'environ {environ(base - prod, 2)} €/an. En la maintenant toute l'année, il ne "
-            f"resterait qu'environ {environ(base - prod - hors, 2)} €/an. C'est le premier point à relever sur un site réel.",
+            f"resterait qu'environ {environ(base - prod - hors, 2)} €/an, et S1 ferait perdre de l'argent. Si le site est bien à {nombre(groupe.T_condensation.v)} °C fixes, "
+            f"laisser flotter la condensation pourrait rapporter jusqu'à {environ(prod + hors, 2)} €/an, plus que S1 : les deux pistes sont à comparer en premier.",
             f"{b('PAC non trouvée au catalogue.')} Aucune machine d'environ {nombre(r1['etage2.P_moyenne'].v, 0)} kW n'a été trouvée à ce régime. Le COP suppose "
-            f"{nombre(100 * chaine.etages[1].rendement_carnot.v)} % du rendement idéal de Carnot. Sous {nombre(100 * rdt_min, 0)} %, la prime est perdue.",
+            f"{nombre(100 * chaine.etages[1].rendement_carnot.v)} % du rendement idéal de Carnot. Sous {nombre(100 * rdt_min, 0)} %, la prime est perdue, "
+            "et le seuil monte si la pompe existante est comptée.",
             f"{b('Investissement non chiffré.')} Aucun devis n'existe : ce rapport ne donne donc aucun temps de retour. L'entretien n'est pas compté non plus.",
             f"{b('Données non mesurées.')} {len(niveaux)} hypothèses entrent dans les totaux, dont {niveaux.count('C')} sont des hypothèses d'ingénieur. "
             "Le calcul utilise un seul point de fonctionnement, sans profil horaire."]),
@@ -364,12 +384,8 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
             "Relever les factures de gaz, la charge de la chaudière, le volume d'eau chaude heure par heure et le réglage de la condensation.",
             "Demander à un fabricant de PAC ses performances à ce régime, puis des devis pour les trois solutions et le ballon.",
             "Faire confirmer la lecture des fiches CEE par une entreprise qui monte ces dossiers."]),
-        P("Comment ces chiffres sont produits", H2),
-        P("Les calculs viennent d'un outil en Python écrit pour ce projet. Il lit la description du site, contrôle les températures et les puissances de chaque montage, "
-                  "applique les fiches CEE, puis écrit une note où chaque chiffre porte sa formule et ses hypothèses. Une interface permet d'essayer d'autres valeurs ou un autre site. "
-                  "Des tests automatiques comparent le moteur à un calcul de référence écrit séparément. "
-                  f"Ce rapport correspond à la version {d.site.meta.version} du cas.", TEXTE),
-        P(f"Sources principales : fiches officielles du ministère chargé de l'énergie, abrogation lue sur AIDA (Ineris) ; prix du gaz ({nombre(d.site.energie.prix_gaz.v)} €/MWh PCS) et de l'électricité "
+        Spacer(1, 6),
+        P(f"Sources principales : fiches officielles du ministère chargé de l'énergie, lues entre le 20 et le 23/12/2026, à revérifier avant tout engagement (l'arrêté d'abrogation n'a pas été lu sur Légifrance) ; prix du gaz ({nombre(d.site.energie.prix_gaz.v)} €/MWh PCS) et de l'électricité "
                                 f"({nombre(d.site.energie.prix_electricite.v)} €/MWh), moyennes nationales du SDES, 1er semestre 2026 ; facteurs CO₂ de la Base Empreinte, lus dans des "
                                 "documents qui la citent.", PETIT),
     ]
@@ -388,7 +404,8 @@ def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = "Mehdi") -> N
     verifier_le_cas(d, s)
     for nom, fichier in (("Fira", "FiraSans_400Regular.ttf"), ("FiraB", "FiraSans_600SemiBold.ttf")):
         pdfmetrics.registerFont(TTFont(nom, str(POLICES / fichier)))
-    doc = SimpleDocTemplate(str(chemin), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=18 * mm,
+    tampon = io.BytesIO()                                     # rien n'est écrit si le rapport est refusé
+    doc = SimpleDocTemplate(tampon, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=16 * mm, bottomMargin=18 * mm,
                             title="Récupérer la chaleur perdue d'une laiterie (cas fictif)", author=auteur, lang="fr-FR",
                             subject="Pré-diagnostic de chaleur fatale et de CEE", invariant=1)
     # le cadre de reportlab ajoute 6 points de marge de chaque côté : on les retire pour aligner textes et figures
@@ -398,6 +415,7 @@ def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = "Mehdi") -> N
     doc.build(contenu(d, s, auteur), onFirstPage=_pied, onLaterPages=_pied)
     if doc.page != 3:
         raise SystemExit(f"Le rapport fait {doc.page} pages au lieu de 3 : raccourcir le texte.")
+    chemin.write_bytes(tampon.getvalue())
 
 
 if __name__ == "__main__":
