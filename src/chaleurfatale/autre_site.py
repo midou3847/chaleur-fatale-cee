@@ -152,7 +152,7 @@ def _raison(resultats, id_: str) -> str:
         elif c.nom == "débit de la boucle suffisant":
             textes.append("la PAC demanderait plus d'eau que la boucle du groupe froid n'en fait circuler")
         elif c.nom.startswith("débit total sur la boucle"):
-            textes.append("l'échangeur et la PAC demanderaient ensemble plus d'eau que la boucle du groupe froid n'en fait circuler")
+            textes.append("les échangeurs branchés sur la boucle demanderaient au total plus d'eau que la boucle du groupe froid n'en fait circuler")
         else:
             textes.append(f"{c.nom} : il faut {c.detail}")
     return " ; ".join(textes)

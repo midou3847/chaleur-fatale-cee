@@ -155,7 +155,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             P_source_utilisee, h_source = P_source_utilisee + P, hyp(h_source, Q, cal.heures_production)
             _debit_echangeur(r, f"{cle}.debit_source", f"{sol.id} étage {k} débit pris à la boucle, au minimum",
                              f"{sol.id} étage {k}, échangeur", site, source, debits,
-                             Calcul("P moyenne", P, "kW", "", hyp(Q, cal.heures_production)), T_in, h_t, e.pincement)
+                             Calcul("P moyenne", P, "kW", f"{Q.v:.2f} x 1000 / {cal.heures_production.v:g}", hyp(Q, cal.heures_production)), T_in, h_t, e.pincement)
             remplace += Q.v
             etages_utiles.append(Q)
         elif isinstance(e, EtagePAC):
@@ -181,6 +181,8 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
                             f"{e.rendement_carnot.v:g} x {carnot:.3f}", hyp(C, e.rendement_carnot)))
             Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{qui} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
                             f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
+            r.controler(f"étage {k} COP supérieur à 1", cop.v > 1, f"COP compresseur {cop.v:.2f} > 1 : sinon la PAC ne prend rien à la source", cop,
+                        marge=cop.v - 1)
             pompe = _pompe_existante(r, cle, qui, e, site, source, Pev)
             if pompe:
                 debits.setdefault(sol.source, []).append((f"{sol.id} étage {k}, PAC", r[f"{cle}.debit_evaporateur"]))
@@ -259,7 +261,7 @@ def _debit_echangeur(r: Resultat, cle: str, nom: str, branche: str, site: Site, 
         return                                       # le second cas échoue déjà au contrôle du pincement
     retour = T_in + pincement.v
     q = r.ajouter(cle, Calcul(nom, P.v / (CP_KWH_M3_K * (eq.T_boucle_aller.v - retour)), "m3/h",
-                  f"{P.v:.2f} / ({CP_KWH_M3_K:.4f} x ({eq.T_boucle_aller.v:g} - {retour:g}))", hyp(P, eq.T_boucle_aller, h_t, pincement, "H09")))
+                  f"{P.formule if ' x ' in P.formule else f'{P.v:.2f}'} / ({CP_KWH_M3_K:.4f} x ({eq.T_boucle_aller.v:g} - {retour:g}))", hyp(P, eq.T_boucle_aller, h_t, pincement, "H09")))
     debits.setdefault(source.id, []).append((branche, q))
 
 
@@ -277,11 +279,11 @@ def _pompe_existante(r: Resultat, cle: str, qui: str, e: EtagePAC, site: Site, s
     qe = r.ajouter(f"{cle}.debit_evaporateur", Calcul(f"{qui} débit à l'évaporateur", Pev.v / (CP_KWH_M3_K * dTe), "m3/h",
                    f"{Pev.v:.2f} / ({CP_KWH_M3_K:.4f} x {dTe:g})", hyp(Pev, eq.T_boucle_aller, e.T_sortie_source, "H09")))
     qb = r.ajouter(f"{cle}.debit_boucle", _debit_boucle(eq, P_cond, f"{qui} débit de la boucle du condenseur"))
-    r.controler("débit de la boucle suffisant", qe.v <= qb.v,
+    r.controler("débit de la boucle suffisant", qe.v <= qb.v * (1 + TOLERANCE_DEBIT),
                 f"évaporateur {qe.v:.1f} ≤ boucle {qb.v:.1f} m3/h : l'évaporateur reçoit l'eau à {eq.T_boucle_aller.v:g} °C sans mélange",
                 qe, qb, marge=qb.v - qe.v)
     return r.ajouter(f"{cle}.P_pompe_existante", Calcul(f"{qui} part de la pompe existante au prorata du débit",
-                     eq.P_pompe_boucle.v * qe.v / qb.v, "kW", f"{eq.P_pompe_boucle.v:g} x {qe.v:.2f} / {qb.v:.2f}",
+                     eq.P_pompe_boucle.v * qe.v / qb.v if qb.v else 0.0, "kW", f"{eq.P_pompe_boucle.v:g} x {qe.v:.2f} / {qb.v:.2f}",
                      hyp(eq.P_pompe_boucle, qe, qb)))
 
 
@@ -398,6 +400,6 @@ def _controler_debits(r: Resultat, site: Site, inv: Inventaire, debits: dict[str
         source = inv.source(src_id)
         qb = _debit_boucle(site.equipement(source.equipement), source.puissance["production"], "débit de la boucle")
         total = sum(q.v for _, q in lignes)
-        detail = " + ".join(f"{q.v:.1f} ({i})" for i, q in lignes)
+        detail = " + ".join(f"{q.v:.2f} ({i})" for i, q in lignes)
         r.controler(f"débit total sur la boucle {source.equipement}", total <= qb.v * (1 + TOLERANCE_DEBIT),
-                    f"{detail} = {total:.1f} m3/h ≤ {qb.v:.1f} m3/h en circulation", qb, *(q for _, q in lignes), marge=qb.v - total)
+                    f"{detail} = {total:.2f} m3/h au minimum ≤ {qb.v:.2f} m3/h en circulation, en moyenne pendant la production", qb, *(q for _, q in lignes), marge=qb.v - total)

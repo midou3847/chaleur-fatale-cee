@@ -297,6 +297,31 @@ def test_un_echangeur_seul_compte_aussi_sur_la_boucle(brut):
     assert "S2, échangeur" in c.detail and "S1 étage 1, échangeur" in c.detail
 
 
+def test_cop_inferieur_a_un_refuse(brut):
+    """Un COP sous 1 donnerait un prélèvement négatif, qui masquerait le débit de l'échangeur."""
+    def m(d, reg):
+        d["conception"][0]["etages"][1]["rendement_carnot"] = {"v": 0.05, "u": "-", "h": "H92"}
+        _hyp(reg, "H92", 0.05, "-")
+    assert "étage 2 COP supérieur à 1" in echecs(brut, m)
+
+
+def test_groupe_froid_a_l_arret_refuse_sans_planter(brut):
+    assert {"source suffisante", "débit de la boucle suffisant", "débit total sur la boucle groupe_froid"} <= echecs(brut, _petit_groupe(30, 0.0))
+
+
+@pytest.mark.parametrize("retirer, debit", [(1, 43 / 16), (0, None)])
+def test_une_seule_branche_a_la_limite_exacte(brut, retirer, debit):
+    """Échangeur seul puis PAC seule : à l'égalité le débit passe, 0,1 % au-dessous il est refusé."""
+    def m(facteur):
+        def f(d, reg):
+            del d["conception"][0]["etages"][retirer]
+            q = debit or next(c.v for k, c in resultats(d, reg)[0]["S1"].calculs.items() if k.endswith("debit_evaporateur"))
+            _petit_groupe(15.0, q * facteur * (4.186 / 3.6 * 20) / 0.7 / (4 / 3))(d, reg)      # P froid qui donne ce débit, boucle à 35/15 °C
+        return f
+    assert "débit total sur la boucle groupe_froid" not in echecs(brut, m(1.0))
+    assert "débit total sur la boucle groupe_froid" in echecs(brut, m(0.999))
+
+
 def test_debit_ignore_pour_une_source_sans_boucle(res):
     """Le débit d'huile du compresseur n'est pas décrit : aucun contrôle inventé."""
     assert "debit_source" not in res["S2"].calculs
