@@ -16,7 +16,7 @@ import pandas as pd
 import streamlit as st
 import yaml
 
-from .autre_site import CHAMPS, EXEMPLE, FACULTATIFS, REGLES, etudier_autre
+from .autre_site import CHAMPS, EXEMPLE, FACULTATIFS, REGLES, USAGES, etudier_autre
 from .cee.fiches import DOSSIER_FICHES, DossierFichesAbsent
 from .dossier import Dossier, etudier
 from .note import (MARQUE, NIVEAUX, _bornes, _bout, _cee, _economie, _justifier, _points, _roles, _site, _solutions, _tableau, _valeur,
@@ -184,17 +184,18 @@ def _calculs(d: Dossier) -> None:
             _texte(lignes[2:])
 
 
-def _champs() -> tuple[dict[str, float], dict[str, bool], str, str]:
-    """Saisie d'un autre site : valeurs par hypothèse, équipements présents, nom, zone climatique."""
+def _champs() -> tuple[dict[str, float], dict[str, bool], str, str, str]:
+    """Saisie d'un autre site : valeurs par hypothèse, équipements présents, nom, zone climatique, usage CEE."""
     st.sidebar.header("Données du site")
     st.sidebar.caption("Les valeurs de départ sont celles d'une brasserie fictive : remplacez-les par les vôtres. Le résultat suit.")
-    depart = {"site_nom": "Brasserie d'exemple", "site_zone": "H2", **{f"site_{h}": v for h, v in EXEMPLE.items()},
+    depart = {"site_nom": "Brasserie d'exemple", "site_zone": "H2", "site_usage": "procede_industriel", **{f"site_{h}": v for h, v in EXEMPLE.items()},
               **{f"site_{t}": True for t in FACULTATIFS.values()}}
     for k, v in depart.items():
         st.session_state.setdefault(k, v)
     nom = st.sidebar.text_input("Nom du site", max_chars=60, key="site_nom")
     zone = st.sidebar.selectbox("Zone climatique CEE", ["H1", "H2", "H3"], key="site_zone",
-                                help="Sans effet sur ce montage : la chaleur du compresseur sert au procédé, et ce forfait ne dépend pas de la zone.")
+                                help="Ne change la prime que si la chaleur du compresseur sert au chauffage ou à l'eau sanitaire.")
+    usage = st.session_state["site_usage"]
     valeurs, presents = dict(EXEMPLE), {g: True for g in FACULTATIFS}
     base = _base(_empreinte())[0]
     for groupe, champs in CHAMPS.items():
@@ -209,9 +210,12 @@ def _champs() -> tuple[dict[str, float], dict[str, bool], str, str]:
                 x = st.number_input(c.nom + ("" if u == "-" else f" ({u})"), float(c.mini), float(c.maxi),
                                     step=float(c.pas), format="%g", key=cle)
                 valeurs[c.h] = float(x)
+            if groupe == "Compresseur d'air":
+                usage = st.selectbox("La vapeur de la chaudière sert surtout à", list(USAGES), key="site_usage", format_func=USAGES.get,
+                                     help="Fixe le forfait de la fiche IND-UT-103. Lecture à confirmer par un délégataire CEE.")
     st.sidebar.button("Revenir à l'exemple", on_click=_reinitialiser, args=(depart,), width="stretch")
     # caractères qui casseraient la note, refusés par le moteur
-    return valeurs, presents, re.sub(r"[\n\r|*<>`\[\]]", " ", nom).strip() or "Site sans nom", zone
+    return valeurs, presents, re.sub(r"[\n\r|*<>`\[\]]", " ", nom).strip() or "Site sans nom", zone, usage
 
 
 def _onglets(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
@@ -235,8 +239,8 @@ def _refus(titre: str, e: DonneesInvalides) -> None:
 
 
 def _page_autre(base: Dossier) -> None:
-    valeurs, presents, nom, zone = _champs()
-    exemple = valeurs == EXEMPLE and all(presents.values())
+    valeurs, presents, nom, zone, usage = _champs()
+    exemple = valeurs == EXEMPLE and all(presents.values()) and usage == "procede_industriel"
     utiles = {c.h for g, l in CHAMPS.items() if presents.get(g, True) for c in l}
     n = sum(valeurs[h] == EXEMPLE[h] for h in utiles)
     reste = f"{n} valeurs sur {len(utiles)} sont encore celles de la brasserie fictive. " if n > 1 else ""
@@ -246,7 +250,7 @@ def _page_autre(base: Dossier) -> None:
     else:
         st.warning(f"**Données saisies, non vérifiées.** {reste}Le montage vient du cas livré, réglé par des règles simples : c'est un premier tri, pas une étude.", icon="⚠️")
     try:
-        e = etudier_autre(base, valeurs, nom, zone, presents["Groupe froid"], presents["Compresseur d'air"], fictif=exemple)
+        e = etudier_autre(base, valeurs, nom, zone, presents["Groupe froid"], presents["Compresseur d'air"], fictif=exemple, usage=usage)
     except DonneesInvalides as x:
         _refus("Ces données ne permettent pas de calcul.", x)
         return
@@ -258,6 +262,8 @@ def _page_autre(base: Dossier) -> None:
         st.markdown("Pas de fourchette ici : elle demande des plages d'incertitude propres au site.")
     for a in e.alertes:
         st.warning(f"**Saisie à vérifier :** {fr(a)}.", icon="⚠️")
+    if e.remarque:
+        st.info(f"**Récupération partielle :** {fr(e.remarque)}.")
     if e.retirees:
         st.info("**Solutions écartées :**\n" + "\n".join(f"- **{k}** : {fr(v)}." for k, v in e.retirees.items()))
     if d.site.conception:
@@ -265,10 +271,10 @@ def _page_autre(base: Dossier) -> None:
         with st.expander("Comment le montage est réglé pour ce site"):
             st.markdown("Le moteur vérifie un montage, il ne l'invente pas. Ces réglages sont déduits des données saisies :")
             _texte(_tableau(["Réglage", "Valeur", "Règle"], [[f"{REGLES[h][0]} [{h}]", _valeur(h, d.registre[h].valeur_lue(), d), fr(regle)] for h, regle in e.reglages]))
-            st.markdown("Limites : gaz naturel seulement, eau chaude produite aujourd'hui par la vapeur, besoins pendant la production, un seul groupe froid et un seul compresseur d'air.")
+            st.markdown("Limites : gaz naturel seulement, vapeur à 11 bar absolus, eau chaude produite aujourd'hui par la vapeur, besoins pendant la production, un seul groupe froid et un seul compresseur d'air.")
     avertissement = ("**Exemple fictif, pas un vrai site.** " if exemple else f"**Données saisies dans l'interface, non vérifiées.** {reste}") + (
         "Le montage vient du cas livré, réglé par des règles simples (annexe). Ni sensibilité, ni fourchette."
-        + "".join(f" Saisie à vérifier : {fr(a)}." for a in e.alertes) + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
+        + "".join(f" Saisie à vérifier : {fr(a)}." for a in e.alertes) + (f" {fr(e.remarque)}." if e.remarque else "") + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
     _telecharger(rediger(d, None, avertissement), "Télécharger la note de calcul de ce site", "note_de_calcul_site_saisi.md")
 
 

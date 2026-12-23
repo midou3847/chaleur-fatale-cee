@@ -31,7 +31,7 @@ def test_donnees_de_la_laiterie_redonnent_le_cas_livre(d, laiterie):
     P = 1.25 * next(r for r in d.resultats if r.id == "S2")["P_besoin"].v
     assert totaux(e)["prime"] == pytest.approx(d.economie["S1"].prime.v + 25600 * P / 1000 * 8.88, rel=1e-5)
     for h in REGLES:
-        if h not in ("H03", "H69"):
+        if h not in ("H03", "H69", "H77", "H78"):
             assert e.dossier.registre[h].valeur_lue() == pytest.approx(d.registre[h].valeur_lue(), rel=1e-3), h
 
 
@@ -62,7 +62,10 @@ def test_equipements_absents_et_solutions_ecartees(d):
     assert e.retirees == {"S1": "aucun groupe froid"} and [s.id for s in e.dossier.site.conception] == ["S2", "S3"]
     e = etudier_autre(d, EXEMPLE, "x", froid=False, air=False)
     assert [s.id for s in e.dossier.site.conception] == ["S3"] and totaux(e)["prime"] == 0
-    e = etudier_autre(d, {**EXEMPLE, "H11": 40}, "x")                    # trop petit pour la PAC, assez pour l'échangeur direct
+    e = etudier_autre(d, {**EXEMPLE, "H11": 40}, "x")                    # trop petit pour tout chauffer avec la PAC
+    assert not e.retirees and "21.42 des 32 m3" in e.remarque                 # 36,75 kW x 24 h / 41,2 kWh pris à la source par m3
+    assert totaux(e)["economie"] > 36962 and e.dossier.economie["S1"].prime.v > 0             # 36 962 : échangeur direct seul, toute l'eau
+    e = etudier_autre(d, {**EXEMPLE, "H11": 60, "H40": 200, "H30": 6000}, "x")
     assert "pas assez de chaleur" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H32": 125}, "x")
     assert "S3" in e.retirees and e.dossier.economie.refus is None
@@ -82,6 +85,31 @@ def test_pac_sans_interet(d):
     assert "pas plus chaude" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H50": 10, "H51": 500}, "x")        # gaz bon marché, électricité chère
     assert "coûterait" in e.retirees["PAC de S1"] and totaux(e)["economie"] > 0
+    complet = etudier_autre(d, EXEMPLE, "x")                             # la prime ne dépend pas des prix de l'énergie
+    assert f"environ {totaux(complet)['prime'] - totaux(e)['prime']:.0f} € de prime en plus" in e.retirees["PAC de S1"]
+
+
+def test_groupe_froid_trop_petit_recuperation_partielle(d):
+    """60 kW de froid, 202 m3/j à chauffer : S1 en chauffe une partie, à la main, au lieu d'être retirée."""
+    s = {**EXEMPLE, "H11": 60, "H40": 200, "H30": 6000}
+    e = etudier_autre(d, s, "x")
+    source = 60 * 0.7 * (1 + 1 / 3.2)
+    m3 = float(e.dossier.registre["H77"].valeur)
+    assert e.dossier.economie["S1"].details.keys() == {"etage1.economie"}                      # direct seul : tout le gaz évité vient de la source
+    assert m3 == pytest.approx(source / (4.186 / 3.6 * 22) * 24, abs=0.011) and m3 + float(e.dossier.registre["H78"].valeur) == pytest.approx(202)
+    assert e.dossier.economie["S1"].gaz_evite.v == pytest.approx(source * 237 * 24 / 1000 / 0.88, rel=1e-3)
+    assert f"{m3:g} des 202 m3" in e.remarque and "S1" not in e.retirees
+    sans = etudier_autre(d, s, "x", froid=False)
+    assert totaux(e)["economie"] > totaux(sans)["economie"] + 20000
+
+
+def test_usage_du_compresseur(d):
+    """Le forfait d'IND-UT-103 suit l'usage choisi, et l'outil signale un usage douteux."""
+    s = {**EXEMPLE, "H40": 0, "H42": 40, "H30": 200, "H33": 0.9}
+    a, b = (etudier_autre(d, s, "x", usage=u) for u in ("procede_industriel", "chauffage_ou_ecs"))
+    assert a.dossier.economie["S2"].prime.v / b.dossier.economie["S2"].prime.v == pytest.approx(31800 / 18600)
+    assert any("eau sanitaire" in x for x in a.alertes) and not any("eau sanitaire" in x for x in b.alertes)
+    assert etudier_autre(d, s, "x", "H1", usage="chauffage_ou_ecs").dossier.economie["S2"].prime.v > b.dossier.economie["S2"].prime.v
 
 
 def test_pac_gardee_des_que_l_eau_demandee_depasse_la_source(d):
@@ -101,7 +129,8 @@ def test_echangeur_du_compresseur_jamais_juge_surdimensionne(d):
 
 def test_saisies_peu_plausibles_signalees(d):
     assert etudier_autre(d, EXEMPLE, "x").alertes == []
-    for x, mot in (({"H30": 150, "H40": 47}, "l'eau chaude demande"), ({"H12": 8, "H16": 70}, "EER"), ({"H31": 0.94, "H32": 350}, "rendement")):
+    for x, mot in (({"H30": 150, "H40": 47}, "l'eau chaude demande"), ({"H12": 8, "H16": 70}, "EER"), ({"H31": 0.94, "H32": 350}, "rendement"),
+                   ({"H31": 0.7, "H32": 112}, "rendement"), ({"H12": 7.2}, "EER"), ({"H32": 150}, "économiseur existe")):
         assert any(mot in a for a in etudier_autre(d, {**EXEMPLE, **x}, "x").alertes), mot
 
 
@@ -151,6 +180,8 @@ def test_ecran_autre_site(d):
     assert not a.exception and "aucun groupe froid" in a.info[0].value
     a.text_input(key="site_nom").set_value("a|b [c]").run()
     assert not a.exception and len(a.metric) == 4
+    a.selectbox(key="site_usage").set_value("chauffage_ou_ecs").run()
+    assert not a.exception
     a.button[0].click().run()
     assert a.metric[0].value == avant and "Exemple fictif" in a.warning[0].value
     a.number_input(key="site_H17").set_value(50.0).run()

@@ -75,8 +75,8 @@ La page montre le résultat, les points fragiles, la fourchette, les conditions 
 valeur dans sa plage plausible ; tout est recalculé par le moteur, puis la note se télécharge. L'interface ne fait aucun calcul elle-même.
 
 Un second écran, « Un autre site », part de vos propres données : horaires, chaudière, eau chaude, groupe froid, compresseur d'air, prix.
-Le montage du cas livré est alors réglé par des règles simples, affichées à l'écran, et une solution qui ne tient pas est écartée avec la raison
-(`autre_site.py`). C'est un premier tri, avec les limites de format du moteur : gaz naturel, eau chaude produite par la vapeur, besoins en production.
+Le montage du cas livré est alors réglé par des règles simples, affichées à l'écran, et l'outil garde la meilleure
+variante qui tient : sans PAC, avec une partie de l'eau, ou sans une solution, avec la raison (`autre_site.py`). C'est un premier tri, avec les limites de format du moteur : gaz naturel, eau chaude produite par la vapeur, besoins en production.
 
 ## Lancer les tests
 ```

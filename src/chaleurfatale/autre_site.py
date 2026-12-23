@@ -1,8 +1,9 @@
 """Étudie un autre site que le cas livré, à partir de ses données principales (puissances, températures, heures, volumes, prix).
 
 Le moteur vérifie un montage, il ne l'invente pas : ici, le montage du cas livré (S1, S2, S3) est repris et ses réglages sont
-déduits des données saisies par les règles simples de REGLES, écrites aussi dans le registre. Une solution qui ne passe pas les
-contrôles du moteur est retirée, avec la raison ; les autres restent chiffrées. Tous les calculs sont ceux des modules 2 à 5.
+déduits des données saisies par les règles simples de REGLES, écrites aussi dans le registre. Si le montage complet ne passe pas les
+contrôles du moteur, ou si sa PAC perd de l'argent, on garde la variante valable au plus grand gain annuel : sans PAC, avec une partie
+de l'eau seulement, ou sans une solution. La raison est toujours donnée. Tous les calculs sont ceux des modules 2 à 5.
 
 Limites : une chaudière vapeur au gaz qui produit aussi l'eau chaude, au plus un groupe froid et un compresseur d'air,
 besoins pendant la production seulement. Pas d'analyse de sensibilité : ses plages sont propres à chaque site.
@@ -11,7 +12,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field, replace
-from itertools import product
 
 from .dossier import Dossier, calculer
 from .registre import Hypothese
@@ -72,6 +72,8 @@ REGLES = {
     "H66": ("T de la source en sortie d'évaporateur", "eau sortant du condenseur [H16] - 3 K"),
     "H68": ("T sortie de l'échangeur direct", "eau sortant du condenseur [H16] - 5 K, sans dépasser la température demandée [H47]"),
     "H69": ("puissance plaquée de l'échangeur du compresseur", "1.25 [H45] x besoin d'appoint après S1, sans dépasser la puissance récupérable à pleine charge [H20 H22]"),
+    "H77": ("volume d'eau chaude chauffé par S1", "ce que le groupe froid peut chauffer, sur le total [H40 H42]"),
+    "H78": ("volume d'eau chaude laissé à la vapeur", "le reste du total [H40 H42]"),
 }
 # hypothèses gardées, mais dont le texte du registre parle du cas livré : (source, à faire)
 TEXTES = {
@@ -80,10 +82,12 @@ TEXTES = {
     "H13": ("valeur du cas livré, sans effet sur le calcul", ""),
     "H62": ("ordre de grandeur pour une PAC industrielle", "donnée fabricant à 5 à 10 points de fonctionnement"),
     "H67": ("choix de conception du cas livré ; aide à tenir la condition II.3 j", "à faire valider"),
-    "H74": ("l'eau d'appoint alimente la vapeur du procédé", "à confirmer par un délégataire CEE"),
+    "H74": ("usage choisi par l'utilisateur ; il fixe le forfait de la fiche", "à confirmer par un délégataire CEE"),
     "H75": ("choix de conception du cas livré : bouteille de découplage et pompe dédiée", "à confirmer par un délégataire CEE"),
     "H76": ("choix de conception du cas livré : PRG très bas (H64)", "vérifier qu'une machine existe à ces températures"),
 }
+USAGES = {"procede_industriel": "procédé industriel", "chauffage_ou_ecs": "chauffage ou eau chaude sanitaire"}
+T_VAPEUR_C = 184                                   # saturation à 11 bar abs, pression de l'enthalpie de vapeur H36
 MODES = ((24, 7, "3x8h_sans_arret_weekend"), (24, 0, "3x8h_avec_arret_weekend"), (16, 0, "2x8h"), (0, 0, "1x8h"))
 
 
@@ -91,7 +95,8 @@ MODES = ((24, 7, "3x8h_sans_arret_weekend"), (24, 0, "3x8h_avec_arret_weekend"),
 class Etude:
     dossier: Dossier
     retirees: dict[str, str] = field(default_factory=dict)     # solution -> raison
-    alertes: list[str] = field(default_factory=list)           # saisies peu plausibles ou résultat à ne pas lire tel quel
+    alertes: list[str] = field(default_factory=list)           # saisies peu plausibles
+    remarque: str = ""                                         # S1 ne chauffe qu'une partie de l'eau
     reglages: list[tuple[str, str]] = field(default_factory=list)        # (hypothèse déduite, règle), celles qui servent ici
 
 
@@ -113,17 +118,25 @@ def _verifier_saisie(v: dict[str, float], froid: bool) -> None:
         raise DonneesInvalides(err)
 
 
-def _invraisemblances(v: dict[str, float], froid: bool) -> list[str]:
+def _invraisemblances(v: dict[str, float], froid: bool, s2_procede: bool, s3: bool) -> list[str]:
     """Saisies que le moteur accepte, mais qui se contredisent. Ordres de grandeur, larges exprès."""
     out = []
     eau = (v["H40"] + v["H42"]) * CP_KWH_M3_K * (v["H47"] - v["H41"]) / v["H07"]
     chaudiere = v["H30"] * v["H33"]
     if eau > chaudiere:
         out.append(f"l'eau chaude demande {eau:.0f} kW en moyenne, plus que les {chaudiere:.0f} kW de la chaudière, qui est supposée la produire")
-    if froid and v["H12"] > (eer_max := 278.15 / (v["H16"] + 3 - 5)):               # Carnot entre 5 °C et la condensation
-        out.append(f"un EER de {v['H12']:g} est impossible avec de l'eau à {v['H16']:g} °C au condenseur (maximum théorique {eer_max:.1f} pour un froid à 5 °C)")
-    if v["H31"] > (maxi := 1 - (v["H32"] - 25) / 2250) + 0.03:
-        out.append(f"un rendement de {v['H31']:g} est peu plausible avec des fumées à {v['H32']:g} °C (plutôt {maxi:.2f} au plus)")
+    ecs = v["H42"] * CP_KWH_M3_K * (v["H47"] - v["H41"]) / v["H07"] / chaudiere
+    if s2_procede and ecs > 0.5:
+        out.append(f"l'eau sanitaire prend {min(ecs, 1):.0%} de la chaleur de la chaudière : pour le compresseur d'air, l'usage « {USAGES['chauffage_ou_ecs']} » "
+                   "convient sans doute mieux, avec une prime plus basse")
+    if froid and v["H12"] > 0.75 * (eer_max := 278.15 / (v["H16"] + 3 - 5)):        # Carnot entre 5 °C et la condensation
+        out.append(f"un EER de {v['H12']:g} est peu plausible avec de l'eau à {v['H16']:g} °C au condenseur : il dépasse 75% du maximum théorique, "
+                   f"{eer_max:.1f} pour un froid à 5 °C")
+    attendu = 1 - (v["H32"] - 25) / 2250           # pertes par les fumées seules : 1 point par 22.5 K au-dessus de 25 °C
+    if v["H31"] > attendu + 0.03 or v["H31"] < attendu - 0.10:
+        out.append(f"un rendement de {v['H31']:g} est peu plausible avec des fumées à {v['H32']:g} °C : elles indiquent environ {attendu:.2f}, avant les autres pertes")
+    if s3 and v["H32"] < T_VAPEUR_C:
+        out.append(f"les fumées ({v['H32']:g} °C) sont plus froides que la vapeur (environ {T_VAPEUR_C} °C) : un économiseur existe sans doute déjà, et S3 ferait double emploi")
     return out
 
 
@@ -135,6 +148,8 @@ def _raison(resultats, id_: str) -> str:
             textes.append("les solutions retireraient plus de chaleur que la chaudière n'en produit")
         elif c.nom == "source suffisante" or c.nom.startswith("source groupe"):
             textes.append(f"le groupe froid ne fournit pas assez de chaleur ({c.detail.replace('≤', 'pour')})")
+        elif c.nom == "débit de la boucle suffisant":
+            textes.append("la PAC demanderait plus d'eau que la boucle du groupe froid n'en fait circuler")
         else:
             textes.append(f"{c.nom} : il faut {c.detail}")
     return " ; ".join(textes)
@@ -167,15 +182,16 @@ def _deduire(v: dict[str, float], fixe) -> dict[str, float | str]:
     x["H38"] = 440 + 4.2 * (v["H37"] - 105)
     x["H59"] = max(130, v["H37"] + 25)
     x["H34"] = min(0.95, v["H31"] + max(0.0, v["H32"] - x["H59"]) / 22.5 / 100)
-    x["H69"] = max(1.0, v["H20"] * v["H22"])
+    x["H69"] = v["H20"] * v["H22"]
     return {h: float(f"{y:.6g}") if isinstance(y, (int, float)) else y for h, y in x.items()}
 
 
-def _registre(base: dict[str, Hypothese], v: dict[str, float], x: dict[str, float | str], zone: str) -> dict[str, Hypothese]:
+def _registre(base: dict[str, Hypothese], v: dict[str, float], x: dict[str, float | str], textes: dict[str, str]) -> dict[str, Hypothese]:
     """Aucune source du cas livré ne reste attachée à une valeur saisie ou déduite."""
     noms = {c.h: f"{c.nom}, {groupe.lower()}" for groupe, l in CHAMPS.items() for c in l}
     out = {}
-    for h, y in base.items():
+    ajoutees = {h: Hypothese(h, REGLES[h][0], "", "m3/jour", "C", "") for h in ("H77", "H78") if h in x}
+    for h, y in {**base, **ajoutees}.items():
         if h in PRIX and v[h] == y.valeur_lue():
             y = replace(y, a_faire="prendre le prix du contrat ou de la tranche du site")
         elif h in v:
@@ -185,12 +201,13 @@ def _registre(base: dict[str, Hypothese], v: dict[str, float], x: dict[str, floa
             valeur = x[h] if isinstance(x[h], str) else f"{x[h]:.12f}".rstrip("0").rstrip(".")
             y = replace(y, parametre=REGLES[h][0], valeur=valeur, niveau="C", source=f"règle simple : {REGLES[h][1]}", a_faire="à régler par un ingénieur")
         elif h in TEXTES:
-            y = replace(y, valeur=zone if h == "H01" else y.valeur, niveau="C", source=TEXTES[h][0], a_faire=TEXTES[h][1])
+            y = replace(y, valeur=textes.get(h, y.valeur), niveau="C", source=TEXTES[h][0], a_faire=TEXTES[h][1])
         out[h] = y
     return out
 
 
-def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str = "H2", froid: bool = True, air: bool = True, fictif: bool = False) -> Etude:
+def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str = "H2", froid: bool = True, air: bool = True, fictif: bool = False,
+                  usage: str = "procede_industriel") -> Etude:
     """base : le cas livré, dont le montage sert de modèle. saisie : une valeur par champ de CHAMPS."""
     v = {h: float(f"{float(saisie[h]):.6g}") for h in EXEMPLE}             # même arrondi que les réglages déduits
     _verifier_saisie(v, froid)
@@ -220,15 +237,36 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
     if v["H32"] <= x["H59"]:
         retirees["S3"] = f"les fumées sont déjà à {v['H32']:g} °C : rien à récupérer au-dessus de {x['H59']:g} °C"
 
-    def monter(avec_direct: bool, avec_pac: bool, avec_s2: bool, avec_s3: bool) -> Dossier:
-        conception, fin = [], x["H65"] if avec_pac else x["H68"]
+    textes = {"H01": zone, "H74": usage}
+
+    def volume_possible(avec_direct: bool, avec_pac: bool) -> float:
+        """Eau (m3/j) que la source et le débit de sa boucle permettent de chauffer avec ce montage."""
+        fixe = lambda h: base.registre[h].valeur_lue()                      # noqa: E731
+        P_cond, T_in = v["H11"] * v["H15"] * (1 + 1 / v["H12"]), x["H68"] if avec_direct else v["H41"]
+        pris = CP_KWH_M3_K * (x["H68"] - v["H41"]) if avec_direct else 0.0                       # kW pris à la source par m3/h d'eau
+        debit = math.inf
+        if avec_pac:
+            cop = fixe("H62") * cop_carnot_chaud(x["H65"], x["H66"], fixe("H60"))
+            evaporateur = CP_KWH_M3_K * (x["H65"] - T_in) * (1 - 1 / cop)
+            pris += evaporateur
+            debit = P_cond / (v["H16"] - v["H17"]) * (v["H16"] - x["H66"]) / evaporateur
+        return math.floor(min(P_cond / pris, debit) * v["H07"] * 100) / 100
+
+    def monter(y: dict, avec_direct: bool, avec_pac: bool, partiel: float, avec_s2: bool, avec_s3: bool) -> Dossier:
+        conception, fin = [], y["H65"] if avec_pac else y["H68"]
+        besoins = [b for b in modele["besoins"] if {"eau_nettoyage": v["H40"] > 0, "ecs_vestiaires": v["H42"] > 0, "appoint_chaudiere": y["H39"] > y["H49"]}[b["id"]]]
+        servis = [b["id"] for b in besoins if b["type"] == "eau_chaude"]
+        if partiel:                                # les deux besoins d'eau sont regroupés, puis coupés en « servi par S1 » et « reste »
+            eau = next(b for b in besoins if b["type"] == "eau_chaude")
+            besoins = [{**eau, "id": i, "volume": {**eau["volume"], "h": h}} for i, h in (("eau_servie_par_S1", "H77"), ("eau_restante", "H78"))] + [
+                b for b in besoins if b["type"] != "eau_chaude"]
+            servis = ["eau_servie_par_S1"]
         if avec_direct or avec_pac:
             etages = [e for e, oui in zip(s1["etages"], (avec_direct, avec_pac, fin < v["H47"] - 1e-6)) if oui]
-            conception.append({**s1, "etages": etages, "fiche_cee": s1["fiche_cee"] if avec_pac else None,
-                               "besoins": [b for b, h in (("eau_nettoyage", "H40"), ("ecs_vestiaires", "H42")) if v[h]]})
+            conception.append({**s1, "etages": etages, "fiche_cee": s1["fiche_cee"] if avec_pac else None, "besoins": servis})
         conception += [s for s, oui in ((s2, avec_s2), (s3, avec_s3)) if oui]
         points = []
-        if froid and conception and conception[0]["id"] == "S1":
+        if avec_direct or avec_pac:
             points.append("Haute pression flottante [H16]. Le calcul suppose que la boucle du groupe froid est déjà à cette température toute l'année. Si le groupe "
                           "froid baisse sa condensation par temps froid, la maintenir chaude coûte de l'électricité, non comptée ici, qui peut annuler une grande part du gain.")
             points.append("Stockage [H40 H42]. Si l'eau chaude est tirée par pointes, il faut un ballon. Sa taille, son prix, ses pertes et le risque de légionelles ne sont pas traités.")
@@ -236,48 +274,56 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
             points.append("PAC [H62 H76]. Le COP est une estimation : aucune machine n'a été cherchée pour ces températures.")
         points.append("Montage [H45]. Il vient du cas livré, avec des réglages par règles simples : un ingénieur doit le revoir pour ce site.")
         absents = {t for g, t in FACULTATIFS.items() if not {"groupe_froid": froid, "compresseur_air": air}[t]}
-        presents = {"eau_nettoyage": v["H40"] > 0, "ecs_vestiaires": v["H42"] > 0, "appoint_chaudiere": x["H39"] > x["H49"]}
-        site = {**modele, "conception": conception,
+        site = {**modele, "conception": conception, "besoins": besoins,
                 "meta": {**modele["meta"], "nom": nom, "fictif": fictif, "version": "", "plages": None, "points_fragiles": points},
-                "calendrier": {**modele["calendrier"], "mode_cee": x["H03"]},
-                "equipements": [e for e in modele["equipements"] if e["type"] not in absents],
-                "besoins": [b for b in modele["besoins"] if presents[b["id"]]]}
-        site = remplacer(site, {**v, **x, "H01": zone})
-        registre = _registre(base.registre, v, x, zone)
-        valide, _ = valider_site(site, registre)
+                "calendrier": {**modele["calendrier"], "mode_cee": y["H03"]},
+                "equipements": [e for e in modele["equipements"] if e["type"] not in absents]}
+        registre = _registre(base.registre, v, y, textes)
+        valide, _ = valider_site(remplacer(site, {**v, **y, **textes}), registre)
         utiles = {g.h for _, g in valide.grandeurs()} | set(HYPOTHESES_DE_METHODE) | {"H40", "H42"}
-        return calculer(valide, {h: y for h, y in registre.items() if h in utiles}, [], base.dossier)
+        return calculer(valide, {h: z for h, z in registre.items() if h in utiles}, [], base.dossier)
 
-    def essayer(avec_direct: bool, avec_pac: bool, avec_s2: bool, avec_s3: bool) -> Dossier:
-        d = monter(avec_direct, avec_pac, avec_s2, avec_s3)
+    def essayer(avec_direct: bool, avec_pac: bool, partiel: float, avec_s2: bool, avec_s3: bool) -> Dossier:
+        y = dict(x)
+        if partiel:
+            y |= {"H77": partiel, "H78": float(f"{volume - partiel:.6g}"), "H63": float(f"{max(0.01, x['H63'] * partiel / volume):.6g}")}
+        d = monter(y, avec_direct, avec_pac, partiel, avec_s2, avec_s3)
         if avec_s2:                                # l'échangeur est taillé sur le besoin d'appoint qui reste après S1
             besoin = next(r for r in d.resultats if r.id == "S2")["P_besoin"].v
             # arrondi vers le bas : au-dessus, le moteur signalerait un échangeur surdimensionné
-            x["H69"] = max(1.0, math.floor(min(1.25 * besoin, v["H20"] * v["H22"]) * 1e4) / 1e4)
-            d = monter(avec_direct, avec_pac, avec_s2, avec_s3)
+            y["H69"] = max(0.001, math.floor(min(1.25 * besoin, v["H20"] * v["H22"]) * 1e4) / 1e4)
+            d = monter(y, avec_direct, avec_pac, partiel, avec_s2, avec_s3)
         return d
 
-    choix_s1 = [(False, False)] if "S1" in retirees else list(dict.fromkeys([(direct, pac), (direct, False), (False, False)]))
-    choix = [(a, b, c, e) for (a, b), c, e in product(choix_s1, [True, False] if "S2" not in retirees else [False], [True, False] if "S3" not in retirees else [False])]
-    # le montage complet d'abord ; sinon celui qui garde le plus de solutions, la PAC en dernier recours
-    choix.sort(key=lambda c: -(bool(c[0] or c[1]) + c[2] + c[3]) - 0.1 * c[1])
-    premier = None
-    for c in choix:
-        d = essayer(*c)
-        premier = premier or d
-        if not d.economie.refus and not _pac_perdante(d):
-            break
-    if d is not premier:
+    s2_oui, s3_oui = "S2" not in retirees, "S3" not in retirees
+    complet = (False, False, 0.0) if "S1" in retirees else (direct, pac, 0.0)
+    choix = (*complet, s2_oui, s3_oui)
+    premier = d = essayer(*choix)
+    if premier.economie.refus or _pac_perdante(premier):
+        montages = [complet, (False, False, 0.0)]
+        if "S1" not in retirees:
+            for a, b in dict.fromkeys([(direct, pac), (direct, False)]):
+                if a or b:
+                    montages += [(a, b, 0.0)] + ([(a, b, m3)] if 0 < (m3 := volume_possible(a, b)) < volume else [])
+        essais = [((*m, c, e), essayer(*m, c, e)) for m in dict.fromkeys(montages) for c in {s2_oui, False} for e in {s3_oui, False}]
+        valables = [(c, y) for c, y in essais if not y.economie.refus and not _pac_perdante(y)]
+        # le plus grand gain ; à égalité, le montage le plus complet
+        choix, d = max(valables, key=lambda z: (round(z[1].economie.totaux["economie"].v, 2), len(z[1].site.conception), z[0][1]))
         echecs = {i: _raison(premier.resultats, i) or _raison(premier.resultats, "bilan") for i in ("S1", "S2", "S3")}
         if perte := _pac_perdante(premier):
             echecs["S1"] = f"à ces prix, l'électricité de la PAC coûterait {perte:.0f} € de plus par an que le gaz évité"
+            if (prime := premier.economie.totaux["prime"].v - d.economie.totaux["prime"].v) > 0:
+                echecs["S1"] += f". La garder donnerait environ {prime:.0f} € de prime en plus, versés une seule fois et sous réserve : à comparer"
         gardees = {s.id for s in d.site.conception}
         for i in ("S1", "S2", "S3"):
             if i not in gardees and i not in retirees:
-                retirees[i] = echecs[i]
-        if "S1" in gardees and pac and not c[1]:
+                retirees[i] = echecs[i] or "le gain annuel est plus grand sans elle"
+        if "S1" in gardees and pac and not choix[1]:
             retirees["PAC de S1"] = echecs["S1"]
     if "S1" in retirees:
         retirees.pop("PAC de S1", None)
+    remarque = (f"S1 ne chauffe que {choix[2]:g} des {volume:g} m3 d'eau par jour : le groupe froid ne peut pas en chauffer plus avec ce montage. "
+                "La vapeur chauffe le reste") if choix[2] else ""
     servent = {g.h for _, g in d.site.grandeurs()}
-    return Etude(d, retirees, _invraisemblances(v, froid), [(h, regle) for h, (_, regle) in REGLES.items() if h in servent or h == "H03"])
+    alertes = _invraisemblances(v, froid, "S2" not in retirees and usage == "procede_industriel", "S3" not in retirees)
+    return Etude(d, retirees, alertes, remarque, [(h, regle) for h, (_, regle) in REGLES.items() if h in servent or h == "H03"])

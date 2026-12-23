@@ -39,7 +39,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
 | `__main__.py` | ligne de commande |
-| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, solutions qui échouent écartées avec la raison |
+| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, variante au plus grand gain annuel si le montage complet échoue (sans PAC, une partie de l'eau, ou sans une solution), avec la raison |
 | `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre ; second écran « Un autre site » avec `etudier_autre` |
 
 | Dossier | Contenu |
@@ -83,7 +83,7 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 | Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
 | Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
 | Autre site : aucune fourchette, exemple de départ fictif (brasserie) | les plages sont propres à chaque site ; rien ne doit passer pour un cas réel |
-| Une erreur sur S3 bloque aussi S1 et S2 (cas livré). Pour un site saisi, la solution en échec est écartée, avec la raison | l'outil ne chiffre pas un ensemble incohérent |
+| Une erreur sur S3 bloque aussi S1 et S2 (cas livré). Pour un site saisi, l'outil garde la meilleure variante qui tient, avec la raison | l'outil ne chiffre pas un ensemble incohérent |
 
 ## 6. Hypothèses et fiabilité
 Le registre complet est `hypotheses.csv` : valeur, unité, niveau, source, action. Niveau A : texte officiel ou table de référence. B : source publiée. C : hypothèse d'ingénieur. **39 hypothèses entrent dans les totaux : 3 A, 5 B, 31 C.**
@@ -123,7 +123,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 4. **Investissements** non chiffrés. Tranche de prix du gaz et de l'électricité du site non trouvée.
 5. **Taille de l'échangeur S2** (35 kW) à reprendre ou à justifier : décision de Mehdi.
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
-7. **Autre site, points connus non traités** : usage « procédé » retenu pour S2 même si l'eau sanitaire domine (prime jusqu'à 1,7 fois trop haute) ; S1 retirée en entier si le groupe froid est trop petit, sans couverture partielle ; PAC retirée pour une petite perte annuelle sans comparer à la prime perdue ; pas d'alerte pour un rendement trop bas face aux fumées, ni pour un EER élevé mais sous le maximum théorique.
+7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,10 près, EER à 75 % de Carnot).
 
 ## 9. Pièges déjà rencontrés
 - **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.
