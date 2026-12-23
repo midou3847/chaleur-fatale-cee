@@ -81,6 +81,8 @@ def test_classement(s):
     assert [x.plage.id for x in s.classement("economie")][:4] == ["H50", "H06", "H33", "H40"]
     a = [x.amplitude("economie") for x in s.classement("economie")]
     assert a == sorted(a, reverse=True)
+    h41 = next(x for x in s.variations if x.plage.id == "H41")             # +1 062 d'un côté, -4 256 de l'autre
+    assert h41.amplitude("economie") == pytest.approx(-h41.effets["haut"].economie) and h41.amplitude("economie") > 4000
 
 
 def test_fourchette_sur_les_seules_incertitudes(tmp_path):
