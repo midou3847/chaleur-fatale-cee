@@ -142,9 +142,9 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
     t = eco.totaux
     euros, co2 = t["economie"].v, t["co2_evite"].v
     part = f", soit {nombre(t['part_gaz'].v, 1)} % du gaz de la chaufferie" if "part_gaz" in t else ""
-    out += ["**Le projet " + (f"économise environ {environ(euros)} € par an" if euros >= 0 else f"coûte environ {environ(-euros)} € de plus par an")
-            + " et " + (f"évite environ {environ(co2)} t de CO₂ par an" if co2 >= 0 else f"émet environ {environ(-co2)} t de CO₂ de plus par an")
-            + f".** Il évite environ {environ(t['gaz_evite'].v)} MWh PCI de gaz par an{part}. " + _phrase_prime(d), ""]
+    out += ["**Le projet " + (f"économiserait environ {environ(euros)} € par an" if euros >= 0 else f"coûterait environ {environ(-euros)} € de plus par an")
+            + " et " + (f"éviterait environ {environ(co2)} t de CO₂ par an" if co2 >= 0 else f"émettrait environ {environ(-co2)} t de CO₂ de plus par an")
+            + f".** Il éviterait environ {environ(t['gaz_evite'].v)} MWh PCI de gaz par an{part}. " + _phrase_prime(d), ""]
     lignes = []
     for sol in d.site.conception:
         c, ev = eco[sol.id], evs.get(sol.id)
@@ -186,7 +186,7 @@ def _alertes_sensibilite(d: Dossier, s: Sensibilite) -> list[str]:
     incertaines = [v for v in s.classement("economie") if v.plage.nature == "incertitude" and v.amplitude("economie") >= 0.5][:3]
     if incertaines:
         bas, haut = _bornes(s, base)
-        pire = f" ; environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" if s.extremes else ""
+        pire = f" ; environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" + (f" ; dans ce cas, {fr(s.pire)}" if s.pire else "") if s.extremes else ""
         premieres = ", ".join(f"{d.registre[v.plage.id].parametre} [{v.plage.id}]" for v in incertaines)
         out += [f"- **Fourchette :** plutôt entre {bas} et {haut} € par an, si les erreurs sur les données se compensent en partie{pire} "
                 "(partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : "

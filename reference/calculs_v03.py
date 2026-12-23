@@ -15,9 +15,13 @@ def cop_min_137(dT, t_sortie_cond=50):
     assert t_sortie_cond <= 100
     return table[min(max(int(dT + 1e-9), 30), 70)]
 
-def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50, t_eau=13, t_appoint=18):
+CAS_ACTUEL = {"t_pac": 45, "t_eau": 13, "t_appoint": 18}          # v0.6 [H65 H41 H49]
+
+
+def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50, t_eau=10, t_appoint=15):
     """t_pac : sortie condenseur de la PAC [H65]. 50 °C = v0.3 ; 45 °C = v0.4 (conception retenue).
-    t_eau, t_appoint : eau de réseau [H41] et eau d'appoint [H49]. 13 et 18 °C = v0.6 ; 10 et 15 °C jusqu'à la v0.5."""
+    t_eau, t_appoint : eau de réseau [H41] et eau d'appoint [H49]. 10 et 15 °C jusqu'à la v0.5.
+    Sans argument : conception v0.3. Cas actuel : calculer(0.55, **CAS_ACTUEL)."""
     r = {}
     # 1. Temps [H03 H04 H05]
     r["jours"] = 48 * 5 - 8

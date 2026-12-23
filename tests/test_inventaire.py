@@ -9,7 +9,7 @@ from chaleurfatale.site import charger_site
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "reference"))
-from calculs_v03 import calculer  # noqa: E402
+from calculs_v03 import CAS_ACTUEL, calculer  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +20,7 @@ def inv():
 
 @pytest.fixture(scope="module")
 def ref():
-    return calculer()
+    return calculer(**CAS_ACTUEL)
 
 
 def test_calendrier(inv, ref):

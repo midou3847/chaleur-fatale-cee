@@ -14,7 +14,7 @@ from chaleurfatale.site import valider_site
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 CAS = RACINE / "cas" / "laiterie_du_val"
 sys.path.insert(0, str(RACINE / "reference"))
-from calculs_v03 import calculer  # noqa: E402
+from calculs_v03 import CAS_ACTUEL, calculer  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +35,7 @@ def res(brut):
 
 @pytest.fixture(scope="module")
 def ref():
-    return calculer(0.55, t_pac=45)
+    return calculer(0.55, **CAS_ACTUEL)
 
 
 # ------------------------------------------------------------ non-régression

@@ -17,7 +17,7 @@ from chaleurfatale.site import DonneesInvalides, valider_site
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 CAS = RACINE / "cas" / "laiterie_du_val"
 sys.path.insert(0, str(RACINE / "reference"))
-from calculs_v03 import calculer  # noqa: E402
+from calculs_v03 import CAS_ACTUEL, calculer  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -48,7 +48,7 @@ def eco(brut):
 # ------------------------------------------------------------ non-régression
 
 def test_identique_a_la_reference(eco):
-    ref = calculer(0.55, t_pac=45)
+    ref = calculer(0.55, **CAS_ACTUEL)
     for sol, suffixe in (("S1", "pac"), ("S2", "comp"), ("S3", "eco")):
         c = eco[sol]
         assert c.gaz_evite.v == pytest.approx(ref[f"gaz_evite_{suffixe}_MWh"], rel=1e-12)
@@ -167,7 +167,7 @@ def test_ligne_de_commande(tmp_path, capsys, fiche):
 # ------------------------------------------------------------ corrections après la relecture indépendante du module 5
 
 def test_recuperation_d_appoint_avant_la_chaine_refusee(brut):
-    """S2 avant S1 garderait un appoint de 27,7 kW alors que S1 le ramène à 25,3 : total surévalué de 698 €/an."""
+    """S2 avant S1 garderait un appoint de 25,6 kW alors que S1 le ramène à 23,6 : total surévalué de 591 €/an."""
     with pytest.raises(DonneesInvalides, match="S2.*à placer après S1"):
         lancer(brut, lambda d, g: d["conception"].insert(0, d["conception"].pop(1)))
 

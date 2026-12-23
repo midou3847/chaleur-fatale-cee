@@ -108,6 +108,7 @@ class Sensibilite:
     suiveuses: list[str] = field(default_factory=list)            # sans plage propre : ne varient qu'avec une autre
     extremes: tuple[float, float] | None = None                   # économie si toutes les incertitudes jouent contre, puis pour ;
                                                                   # None si l'un des deux cas n'est pas chiffrable
+    pire: str = ""                                                # ce qui bascule quand toutes les incertitudes jouent contre
 
     def classement(self, cle: str) -> list[Variation]:
         return sorted(self.variations, key=lambda v: (-v.amplitude(cle), v.plage.id))
@@ -272,20 +273,22 @@ def _ensemble(d: Dossier, *bouts: Bout) -> dict[str, float | str]:
     return valeurs
 
 
-def _extremes(d: Dossier, variations: list[Variation]) -> tuple[float, float] | None:
-    """Économie annuelle quand chaque incertitude prend son bout le plus défavorable, puis le plus favorable."""
-    sorties = []
+def _extremes(d: Dossier, variations: list[Variation]) -> tuple[tuple[float, float] | None, str]:
+    """Économie annuelle quand chaque incertitude prend son bout le plus défavorable, puis le plus favorable ;
+    et ce qui bascule dans le premier cas."""
+    sorties, textes = [], []
     for sens in (-1, 1):
         bouts = []
         for v in variations:
             e = max(v.effets.values(), key=lambda e: sens * (e.economie or 0.0))
             if v.plage.nature == "incertitude" and sens * (e.economie or 0.0) > 0:
                 bouts.append(e.bout)
-        _, x = _etat(d, _ensemble(d, *bouts))
+        texte, x = _etat(d, _ensemble(d, *bouts))
+        textes.append(texte)
         if x is None or x.economie.refus:
-            return None
+            return None, textes[0]
         sorties.append(x.economie.totaux["economie"].v)
-    return sorties[0], sorties[1]
+    return (sorties[0], sorties[1]), textes[0]
 
 
 def _paires(d: Dossier, variations: list[Variation]) -> list[Paire]:
@@ -311,5 +314,6 @@ def analyser(d: Dossier) -> Sensibilite | None:
                   for p in plages]
     propres = {p.id for p in plages}
     suiveuses = {h for p in plages for b in (p.bas, p.haut) if b for h in b.valeurs} - propres
+    extremes, pire = _extremes(d, variations)
     return Sensibilite(variations, _paires(d, variations), sorted((variables | set(HYPOTHESES_DE_METHODE)) - propres - suiveuses), sorted(suiveuses),
-                       _extremes(d, variations))
+                       extremes, pire)

@@ -184,6 +184,7 @@ def test_extremes_recalcules(d, tmp_path):
     s = petite_analyse(tmp_path, "H50,incertitude,51.4,77.2,,,x", "H40,incertitude,30,,,,x", "H06,choix,,6,,,x")
     x = refaire(d, {"H50": 51.4, "H40": 30.0}).economie.totaux["economie"].v
     assert s.extremes == pytest.approx((x, refaire(d, {"H50": 77.2}).economie.totaux["economie"].v))
+    assert s.pire == ""
 
 
 def test_non_testees(s):
@@ -232,7 +233,7 @@ def test_partie_7(d, s):
     tete, p7 = n.split("## 2.")[0], n.split("## 7. Sensibilité")[1].split("## 8.")[0]
     bas, haut = s.fourchette("economie")
     assert f"entre {environ(48308.89 - bas, 2)} et {environ(48308.89 + haut, 2)} € par an, si les erreurs" in tete
-    assert f"environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" in tete and "ce n'est donc pas un minimum" in tete
+    assert f"environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet ; dans ce cas, IND-UT-137 refusée pour S1 (COP annuel) (partie 7)" in tete and "ce n'est donc pas un minimum" in tete
     assert "À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière" in tete and "[H06]" not in tete.split("À vérifier")[1]
     assert "| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -10 423 | 77,2 €/MWh PCS HT | +10 423 |" in p7
     assert p7.index("| H50, prix gaz") < p7.index("| H33, charge") < p7.index("| H40, eau")

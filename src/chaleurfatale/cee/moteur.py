@@ -173,7 +173,9 @@ def _ind_ut_137(ev: EvaluationCEE, f: Fiche, sol: ChaineEauChaude, r: Resultat, 
                        f" ; au plus {marge_aux.v:.2f} kW d'auxiliaires en plus", r[cle], g("COP_si_pompe_entiere"), e.raccordement_source)
         entier = g("COP_si_pompe_entiere").v
         if entier < mini <= cop.v:
-            ev.alertes.append(f"prime perdue si l'administration compte la pompe existante en entier : COP {entier:.2f} pour {mini:g} exigé")
+            ev.alertes.append(f"prime perdue si l'administration compte la pompe existante en entier : COP {entier:.2f} pour {mini:g} exigé"
+                              + (f". Comptée au prorata du débit, COP {r[cle].v:.2f} : la marge n'est plus que de {100 * (r[cle].v / mini - 1):.0f} %"
+                                 if e.raccordement_source.v == "decouple" and r[cle].v >= mini else ""))
     else:
         ev.a_justifier("pompe existante côté source", "aucune pompe décrite pour cette source : si elle alimente l'évaporateur, "
                        f"l'ajouter aux auxiliaires (au plus {marge_aux.v:.2f} kW en plus)")

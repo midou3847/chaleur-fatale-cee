@@ -7,7 +7,7 @@ Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE
 
 ## 1. Résultat
 
-**Le projet économise environ 48 300 € par an et évite environ 173 t de CO₂ par an.** Il évite environ 728 MWh PCI de gaz par an, soit 13,8 % du gaz de la chaufferie. Les primes CEE atteindraient environ 22 600 €, versés une seule fois, sous réserve et avant la part du délégataire.
+**Le projet économiserait environ 48 300 € par an et éviterait environ 173 t de CO₂ par an.** Il éviterait environ 728 MWh PCI de gaz par an, soit 13,8 % du gaz de la chaufferie. Les primes CEE atteindraient environ 22 600 €, versés une seule fois, sous réserve et avant la part du délégataire.
 
 | Solution | Gaz évité (MWh PCI/an) | Économie (€/an) | CO₂ évité (t/an) | Prime (€, une fois) | Fiche CEE |
 |---|---|---|---|---|---|
@@ -26,12 +26,12 @@ Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui rest
 - **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle, et plus rien n'est chiffré.
 - **Fiabilité des données :** 39 hypothèses entrent dans ces totaux, dont 31 de niveau C (hypothèse d'ingénieur), 5 de niveau B et 3 de niveau A (annexe).
 - **Dossier CEE :** 18 points restent à justifier (partie 5).
-- **Fourchette :** plutôt entre 33 000 et 64 000 € par an, si les erreurs sur les données se compensent en partie ; environ 17 000 € si toutes jouent contre le projet (partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : ce n'est donc pas un minimum. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
+- **Fourchette :** plutôt entre 33 000 et 64 000 € par an, si les erreurs sur les données se compensent en partie ; environ 17 000 € si toutes jouent contre le projet ; dans ce cas, IND-UT-137 refusée pour S1 (COP annuel) (partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : ce n'est donc pas un minimum. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
 - **Prime fragile :** deux données défavorables ensemble peuvent suffire à faire refuser une fiche, par exemple H16 à 33 °C et H62 à 0,45 (partie 7).
 - **Alerte :** S1 suppose que le groupe froid condense déjà à 38 °C [H14]. Si le site est en HP flottante, déduire le surcoût électrique du groupe froid.
 - **Alerte CEE, S1, S2 :** statut de la fiche vérifié le 20/12/2026 : à revérifier au Journal officiel avant l'engagement.
 - **Alerte CEE, S1 :** condition II.3 j tenue par la seule recirculation : l'eau arrive à 30 °C, sous les 35 °C de la source. La fiche ne dit pas si ce montage est admis : prime perdue si l'administration le refuse.
-- **Alerte CEE, S1 :** prime perdue si l'administration compte la pompe existante en entier : COP 3,08 pour 5,9 exigé.
+- **Alerte CEE, S1 :** prime perdue si l'administration compte la pompe existante en entier : COP 3,08 pour 5,9 exigé. Comptée au prorata du débit, COP 6,15 : la marge n'est plus que de 4 %.
 - **Non compté :** l'investissement : l'outil ne donne donc aucun temps de retour.
 - **Non compté :** l'entretien, les petites pompes des échangeurs et la perte de charge des fumées.
 - **Non compté :** le stockage d'eau chaude et ses pertes : le calcul étale le besoin de la journée sur toutes les heures de production.
@@ -407,7 +407,7 @@ Couples avec au moins un choix, donc à éviter par la conception :
 | H37 | incertitude | 102 °C (avec H38 = 428 kJ/kg) | 105 °C | 110 °C (avec H38 = 461 kJ/kg) | température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables) |
 | H39 | choix | 50 °C | 55 °C | 60 °C | 60 °C est la limite permise par une source à 65 °C |
 | H40 | incertitude | 30 m3/jour (avec H63 = 1,14 kW) | 40 m3/jour | 50 m3/jour (avec H63 = 1,84 kW) | un quart de plus ou de moins, sans ratio sourcé (il faudrait la production en tonnes) ; les pompes de la PAC suivent |
-| H41 | incertitude | 10 °C (avec H49 = 15 °C) | 13 °C | 15 °C (avec H49 = 20 °C) | air à 12,7 °C en moyenne à Nantes (climat_mensuel.csv) ; 10 °C est l'ancienne valeur, bornes sans source ; l'eau d'appoint suit |
+| H41 | incertitude | 10 °C (avec H49 = 15 °C) | 13 °C | 15 °C (avec H49 = 20 °C) | air à 12,7 °C en moyenne à Nantes (climat_mensuel.csv) ; 10 °C, l'ancienne valeur, est la borne favorable au projet ; bornes sans source ; l'eau d'appoint suit |
 | H42 | incertitude | 2 m3/jour (avec H63 = 1,46 kW) | 3 m3/jour | 5 m3/jour (avec H63 = 1,56 kW) | 15 à 40 L par personne ; les pompes de la PAC suivent |
 | H44 | incertitude | 50 % | 69 % | 85 % | part de vapeur consommée directement par le procédé |
 | H47 | choix | 55 °C | 60 °C | 65 °C | selon le nettoyage |
@@ -427,7 +427,7 @@ Couples avec au moins un choix, donc à éviter par la conception :
 | H66 | choix | 30 °C (avec H63 = 1,13 kW) | 32 °C | 33 °C (avec H63 = 1,94 kW) | choix de conception ; moins la source se refroidit, plus il faut de débit |
 | H67 | choix | 1 (avec H63 = 1,29 kW) | 2 | 3 (avec H63 = 1,69 kW) | choix de conception ; la pompe de recirculation suit |
 | H68 | choix | 25 °C (avec H63 = 1,79 kW) | 30 °C |  | plus haut, le pincement n'est plus tenu ; la PAC chauffe davantage et ses pompes suivent |
-| H69 | choix | 28 kW | 35 kW | 40 kW | tailles voisines ; la règle de 1,25 donne 31,6 kW après S1 |
+| H69 | choix | 28 kW | 35 kW | 40 kW | tailles voisines ; la règle de 1,25 donne 29,5 kW après S1 |
 | H74 | incertitude | chauffage ou ecs | procede industriel |  | autre lecture de la fiche IND-UT-103, à trancher par un délégataire |
 | H75 | choix | piquage direct | decouple |  | sans bouteille de découplage, la pompe existante compte dans le COP |
 
@@ -483,17 +483,17 @@ Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans l
 | H38 | enthalpie eau alimentaire à 105 °C | 440 kJ/kg | A | tables vapeur (IAPWS-IF97) | citer la table utilisée | économie, CO₂, contrôle du montage, condition CEE |
 | H39 | T cible préchauffage eau d'appoint chaudière | 55 °C | C | choix du cas (reste sous la T de bâche H37) |  | économie, CO₂, contrôle du montage, condition CEE |
 | H40 | eau de nettoyage | 40 m3/jour | C | estimation | ratio L d'eau / kg produit | économie, CO₂, prime, contrôle du montage, condition CEE |
-| H41 | T eau de réseau | 13 °C | C | proche de la moyenne de l'air à Nantes, 12,7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, trop froid | mesurer sur site ou demander à l'exploitant du réseau | économie, CO₂, contrôle du montage, condition CEE |
+| H41 | T eau de réseau | 13 °C | C | proche de la moyenne de l'air à Nantes, 12,7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, sans doute trop froid en moyenne annuelle | mesurer sur site ou demander à l'exploitant du réseau | économie, CO₂, contrôle du montage, condition CEE |
 | H42 | ECS vestiaires | 3 m3/jour | C | 120 pers. × 25 L |  | économie, CO₂, prime, contrôle du montage, condition CEE |
 | H44 | retour de condensats (donnée primaire) | 69 % | C | choix du cas ; l'appoint en découle (~0,6 m3/h) | plage typique industrie laitière à sourcer | économie, CO₂, contrôle du montage, condition CEE |
 | H45 | marge de pointe échangeur compresseur | 1,25 | C | règle de dimensionnement interne | profil horaire d'appoint | condition CEE |
 | H46 | volume ballon tampon | 20 m3 | C | NEP tirant ~20 m3 en fin de poste | dimensionner avec un profil horaire | information |
 | H47 | T cible eau de nettoyage et ECS | 60 °C | C | choix du cas |  | contrôle du montage |
 | H48 | taux d'appoint proportionnel au débit vapeur | oui | C | hypothèse : pertes de condensats proportionnelles | dépend de l'endroit des pertes | économie, CO₂, contrôle du montage, condition CEE |
-| H49 | T eau d'appoint chaudière avant préchauffage | 18 °C | C | eau adoucie stockée en local, 5 K de plus que le réseau (H41) | mesurer sur site | économie, CO₂, contrôle du montage, condition CEE |
+| H49 | T eau d'appoint chaudière avant préchauffage | 18 °C | C | eau adoucie stockée en local, 5 K de plus que le réseau (H41), écart sans source | mesurer sur site | économie, CO₂, contrôle du montage, condition CEE |
 | H50 | prix gaz industriel | 64,3 €/MWh PCS HT | B | SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA | chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an) | économie |
 | H51 | prix électricité industrielle | 150 €/MWh | B | SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA comprises | prendre la tranche du site : 204,9 €/MWh de 0,02 à 0,5 GWh/an, 72,2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES | économie |
-| H52 | prix CEE classique | 8,88 €/MWh cumac | B | C2E Market, moyenne au comptant de novembre 2026 ; prix de marché, le bénéficiaire en touche une partie | prix effectif à négocier avec le délégataire | prime |
+| H52 | prix CEE classique | 8,88 €/MWh cumac | B | moyenne de novembre 2026, lue chez Opéra Énergie qui cite Emmy (prix moyen pondéré) ; une autre lecture l'attribue à C2E Market (comptant). Aucune des deux n'a été ouverte. Le bénéficiaire en touche une partie | prix effectif à négocier avec le délégataire | prime |
 | H53 | rapport PCS/PCI gaz naturel | 1,11 | C | valeur conventionnelle | citer la source | économie |
 | H54 | facteur CO2 gaz | 0,239 kgCO2e/kWh PCI | B | Base Empreinte ADEME, gaz naturel, France, 2022, amont et combustion, par kWh PCI (lu dans deux documents qui la citent) | ouvrir la fiche officielle sur la Base Empreinte | CO₂ |
 | H55 | facteur CO2 électricité | 0,052 kgCO2e/kWh | B | mix moyen France 2024, Base Empreinte ADEME (sources secondaires) | ouvrir la fiche officielle sur la Base Empreinte | CO₂ |
@@ -509,7 +509,7 @@ Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans l
 | H66 | source PAC refroidie de 35 à 32 °C | 32 °C | C | choix de conception v0.3 (débit source plus fort) |  | économie, CO₂, prime, contrôle du montage, condition CEE |
 | H67 | taux de recirculation boucle condenseur PAC | 2 | C | choix de conception ; en v0.4 (sortie 45 °C) un taux de 2 donne une entrée à 40 °C ; condition j tenue au-dessus de 0,5 |  | condition CEE |
 | H68 | T sortie échangeur direct (préchauffage) | 30 °C | C | T boucle condenseur 35 °C (H16) moins pincement 5 K (H61) |  | économie, CO₂, prime, contrôle du montage, condition CEE |
-| H69 | puissance plaquée échangeur compresseur | 35 kW | C | 1,25 (H45) × besoin d'appoint avant projet 27,7 kW, arrondi | dimensionnement fournisseur | économie, CO₂, prime, contrôle du montage, condition CEE |
+| H69 | puissance plaquée échangeur compresseur | 35 kW | C | taille fixée quand le besoin d'appoint était de 27,7 kW (eau à 10 °C). Avec l'eau à 13 °C, 1,25 (H45) × 25,6 kW avant projet = 32,0 kW : 35 est généreux, et la prime de S2 suit la plaque | dimensionnement fournisseur ; reprendre la taille au plus près de 1,25 × besoin | économie, CO₂, prime, contrôle du montage, condition CEE |
 | H74 | usage CEE de la chaleur du compresseur (IND-UT-103) | procede_industriel | C | lecture du projet : l'eau d'appoint alimente la vapeur du procédé ; classée en chauffage ou ECS, la prime passe de 896 à 525 MWh cumac | à confirmer par un délégataire CEE | prime, condition CEE |
 | H75 | raccordement de l'évaporateur à la boucle du condenseur | decouple | C | choix de conception du 22/12/2026 : bouteille de découplage et pompe dédiée ; la pompe existante H28 est exclue du COP (lecture) | à confirmer par un délégataire CEE | prime, condition CEE |
 | H76 | fluide frigorigène de la PAC | R1234ze(E) | C | choix de conception : PRG très bas (H64) | à confirmer avec le fabricant : la Carrier 61XWH-ZE limite la sortie évaporateur à 25 °C (ici 32) ; la 61XWHHZE accepte 20 à 55 °C mais semble bien trop puissante | condition CEE |

@@ -18,7 +18,7 @@ from chaleurfatale.site import DonneesInvalides, valider_site
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 CAS = RACINE / "cas" / "laiterie_du_val"
 sys.path.insert(0, str(RACINE / "reference"))
-from calculs_v03 import calculer  # noqa: E402
+from calculs_v03 import CAS_ACTUEL, calculer  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -53,7 +53,7 @@ def pac(d):
 # ------------------------------------------------------------ cas de référence
 
 def test_kwh_cumac_identiques_a_la_reference(brut):
-    evs, ref = lancer(brut), calculer(0.55, t_pac=45)
+    evs, ref = lancer(brut), calculer(0.55, **CAS_ACTUEL)
     assert evs["S1"].kWh_cumac.v == pytest.approx(ref["CEE_137_MWhc"] * 1000, rel=1e-12)
     assert evs["S1"].calculs["rendement_min"].v == pytest.approx(ref["eta_min"], rel=1e-12)
     assert evs["S2"].kWh_cumac.v == ref["CEE_103_MWhc"] * 1000 == 896000       # 35 kW plaqués, pas 25 kW couverts
@@ -197,6 +197,12 @@ def test_mode_cee_coherent_avec_les_horaires_et_le_registre(brut, mode, extrait)
 def test_103_refusee_si_rien_n_est_recupere(brut):
     s2 = lancer(brut, lambda d, g: g(d["equipements"][2], "retour_condensats", 100))["S2"]
     assert "montage physiquement valide" in refus(s2) and s2.kWh_cumac is None
+
+
+def test_137_marge_si_pompe_au_prorata(brut):
+    """COP 6,147 pour 5,9 : la marge qui reste si l'administration compte la pompe existante au prorata est affichée."""
+    alerte, = [a for a in lancer(brut)["S1"].alertes if "en entier" in a]
+    assert "COP 3.08 pour 5.9 exigé" in alerte and "Comptée au prorata du débit, COP 6.15 : la marge n'est plus que de 4 %" in alerte
 
 
 def test_103_surdimensionnement_a_justifier(brut):

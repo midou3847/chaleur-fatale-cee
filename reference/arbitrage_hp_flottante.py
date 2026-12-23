@@ -30,7 +30,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from calculs_v03 import calculer  # noqa: E402
+from calculs_v03 import CAS_ACTUEL, calculer  # noqa: E402
 
 K = 273.15
 CAS = pathlib.Path(__file__).resolve().parent.parent / "cas" / "laiterie_du_val"
@@ -78,7 +78,7 @@ def surcouts(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3712):
 
 
 def gain_direct_flottant(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3712, h_jour=16,
-                         m3_jour=43.0, pincement_cond=3.0, pincement_ech=5.0, t_eau=13.0):
+                         m3_jour=43.0, pincement_cond=3.0, pincement_ech=5.0, t_eau=CAS_ACTUEL["t_eau"]):
     """Variante FLOTTANTE : échangeur direct seul sur une boucle qui suit la condensation. €/an de gaz évité.
     T_boucle = Tc_flot - 3 K [H60] ; sortie = min(30 °C, T_boucle - 5 K) [H61] ; eau froide t_eau = 13 °C [H41]."""
     cp = 4.186 / 3.6
@@ -91,8 +91,8 @@ def gain_direct_flottant(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3
     return q / 0.88 * 64.3 * 1.11                                                     # [H31 H50 H53]
 
 
-def bilan(eta_pac=0.55, t_pac=45, **kw):
-    r = calculer(eta_pac, t_pac=t_pac)
+def bilan(eta_pac=0.55, **kw):
+    r = calculer(eta_pac, **CAS_ACTUEL)
     s_prod, s_hors = surcouts(h_prod_an=r["h_prod"], **kw)
     gain_s1 = r["eco_pac_EUR"]                                       # direct + PAC, net de l'électricité PAC
     prime_an = r["prime_137_EUR"] / DUREE_VIE_137

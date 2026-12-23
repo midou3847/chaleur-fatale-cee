@@ -2,6 +2,9 @@
 # Version 0.4 du 2026-12-22, issue de la v0.3 : corrections après la vérification indépendante (condition j d'IND-UT-137,
 # jours fériés, appoint dépendant de la vapeur, registre complété). Chaque valeur renvoie à hypotheses.csv [Hxx].
 
+# ATTENTION : document d'époque. Depuis la v0.6, l'eau de réseau est à 13 °C [H41] et l'eau d'appoint à 18 °C [H49],
+# au lieu de 10 et 15 °C ici. Le cas à jour est cas/laiterie_du_val/site.yaml.
+
 site:
   nom: "Laiterie du Val (fictive)"
   activite: "Fabrication de yaourts et desserts lactés"

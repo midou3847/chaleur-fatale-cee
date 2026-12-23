@@ -143,7 +143,7 @@ def test_projet_perdant_n_est_pas_presente_comme_un_gain(tmp_path):
                                  ("site.yaml", "{v: 0.052, u: kgCO2e/kWh, h: H55}", "{v: 30, u: kgCO2e/kWh, h: H55}"),
                                  ("hypotheses.csv", "facteur CO2 électricité,0.052", "facteur CO2 électricité,30"))))
     tete = montants(n)
-    assert "coûte environ 20 900 € de plus par an" in tete and "émet environ 555 t de CO₂ de plus par an" in tete
+    assert "coûterait environ 20 900 € de plus par an" in tete and "émettrait environ 555 t de CO₂ de plus par an" in tete
     assert "économise" not in tete.split("|")[0]
     assert "S1 économie annuelle négative" in tete and "dont étage 2 (PAC), économie négative" in tete and "S1 augmente" in tete
 

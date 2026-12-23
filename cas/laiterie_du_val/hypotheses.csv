@@ -35,17 +35,17 @@ H37,T eau de bâche,105,°C,C,valeur usuelle dégazeur thermique,
 H38,enthalpie eau alimentaire à 105 °C,440,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
 H39,T cible préchauffage eau d'appoint chaudière,55,°C,C,choix du cas (reste sous la T de bâche H37),
 H40,eau de nettoyage,40,m3/jour,C,estimation,ratio L d'eau / kg produit
-H41,T eau de réseau,13,°C,C,"proche de la moyenne de l'air à Nantes, 12.7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, trop froid",mesurer sur site ou demander à l'exploitant du réseau
+H41,T eau de réseau,13,°C,C,"proche de la moyenne de l'air à Nantes, 12.7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, sans doute trop froid en moyenne annuelle",mesurer sur site ou demander à l'exploitant du réseau
 H42,ECS vestiaires,3,m3/jour,C,120 pers. x 25 L,
 H44,retour de condensats (donnée primaire),69,%,C,choix du cas ; l'appoint en découle (~0.6 m3/h),plage typique industrie laitière à sourcer
 H45,marge de pointe échangeur compresseur,1.25,-,C,règle de dimensionnement interne,profil horaire d'appoint
 H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner avec un profil horaire
 H47,T cible eau de nettoyage et ECS,60,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
-H49,T eau d'appoint chaudière avant préchauffage,18,°C,C,"eau adoucie stockée en local, 5 K de plus que le réseau (H41)",mesurer sur site
+H49,T eau d'appoint chaudière avant préchauffage,18,°C,C,"eau adoucie stockée en local, 5 K de plus que le réseau (H41), écart sans source",mesurer sur site
 H50,prix gaz industriel,64.3,€/MWh PCS HT,B,"SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA",chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an)
 H51,prix électricité industrielle,150,€/MWh,B,"SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA comprises","prendre la tranche du site : 204.9 €/MWh de 0.02 à 0.5 GWh/an, 72.2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES"
-H52,prix CEE classique,8.88,€/MWh cumac,B,"C2E Market, moyenne au comptant de novembre 2026 ; prix de marché, le bénéficiaire en touche une partie",prix effectif à négocier avec le délégataire
+H52,prix CEE classique,8.88,€/MWh cumac,B,"moyenne de novembre 2026, lue chez Opéra Énergie qui cite Emmy (prix moyen pondéré) ; une autre lecture l'attribue à C2E Market (comptant). Aucune des deux n'a été ouverte. Le bénéficiaire en touche une partie",prix effectif à négocier avec le délégataire
 H53,rapport PCS/PCI gaz naturel,1.11,-,C,valeur conventionnelle,citer la source
 H54,facteur CO2 gaz,0.239,kgCO2e/kWh PCI,B,"Base Empreinte ADEME, gaz naturel, France, 2022, amont et combustion, par kWh PCI (lu dans deux documents qui la citent)",ouvrir la fiche officielle sur la Base Empreinte
 H55,facteur CO2 électricité,0.052,kgCO2e/kWh,B,"mix moyen France 2024, Base Empreinte ADEME (sources secondaires)",ouvrir la fiche officielle sur la Base Empreinte
@@ -61,7 +61,7 @@ H65,T sortie PAC (finition vapeur ensuite jusqu'à H47),45,°C,C,choix de concep
 H66,source PAC refroidie de 35 à 32 °C,32,°C,C,choix de conception v0.3 (débit source plus fort),
 H67,taux de recirculation boucle condenseur PAC,2,-,C,choix de conception ; en v0.4 (sortie 45 °C) un taux de 2 donne une entrée à 40 °C ; condition j tenue au-dessus de 0.5,
 H68,T sortie échangeur direct (préchauffage),30,°C,C,T boucle condenseur 35 °C (H16) moins pincement 5 K (H61),
-H69,puissance plaquée échangeur compresseur,35,kW,C,"1.25 (H45) x besoin d'appoint avant projet 27.7 kW, arrondi",dimensionnement fournisseur
+H69,puissance plaquée échangeur compresseur,35,kW,C,"taille fixée quand le besoin d'appoint était de 27.7 kW (eau à 10 °C). Avec l'eau à 13 °C, 1.25 (H45) x 25.6 kW avant projet = 32.0 kW : 35 est généreux, et la prime de S2 suit la plaque",dimensionnement fournisseur ; reprendre la taille au plus près de 1.25 x besoin
 H70,températures moyennes mensuelles du site (Nantes),climat_mensuel.csv,-,B,"Nantes-Bouguenais (station 44020001), normales 1991-2020, relais de données Météo-France",remplacer par des données horaires
 H71,écart entre la T moyenne des heures de production (5 h - 21 h) et la moyenne journalière,1.5,K,C,hypothèse d'ingénieur ; même écart retranché hors production,remplacer par des données horaires
 H72,approche air -> condensation (aéroréfrigérant + boucle + condenseur),12,K,C,hypothèse d'ingénieur ; fourchette de sensibilité 10 à 15 K,donnée constructeur aéroréfrigérant et condenseur
