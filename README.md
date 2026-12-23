@@ -42,6 +42,7 @@ cas/         cas d'étude : site.yaml, hypotheses.csv, plages.csv et note_de_cal
 src/         moteur (bibliothèque Python) et interface
 app.py       lance l'interface
 rapport/     rapport PDF court sur l'outil et le script qui l'écrit
+presentation/ page de présentation (HTML) et ses captures
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
 docs/        notes de conception par version, validation
