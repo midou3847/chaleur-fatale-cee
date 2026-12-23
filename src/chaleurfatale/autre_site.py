@@ -1,9 +1,9 @@
 """Étudie un autre site que le cas livré, à partir de ses données principales (puissances, températures, heures, volumes, prix).
 
 Le moteur vérifie un montage, il ne l'invente pas : ici, le montage du cas livré (S1, S2, S3) est repris et ses réglages sont
-déduits des données saisies par les règles simples de REGLES, écrites aussi dans le registre. Si le montage complet ne passe pas les
-contrôles du moteur, ou si sa PAC perd de l'argent, on garde la variante valable au plus grand gain annuel : sans PAC, avec une partie
-de l'eau seulement, ou sans une solution. La raison est toujours donnée. Tous les calculs sont ceux des modules 2 à 5.
+déduits des données saisies par les règles simples de REGLES, écrites aussi dans le registre. Plusieurs variantes sont calculées :
+montage complet, sans PAC, avec une partie de l'eau seulement, sans une solution. On garde la variante valable au plus grand gain annuel,
+et on dit pourquoi ; si elle n'a pas de PAC, le gain et la prime de la meilleure variante avec PAC sont donnés. Tous les calculs sont ceux des modules 2 à 5.
 
 Limites : une chaudière vapeur au gaz qui produit aussi l'eau chaude, au plus un groupe froid et un compresseur d'air,
 besoins pendant la production seulement. Pas d'analyse de sensibilité : ses plages sont propres à chaque site.
@@ -77,7 +77,7 @@ REGLES = {
 }
 # hypothèses gardées, mais dont le texte du registre parle du cas livré : (source, à faire)
 TEXTES = {
-    "H01": ("zone choisie par l'utilisateur", "sans effet en usage procédé"),
+    "H01": ("zone choisie par l'utilisateur", "ne compte que si la chaleur du compresseur sert au chauffage ou à l'eau sanitaire"),
     "H10": ("valeur du cas livré, sans effet sur le calcul", ""),
     "H13": ("valeur du cas livré, sans effet sur le calcul", ""),
     "H62": ("ordre de grandeur pour une PAC industrielle", "donnée fabricant à 5 à 10 points de fonctionnement"),
@@ -87,6 +87,7 @@ TEXTES = {
     "H76": ("choix de conception du cas livré : PRG très bas (H64)", "vérifier qu'une machine existe à ces températures"),
 }
 USAGES = {"procede_industriel": "procédé industriel", "chauffage_ou_ecs": "chauffage ou eau chaude sanitaire"}
+COP_DOUTEUX = 12                                   # au-delà, le rendement constant de la PAC [H62] n'est plus crédible
 T_VAPEUR_C = 184                                   # saturation à 11 bar abs, pression de l'enthalpie de vapeur H36
 MODES = ((24, 7, "3x8h_sans_arret_weekend"), (24, 0, "3x8h_avec_arret_weekend"), (16, 0, "2x8h"), (0, 0, "1x8h"))
 
@@ -133,7 +134,7 @@ def _invraisemblances(v: dict[str, float], froid: bool, s2_procede: bool, s3: bo
         out.append(f"un EER de {v['H12']:g} est peu plausible avec de l'eau à {v['H16']:g} °C au condenseur : il dépasse 75% du maximum théorique, "
                    f"{eer_max:.1f} pour un froid à 5 °C")
     attendu = 1 - (v["H32"] - 25) / 2250           # pertes par les fumées seules : 1 point par 22.5 K au-dessus de 25 °C
-    if v["H31"] > attendu + 0.03 or v["H31"] < attendu - 0.10:
+    if v["H31"] > attendu + 0.03 or v["H31"] < attendu - 0.15:
         out.append(f"un rendement de {v['H31']:g} est peu plausible avec des fumées à {v['H32']:g} °C : elles indiquent environ {attendu:.2f}, avant les autres pertes")
     if s3 and v["H32"] < T_VAPEUR_C:
         out.append(f"les fumées ({v['H32']:g} °C) sont plus froides que la vapeur (environ {T_VAPEUR_C} °C) : un économiseur existe sans doute déjà, et S3 ferait double emploi")
@@ -153,13 +154,6 @@ def _raison(resultats, id_: str) -> str:
         else:
             textes.append(f"{c.nom} : il faut {c.detail}")
     return " ; ".join(textes)
-
-
-def _pac_perdante(d: Dossier) -> float:
-    """Perte annuelle de l'étage PAC (€), 0 s'il est gagnant ou absent."""
-    if d.economie.refus:
-        return 0.0
-    return max(0.0, *(-c.v for s in d.economie.solutions for c in s.details.values() if "(PAC)" in c.nom), 0.0)
 
 
 def _deduire(v: dict[str, float], fixe) -> dict[str, float | str]:
@@ -240,17 +234,19 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
     textes = {"H01": zone, "H74": usage}
 
     def volume_possible(avec_direct: bool, avec_pac: bool) -> float:
-        """Eau (m3/j) que la source et le débit de sa boucle permettent de chauffer avec ce montage."""
+        """Eau (m3/j) que la source et le débit de sa boucle permettent de chauffer. L'échangeur direct et l'évaporateur sont en
+        parallèle : leurs débits s'ajoutent. L'échangeur rend l'eau de la boucle à 5 K au-dessus du réseau, au mieux."""
         fixe = lambda h: base.registre[h].valeur_lue()                      # noqa: E731
         P_cond, T_in = v["H11"] * v["H15"] * (1 + 1 / v["H12"]), x["H68"] if avec_direct else v["H41"]
         pris = CP_KWH_M3_K * (x["H68"] - v["H41"]) if avec_direct else 0.0                       # kW pris à la source par m3/h d'eau
-        debit = math.inf
+        debit = (x["H68"] - v["H41"]) / (v["H16"] - fixe("H61") - v["H41"]) if avec_direct else 0.0       # m3 de boucle par m3 d'eau
         if avec_pac:
             cop = fixe("H62") * cop_carnot_chaud(x["H65"], x["H66"], fixe("H60"))
             evaporateur = CP_KWH_M3_K * (x["H65"] - T_in) * (1 - 1 / cop)
             pris += evaporateur
-            debit = P_cond / (v["H16"] - v["H17"]) * (v["H16"] - x["H66"]) / evaporateur
-        return math.floor(min(P_cond / pris, debit) * v["H07"] * 100) / 100
+            debit += evaporateur / (CP_KWH_M3_K * (v["H16"] - x["H66"]))
+        boucle = P_cond / (CP_KWH_M3_K * (v["H16"] - v["H17"]))
+        return math.floor(min(P_cond / pris, boucle / debit) * v["H07"] * 100) / 100
 
     def monter(y: dict, avec_direct: bool, avec_pac: bool, partiel: float, avec_s2: bool, avec_s3: bool) -> Dossier:
         conception, fin = [], y["H65"] if avec_pac else y["H68"]
@@ -295,35 +291,47 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
             d = monter(y, avec_direct, avec_pac, partiel, avec_s2, avec_s3)
         return d
 
+    s1_possible = "S1" not in retirees
     s2_oui, s3_oui = "S2" not in retirees, "S3" not in retirees
-    complet = (False, False, 0.0) if "S1" in retirees else (direct, pac, 0.0)
-    choix = (*complet, s2_oui, s3_oui)
-    premier = d = essayer(*choix)
-    if premier.economie.refus or _pac_perdante(premier):
-        montages = [complet, (False, False, 0.0)]
-        if "S1" not in retirees:
-            for a, b in dict.fromkeys([(direct, pac), (direct, False)]):
-                if a or b:
-                    montages += [(a, b, 0.0)] + ([(a, b, m3)] if 0 < (m3 := volume_possible(a, b)) < volume else [])
-        essais = [((*m, c, e), essayer(*m, c, e)) for m in dict.fromkeys(montages) for c in {s2_oui, False} for e in {s3_oui, False}]
-        valables = [(c, y) for c, y in essais if not y.economie.refus and not _pac_perdante(y)]
-        # le plus grand gain ; à égalité, le montage le plus complet
-        choix, d = max(valables, key=lambda z: (round(z[1].economie.totaux["economie"].v, 2), len(z[1].site.conception), z[0][1]))
-        echecs = {i: _raison(premier.resultats, i) or _raison(premier.resultats, "bilan") for i in ("S1", "S2", "S3")}
-        if perte := _pac_perdante(premier):
-            echecs["S1"] = f"à ces prix, l'électricité de la PAC coûterait {perte:.0f} € de plus par an que le gaz évité"
-            if (prime := premier.economie.totaux["prime"].v - d.economie.totaux["prime"].v) > 0:
-                echecs["S1"] += f". La garder donnerait environ {prime:.0f} € de prime en plus, versés une seule fois et sous réserve : à comparer"
-        gardees = {s.id for s in d.site.conception}
-        for i in ("S1", "S2", "S3"):
-            if i not in gardees and i not in retirees:
-                retirees[i] = echecs[i] or "le gain annuel est plus grand sans elle"
-        if "S1" in gardees and pac and not choix[1]:
-            retirees["PAC de S1"] = echecs["S1"]
+    montages = [(False, False, 0.0)]                                        # (échangeur direct, PAC, m3/j si une partie seulement)
+    if "S1" not in retirees:
+        for a, b in dict.fromkeys([(direct, pac), (direct, False)]):
+            if a or b:
+                m3 = volume_possible(a, b)
+                montages += [(a, b, 0.0)] if m3 >= volume else [(a, b, m3)] if m3 > 0 else []
+    valables, echecs = [], {}
+    for m in montages:
+        for c, e in dict.fromkeys([(s2_oui, s3_oui), (s2_oui, False), (False, s3_oui), (False, False)]):
+            y = essayer(*m, c, e)
+            if not y.economie.refus:
+                valables.append(((*m, c, e), y))
+                break                              # retirer encore une solution ne ferait que baisser le gain
+            for i in ("S1", "S2", "S3"):
+                echecs.setdefault(i, _raison(y.resultats, i) or _raison(y.resultats, "bilan"))
+    total = lambda z, cle: z[1].economie.totaux[cle].v                      # noqa: E731
+    # à égalité de gain, le montage le plus complet
+    garde = max(valables, key=lambda z: (round(total(z, "economie"), 2), len(z[1].site.conception), z[0][1]))
+    choix, d = garde
+    gardees = {s.id for s in d.site.conception}
+    for i in ("S1", "S2", "S3"):
+        if i not in gardees and i not in retirees:
+            retirees[i] = echecs.get(i) or "le gain annuel est plus grand sans elle"
+    if s1_possible and pac and not choix[1]:
+        cle = "PAC de S1" if "S1" in gardees else "S1"
+        avec = max((z for z in valables if z[0][1]), key=lambda z: total(z, "economie"), default=None)
+        if avec:
+            partie = f" en chauffant {avec[0][2]:g} des {volume:g} m3 d'eau par jour" if avec[0][2] else ""
+            retirees[cle] = (f"le gain annuel est plus grand sans PAC : {total(garde, 'economie'):.0f} €/an, contre {total(avec, 'economie'):.0f} avec PAC{partie}. "
+                             f"Mais les primes seraient de {total(avec, 'prime'):.0f} € avec PAC, contre {total(garde, 'prime'):.0f} sans, versées une seule fois et "
+                             "sous réserve : à comparer")
+        else:
+            retirees[cle] = echecs.get("S1") or "le groupe froid ne fournit pas assez de chaleur"
     if "S1" in retirees:
         retirees.pop("PAC de S1", None)
     remarque = (f"S1 ne chauffe que {choix[2]:g} des {volume:g} m3 d'eau par jour : le groupe froid ne peut pas en chauffer plus avec ce montage. "
                 "La vapeur chauffe le reste") if choix[2] else ""
     servent = {g.h for _, g in d.site.grandeurs()}
     alertes = _invraisemblances(v, froid, "S2" not in retirees and usage == "procede_industriel", "S3" not in retirees)
+    for c in (c for s in d.resultats for k, c in s.calculs.items() if k.endswith("COP_compresseur") and c.v > COP_DOUTEUX):
+        alertes.append(f"le COP calculé pour la PAC ({c.v:.1f}) est trop beau pour être vrai : la formule ne vaut plus pour un si petit écart de température")
     return Etude(d, retirees, alertes, remarque, [(h, regle) for h, (_, regle) in REGLES.items() if h in servent or h == "H03"])

@@ -39,7 +39,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
 | `__main__.py` | ligne de commande |
-| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, variante au plus grand gain annuel si le montage complet échoue (sans PAC, une partie de l'eau, ou sans une solution), avec la raison |
+| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, toujours la variante valable au plus grand gain annuel (complète, sans PAC, une partie de l'eau, ou sans une solution), avec la raison et la prime abandonnée |
 | `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre ; second écran « Un autre site » avec `etudier_autre` |
 
 | Dossier | Contenu |
@@ -62,7 +62,7 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 
 ## 4. Fait et testé
 - Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
-- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : trois relectures le 23/12/2026, la dernière sur le commit 5ae7c6b : écarts d'arrondi seulement, deux erreurs de l'écran « Un autre site » corrigées depuis.
+- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : quatre relectures le 23/12/2026, la dernière sur le commit 63716ce : écarts d'arrondi seulement, défauts du choix du montage corrigés depuis. Ces dernières corrections n'ont pas été relues par l'agent, mais comparées à son calcul séparé sur 12 189 sites au hasard, après y avoir ajouté la limite du débit total de la boucle : le montage gardé est toujours celui au plus grand gain.
 - Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
 - Ce que les tests ne voient pas : la mise en page de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
@@ -123,7 +123,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 4. **Investissements** non chiffrés. Tranche de prix du gaz et de l'électricité du site non trouvée.
 5. **Taille de l'échangeur S2** (35 kW) à reprendre ou à justifier : décision de Mehdi.
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
-7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,10 près, EER à 75 % de Carnot).
+7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,15 près, EER à 75 % de Carnot, COP de 12). Le moteur ne contrôle que le débit de l'évaporateur ; `autre_site.py` y ajoute celui de l'échangeur direct (sans effet sur le cas livré : débits très inférieurs à celui de la boucle).
 
 ## 9. Pièges déjà rencontrés
 - **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.

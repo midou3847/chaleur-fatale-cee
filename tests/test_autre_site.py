@@ -66,7 +66,7 @@ def test_equipements_absents_et_solutions_ecartees(d):
     assert not e.retirees and "21.42 des 32 m3" in e.remarque                 # 36,75 kW x 24 h / 41,2 kWh pris à la source par m3
     assert totaux(e)["economie"] > 36962 and e.dossier.economie["S1"].prime.v > 0             # 36 962 : échangeur direct seul, toute l'eau
     e = etudier_autre(d, {**EXEMPLE, "H11": 60, "H40": 200, "H30": 6000}, "x")
-    assert "pas assez de chaleur" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
+    assert "plus grand sans PAC" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H32": 125}, "x")
     assert "S3" in e.retirees and e.dossier.economie.refus is None
 
@@ -84,9 +84,9 @@ def test_pac_sans_interet(d):
     e = etudier_autre(d, {**EXEMPLE, "H47": 40}, "x")                    # source à 40 °C
     assert "pas plus chaude" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H50": 10, "H51": 500}, "x")        # gaz bon marché, électricité chère
-    assert "coûterait" in e.retirees["PAC de S1"] and totaux(e)["economie"] > 0
+    assert "gain annuel est plus grand sans PAC" in e.retirees["PAC de S1"] and totaux(e)["economie"] > 0
     complet = etudier_autre(d, EXEMPLE, "x")                             # la prime ne dépend pas des prix de l'énergie
-    assert f"environ {totaux(complet)['prime'] - totaux(e)['prime']:.0f} € de prime en plus" in e.retirees["PAC de S1"]
+    assert f"{totaux(complet)['prime']:.0f} € avec PAC, contre {totaux(e)['prime']:.0f} sans" in e.retirees["PAC de S1"]
 
 
 def test_groupe_froid_trop_petit_recuperation_partielle(d):
@@ -101,6 +101,27 @@ def test_groupe_froid_trop_petit_recuperation_partielle(d):
     assert f"{m3:g} des 202 m3" in e.remarque and "S1" not in e.retirees
     sans = etudier_autre(d, s, "x", froid=False)
     assert totaux(e)["economie"] > totaux(sans)["economie"] + 20000
+
+
+def test_le_gain_ne_monte_jamais_avec_le_prix_de_l_electricite(d):
+    """Toutes les variantes sont comparées : une électricité plus chère ne peut pas améliorer le résultat, et la prime abandonnée est dite."""
+    for froid in (30, 40, 300):
+        gains = []
+        for prix in range(100, 501, 20):
+            e = etudier_autre(d, {**EXEMPLE, "H11": froid, "H51": prix, "H50": 30}, "x")
+            gains.append(totaux(e)["economie"])
+            avec_pac = any("COP" in k for r in e.dossier.resultats for k in " ".join(r.calculs).split())
+            assert avec_pac or "€ avec PAC, contre" in e.retirees["PAC de S1"]
+        assert gains == sorted(gains, reverse=True)
+
+
+def test_debits_sur_la_boucle(d):
+    """Échangeur direct et évaporateur en parallèle : la somme de leurs débits ne dépasse pas celui de la boucle."""
+    for froid, retour in ((60, 30), (80, 30), (60, 32), (300, 35)):
+        e = etudier_autre(d, {**EXEMPLE, "H11": froid, "H17": retour}, "x")
+        m3 = float(e.dossier.registre["H77"].valeur) if e.remarque else 32
+        evaporateur = next((c.v for r in e.dossier.resultats for k, c in r.calculs.items() if k.endswith("debit_evaporateur")), 0)
+        assert m3 / 24 + evaporateur <= froid * 0.7 * (1 + 1 / 3.2) / (4.186 / 3.6 * (40 - retour)) + 1e-3
 
 
 def test_usage_du_compresseur(d):
@@ -130,7 +151,7 @@ def test_echangeur_du_compresseur_jamais_juge_surdimensionne(d):
 def test_saisies_peu_plausibles_signalees(d):
     assert etudier_autre(d, EXEMPLE, "x").alertes == []
     for x, mot in (({"H30": 150, "H40": 47}, "l'eau chaude demande"), ({"H12": 8, "H16": 70}, "EER"), ({"H31": 0.94, "H32": 350}, "rendement"),
-                   ({"H31": 0.7, "H32": 112}, "rendement"), ({"H12": 7.2}, "EER"), ({"H32": 150}, "économiseur existe")):
+                   ({"H31": 0.7, "H32": 112}, "rendement"), ({"H12": 7.2}, "EER"), ({"H32": 150}, "économiseur existe"), ({"H47": 41}, "COP")):
         assert any(mot in a for a in etudier_autre(d, {**EXEMPLE, **x}, "x").alertes), mot
 
 
