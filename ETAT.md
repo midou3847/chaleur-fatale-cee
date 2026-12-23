@@ -39,7 +39,8 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
 | `__main__.py` | ligne de commande |
-| `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre |
+| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, solutions qui échouent écartées avec la raison |
+| `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre ; second écran « Un autre site » avec `etudier_autre` |
 
 | Dossier | Contenu |
 |---|---|
@@ -62,8 +63,8 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 ## 4. Fait et testé
 - Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
 - Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis.
-- Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), testée sans navigateur par `tests/test_interface.py`. Pas mise en ligne.
-- Ce que les tests ne voient pas : la mise en page de l'interface ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
+- Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
+- Ce que les tests ne voient pas : la mise en page de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
 ## 5. Décisions et raisons
 | Décision | Raison |
@@ -81,6 +82,7 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 | Curseurs limités aux plages de `plages.csv`, hypothèses liées déplacées du même pas (`sensibilite.varier`) | sans suivi, le montage deviendrait incohérent |
 | Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
 | Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
+| Autre site : aucune fourchette, exemple de départ fictif (brasserie) | les plages sont propres à chaque site ; rien ne doit passer pour un cas réel |
 | Une erreur sur S3 bloque aussi S1 et S2 | l'outil ne chiffre pas un ensemble incohérent |
 
 ## 6. Hypothèses et fiabilité
@@ -123,6 +125,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
 
 ## 9. Pièges déjà rencontrés
+- **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.
 - **Gains non additifs** : chaque solution s'applique à ce qui reste. S2 placée avant S1 surestimait le total ; l'ordre est contrôlé au chargement.
 - **PCI et PCS** : gaz évité en PCI, prix en PCS. Facteur 1,11 [H53].
 - **Prime de S2** : le forfait suit la puissance plaquée, plafonnée à celle du compresseur. Grossir l'échangeur gonfle la prime sans économie réelle.

@@ -186,18 +186,21 @@ def charger_plages(chemin: Path, registre: dict[str, Hypothese], variables: set[
 
 # ---------------------------------------------------------------- calcul
 
+def remplacer(x, valeurs: dict[str, float | str]):
+    """Copie d'un site écrit en dictionnaire, où chaque grandeur dont l'hypothèse est dans valeurs prend sa nouvelle valeur."""
+    if isinstance(x, dict):
+        if x.get("h") in valeurs:
+            return {**x, "v": valeurs[x["h"]]}
+        return {k: remplacer(v, valeurs) for k, v in x.items()}
+    return [remplacer(v, valeurs) for v in x] if isinstance(x, list) else x
+
+
 def refaire(d: Dossier, valeurs: dict[str, float | str]) -> Dossier:
     """Refait toute l'étude avec d'autres valeurs, dans le site et dans le registre à la fois."""
-    def changer(x):
-        if isinstance(x, dict):
-            if x.get("h") in valeurs:
-                return {**x, "v": valeurs[x["h"]]}
-            return {k: changer(v) for k, v in x.items()}
-        return [changer(v) for v in x] if isinstance(x, list) else x
     # un nombre s'écrit en entier dans le registre (pas de 1e-05), sinon il serait relu comme un texte
     registre = {h: replace(x, valeur=v if isinstance(v := valeurs[h], str) else f"{v:.12f}") if h in valeurs else x
                 for h, x in d.registre.items()}
-    site, avertissements = valider_site(changer(d.site.model_dump()), registre)
+    site, avertissements = valider_site(remplacer(d.site.model_dump(), valeurs), registre)
     return calculer(site, registre, avertissements, d.dossier)
 
 

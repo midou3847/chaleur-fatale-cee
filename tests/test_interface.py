@@ -54,6 +54,7 @@ def test_changer_une_valeur_puis_revenir(app, d):
     vu = textes(app)
     assert "Variante" in vu and "Fourchette du cas de base" in vu and "Cas d'étude fictif" in vu
     app.button[0].click().run()
+    assert app.slider(key="H50").value == 64.3
     assert app.metric[0].value == environ(d.economie.totaux['economie'].v) and "Variante" not in textes(app)
 
 

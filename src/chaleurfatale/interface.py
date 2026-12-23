@@ -1,5 +1,6 @@
 """Interface Streamlit (streamlit run app.py). Elle ne calcule rien : elle appelle etudier, analyser, varier et rediger, puis affiche.
 
+Deux écrans : le cas livré, avec des valeurs à essayer, et « Un autre site », où l'on saisit ses données (autre_site.py).
 Valeurs à essayer : quelques hypothèses, chacune dans la plage écrite dans plages.csv ; celles qui en dépendent suivent.
 L'analyse de sensibilité n'est faite que pour le cas de base : ses plages sont écrites autour de ces valeurs-là.
 """
@@ -13,8 +14,10 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 import streamlit as st
+import yaml
 
-from .cee.fiches import DOSSIER_FICHES
+from .autre_site import CHAMPS, EXEMPLE, FACULTATIFS, REGLES, etudier_autre
+from .cee.fiches import DOSSIER_FICHES, DossierFichesAbsent
 from .dossier import Dossier, etudier
 from .note import (MARQUE, NIVEAUX, _bornes, _bout, _cee, _economie, _justifier, _points, _roles, _site, _solutions, _tableau, _valeur,
                    a_lire, ecart, environ, fr, nombre, rediger, titre_solution)
@@ -31,6 +34,8 @@ REGLAGES = {"H50": ("Prix du gaz", 0.1), "H51": ("Prix de l'électricité", 0.1)
 VERDICTS = {"éligible": "🟢", "éligible sous réserve": "🟠", "refusée": "🔴", "non modélisée": "⚪"}
 BAISSE, HAUSSE = "#dc3c3d", "#2a78d6"
 NB_BARRES = 10
+LIVRE, AUTRE = "Laiterie du Val (cas d'étude)", "Un autre site"
+TEXTES_DE_BASE = "Les textes des points fragiles et des sources (montants, températures, volumes) sont écrits pour le cas de base."
 
 
 def _empreinte() -> tuple:
@@ -41,7 +46,7 @@ def _empreinte() -> tuple:
 @st.cache_resource(show_spinner="Calcul du cas et de sa sensibilité (quelques secondes)…", max_entries=1)
 def _base(empreinte: tuple) -> tuple[Dossier, Sensibilite | None, list]:
     d = etudier(CAS / "site.yaml")
-    plages = charger_plages(CAS / d.site.meta.plages, d.registre, {g.h for _, g in d.site.grandeurs()})
+    plages = charger_plages(CAS / d.site.meta.plages, d.registre, {g.h for _, g in d.site.grandeurs()}) if d.site.meta.plages else []
     return d, analyser(d), plages
 
 
@@ -54,22 +59,33 @@ def _minuscule(t: str) -> str:
     return t[:1].lower() + t[1:]
 
 
-def _reinitialiser() -> None:
-    for h in REGLAGES:
-        st.session_state.pop(h, None)
+def _reinitialiser(valeurs: dict[str, float]) -> None:
+    """Écrit les valeurs : les effacer laisserait les curseurs du navigateur sur leur ancienne position."""
+    st.session_state.update(valeurs)
+
+
+def _garder_saisies() -> None:
+    """Streamlit oublie un champ dès qu'il n'est plus affiché : sans cela, changer d'écran effacerait la saisie."""
+    for k in list(st.session_state):
+        if k in REGLAGES or str(k).startswith("site_"):
+            st.session_state[k] = st.session_state[k]
 
 
 def _curseurs(d: Dossier, plages: list) -> dict[str, float]:
     st.sidebar.header("Essayer d'autres valeurs")
     st.sidebar.caption("Chaque curseur reste dans la plage jugée plausible pour ce cas. Tout le calcul est refait.")
     par_id, valeurs = {p.id: p for p in plages}, {}
-    for h, (nom, pas) in REGLAGES.items():
+    actifs = [h for h in REGLAGES if h in par_id and par_id[h].bas and par_id[h].haut] if not d.economie.refus else []
+    for h in actifs:
+        nom, pas = REGLAGES[h]
         p, x = par_id[h], d.registre[h]
         base = x.valeur_lue()
+        st.session_state.setdefault(h, base)
         unite = "" if x.unite == "-" else f" ({x.unite})"
-        valeurs[h] = st.sidebar.slider(f"{nom}{unite}", p.bas.valeur, p.haut.valeur, base, pas, key=h, format="%.2f" if pas < 0.1 else "%.1f",
-                                       help=f"{h}, {x.parametre}. Cas de base : {_valeur(h, base, d)}. Plage : {fr(p.motif)}.")
-    st.sidebar.button("Revenir au cas de base", on_click=_reinitialiser, width="stretch")
+        valeurs[h] = st.sidebar.slider(f"{nom}{unite}", p.bas.valeur, p.haut.valeur, step=pas, key=h, format="%.2f" if pas < 0.1 else "%.1f",
+                                       help=f"{h}, {x.parametre}. Cas de base : {_valeur(h, base, d)}. Motif de la plage, écrit pour le cas de base : {fr(p.motif)}.")
+    st.sidebar.button("Revenir au cas de base", on_click=_reinitialiser,
+                      args=({h: d.registre[h].valeur_lue() for h in actifs},), width="stretch")
     return valeurs
 
 
@@ -77,7 +93,7 @@ def _chiffres(d: Dossier, base: Dossier) -> None:
     t, b = d.economie.totaux, base.economie.totaux
     colonnes = st.columns(4)
     for col, (cle, nom, unite) in zip(colonnes, (("economie", "Économie", "€/an"), ("gaz_evite", "Gaz évité", "MWh PCI/an"),
-                                                      ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes CEE", "€, une fois"))):
+                                                      ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes CEE sous réserve", "€"))):
         e = ecart(t[cle].v - b[cle].v)
         col.metric(f"{nom} ({unite})", environ(t[cle].v), None if e == "0" else e, border=True, height="stretch")
 
@@ -116,7 +132,7 @@ def _fragilite(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
     # les renvois « (partie 7) » ou « (annexe) » n'ont de sens que dans la note
     reserves = [re.sub(r" \((partie \d|annexe)\)", "", x) for x in a_lire(d, s if d is base else None)]
     if d is not base:
-        st.info("Les montants cités dans les points fragiles sont ceux du cas de base.")
+        st.info(TEXTES_DE_BASE)
     _texte([x for x in reserves if not x.startswith("- **Non compté")])
     with st.expander("Ce que le calcul ne compte pas"):
         _texte([x.replace("**Non compté :** ", "") for x in reserves if x.startswith("- **Non compté")])
@@ -148,7 +164,9 @@ def _certificats(d: Dossier) -> None:
                 _texte(["**À justifier avant un dépôt**", "", *(x.replace("- [ ] ", "- ") for x in _justifier([ev])[4:])])
 
 
-def _hypotheses(d: Dossier) -> None:
+def _hypotheses(d: Dossier, base: Dossier) -> None:
+    if d is not base:
+        st.info(TEXTES_DE_BASE)
     niveaux = st.multiselect("Niveau de fiabilité", list(NIVEAUX), list(NIVEAUX), format_func=lambda k: f"{k} : {NIVEAUX[k]}")
     roles = _roles(d)
     st.dataframe(pd.DataFrame([{"Id": h, "Hypothèse": x.parametre, "Valeur": fr(x.valeur) + ("" if x.unite in ("-", "PRG") else f" {x.unite}"),
@@ -166,34 +184,105 @@ def _calculs(d: Dossier) -> None:
             _texte(lignes[2:])
 
 
-def page() -> None:
-    st.set_page_config(page_title="Chaleur fatale et CEE", page_icon="♨️", layout="wide")
+def _champs() -> tuple[dict[str, float], dict[str, bool], str, str]:
+    """Saisie d'un autre site : valeurs par hypothèse, équipements présents, nom, zone climatique."""
+    st.sidebar.header("Données du site")
+    st.sidebar.caption("Les valeurs de départ sont celles d'une brasserie fictive : remplacez-les par les vôtres. Le résultat suit.")
+    depart = {"site_nom": "Brasserie d'exemple", "site_zone": "H2", **{f"site_{h}": v for h, v in EXEMPLE.items()},
+              **{f"site_{t}": True for t in FACULTATIFS.values()}}
+    for k, v in depart.items():
+        st.session_state.setdefault(k, v)
+    nom = st.sidebar.text_input("Nom du site", max_chars=60, key="site_nom")
+    zone = st.sidebar.selectbox("Zone climatique CEE", ["H1", "H2", "H3"], key="site_zone")
+    valeurs, presents = dict(EXEMPLE), {g: True for g in FACULTATIFS}
+    base = _base(_empreinte())[0]
+    for groupe, champs in CHAMPS.items():
+        with st.sidebar.expander(groupe, expanded=groupe == "Horaires"):
+            if groupe in FACULTATIFS:
+                presents[groupe] = st.checkbox("Présent sur le site", key=f"site_{FACULTATIFS[groupe]}")
+                if not presents[groupe]:
+                    continue
+            for c in champs:
+                u = base.registre[c.h].unite
+                cle = f"site_{c.h}"
+                x = st.number_input(c.nom + ("" if u == "-" else f" ({u})"), float(c.mini), float(c.maxi),
+                                    step=float(c.pas), format="%g", key=cle)
+                valeurs[c.h] = float(x)
+    st.sidebar.button("Revenir à l'exemple", on_click=_reinitialiser, args=(depart,), width="stretch")
+    # caractères qui casseraient la note, refusés par le moteur
+    return valeurs, presents, re.sub(r"[\n\r|*<>`\[\]]", " ", nom).strip() or "Site sans nom", zone
+
+
+def _onglets(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
+    onglets = st.tabs(["Résultat", "Points fragiles", "Conditions CEE", "Hypothèses", "Calculs"])
+    for onglet, contenu in zip(onglets, (lambda: _resultat(d, base, s), lambda: _fragilite(d, base, s), lambda: _certificats(d),
+                                         lambda: _hypotheses(d, base), lambda: _calculs(d))):
+        with onglet:
+            contenu()
+
+
+def _telecharger(note: str, libelle: str, fichier: str) -> None:
+    st.divider()
+    st.download_button(libelle, note, type="primary", file_name=fichier, mime="text/markdown", on_click="ignore")
+    with st.expander("Lire la note ici"):
+        _texte([note.removeprefix(MARQUE)])
+
+
+def _refus(titre: str, e: DonneesInvalides) -> None:
+    st.error(titre)
+    st.code("\n".join(e.erreurs), language=None)
+
+
+def _page_autre(base: Dossier) -> None:
+    valeurs, presents, nom, zone = _champs()
+    exemple = valeurs == EXEMPLE and all(presents.values())
+    st.markdown(f"Pré-diagnostic : **{nom}**, projet supposé engagé le {base.site.meta.date_projet:%d/%m/%Y}.")
+    if exemple:
+        st.warning("**Exemple fictif.** Cette brasserie n'existe pas. Remplacez ses données par les vôtres, dans la colonne de gauche.", icon="⚠️")
+    else:
+        st.warning("**Données saisies, non vérifiées.** Le montage vient du cas livré, réglé par des règles simples : c'est un premier tri, pas une étude.", icon="⚠️")
     try:
-        base, s, plages = _base(_empreinte())
-    except (DonneesInvalides, RegistreInvalide) as e:
-        st.error("Les données du cas sont refusées.")
-        st.code(str(e), language=None)
+        e = etudier_autre(base, valeurs, nom, zone, presents["Groupe froid"], presents["Compresseur d'air"], fictif=exemple)
+    except DonneesInvalides as x:
+        _refus("Ces données ne permettent pas de calcul.", x)
         return
+    d = e.dossier
+    if not d.site.conception:
+        st.error("Aucune solution ne convient à ce site.")
+    else:
+        _chiffres(d, d)
+        st.markdown("Pas de fourchette ici : elle demande des plages d'incertitude propres au site. Celle du cas livré donne une idée de l'incertitude.")
+    if e.retirees:
+        st.info("**Solutions écartées :**\n" + "\n".join(f"- **{k}** : {fr(v)}." for k, v in e.retirees.items()))
+    if d.site.conception:
+        _onglets(d, d, None)
+        with st.expander("Comment le montage est réglé pour ce site"):
+            st.markdown("Le moteur vérifie un montage, il ne l'invente pas. Ces réglages sont déduits des données saisies :")
+            _texte(_tableau(["Réglage", "Valeur", "Règle"], [[f"{REGLES[h][0]} [{h}]", _valeur(h, d.registre[h].valeur_lue(), d), fr(regle)] for h, regle in e.reglages]))
+            st.markdown("Limites : gaz naturel seulement, eau chaude produite aujourd'hui par la vapeur, besoins pendant la production, un seul groupe froid et un seul compresseur d'air.")
+    avertissement = ("**Exemple fictif, pas un vrai site.** " if exemple else "**Données saisies dans l'interface, non vérifiées.** ") + (
+        "Le montage vient du cas livré, réglé par des règles simples (annexe). Ni sensibilité, ni fourchette."
+        + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
+    _telecharger(rediger(d, None, avertissement), "Télécharger la note de calcul de ce site", "note_de_calcul_site_saisi.md")
+
+
+def _page_livree(base: Dossier, s: Sensibilite | None, plages: list) -> None:
     m = base.site.meta
-    st.title("Chaleur fatale industrielle et CEE")
     st.markdown(f"Pré-diagnostic : **{m.nom}**, version {m.version} du cas.")
     if m.fictif:
         st.warning("**Cas d'étude fictif.** Le site n'existe pas ; ses données sont des hypothèses.", icon="⚠️")
-
     valeurs = _curseurs(base, plages)
     essais = {h: v for h, v in valeurs.items() if not math.isclose(v, base.registre[h].valeur_lue())}
     try:
         d = varier(base, plages, essais)
     except DonneesInvalides as e:
-        st.error("Ces valeurs ensemble sont incohérentes : rien n'est chiffré.")
-        st.code("\n".join(e.erreurs), language=None)
+        _refus("Ces valeurs ensemble sont incohérentes : rien n'est chiffré.", e)
         return
     avertissement = ""
     if essais:
         liste = ", ".join(f"{_minuscule(REGLAGES[h][0].partition(' (')[0])} {_valeur(h, v, base)} au lieu de {_valeur(h, base.registre[h].valeur_lue(), base)} [{h}]"
                           for h, v in essais.items())
-        avertissement = (f"**Variante, pas le cas de base.** Valeurs essayées dans l'interface : {liste}. Les montants cités dans les points fragiles et dans "
-                         "les textes du registre restent ceux du cas de base ; l'analyse de sensibilité n'est pas refaite.")
+        avertissement = f"**Variante, pas le cas de base.** Valeurs essayées dans l'interface : {liste}. {TEXTES_DE_BASE} L'analyse de sensibilité n'est pas refaite."
         st.info(f"**Variante** : {liste}. Les hypothèses qui en dépendent suivent. Les écarts sont donnés par rapport au cas de base.")
 
     if d.economie.refus:
@@ -206,15 +295,22 @@ def page() -> None:
             pire = f" ; environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" if s.extremes else ""
             st.markdown(f"**Fourchette{' du cas de base' if essais else ''} : {bas} à {haut} € par an** si les erreurs sur les données se compensent en partie{pire}. "
                         "Ce n'est pas un minimum : voir les points fragiles.")
-        onglets = st.tabs(["Résultat", "Points fragiles", "Conditions CEE", "Hypothèses", "Calculs"])
-        for onglet, contenu in zip(onglets, (lambda: _resultat(d, base, s), lambda: _fragilite(d, base, s), lambda: _certificats(d),
-                                             lambda: _hypotheses(d), lambda: _calculs(d))):
-            with onglet:
-                contenu()
+        _onglets(d, base, s)
+    _telecharger(rediger(d, None if essais else s, avertissement), "Télécharger la note de calcul" + (" de cette variante" if essais else ""),
+                 f"note_de_calcul_v{m.version}{'_variante' if essais else ''}.md")
 
-    note = rediger(d, None if essais else s, avertissement)
-    st.divider()
-    st.download_button("Télécharger la note de calcul" + (" de cette variante" if essais else ""), note, type="primary",
-                       file_name=f"note_de_calcul_v{m.version}{'_variante' if essais else ''}.md", mime="text/markdown", on_click="ignore")
-    with st.expander("Lire la note ici"):
-        _texte([note.removeprefix(MARQUE)])
+
+def page() -> None:
+    st.set_page_config(page_title="Chaleur fatale et CEE", page_icon="♨️", layout="wide")
+    _garder_saisies()
+    try:
+        base, s, plages = _base(_empreinte())
+    except (DonneesInvalides, RegistreInvalide, DossierFichesAbsent, yaml.YAMLError) as e:
+        st.error("Les données du cas sont refusées.")
+        st.code(str(e), language=None)
+        return
+    st.title("Chaleur fatale industrielle et CEE")
+    if st.sidebar.radio("Site étudié", [LIVRE, AUTRE], key="ecran") == LIVRE:
+        _page_livree(base, s, plages)
+    else:
+        _page_autre(base)

@@ -27,6 +27,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
 | 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime | fait |
 | `interface.py`, `app.py` | interface Streamlit : affiche, laisse essayer des valeurs, donne la note à télécharger | fait |
+| `autre_site.py` | étudie un autre site à partir de ses données principales, avec le montage du cas livré réglé par des règles simples | fait |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
@@ -72,6 +73,10 @@ streamlit run app.py
 ```
 La page montre le résultat, les points fragiles, la fourchette, les conditions CEE, les hypothèses et les calculs. Neuf curseurs changent une
 valeur dans sa plage plausible ; tout est recalculé par le moteur, puis la note se télécharge. L'interface ne fait aucun calcul elle-même.
+
+Un second écran, « Un autre site », part de vos propres données : horaires, chaudière, eau chaude, groupe froid, compresseur d'air, prix.
+Le montage du cas livré est alors réglé par des règles simples, affichées à l'écran, et une solution qui ne tient pas est écartée avec la raison
+(`autre_site.py`). C'est un premier tri, avec les limites de format du moteur : gaz naturel, eau chaude produite par la vapeur, besoins en production.
 
 ## Lancer les tests
 ```
