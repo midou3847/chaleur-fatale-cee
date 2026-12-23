@@ -12,7 +12,8 @@
      S2 échangeur de récup.   couvre le besoin d'appoint RECALCULÉ après S1 (appoint proportionnel à la vapeur [H48])
      S3 économiseur           s'applique à la charge résiduelle de la chaudière
    Chaque étage porte ses contrôles physiques. Un dernier résultat « bilan » vérifie ce qu'aucune solution ne
-   voit seule : la somme des prélèvements sur chaque source et la charge restante de chaque chaudière.
+   voit seule : la somme des prélèvements sur chaque source, la somme des débits pris à la boucle d'un groupe froid
+   et la charge restante de chaque chaudière.
    L'ordre des solutions est un choix de l'ingénieur : le moteur l'applique, il ne le corrige pas.
    Les conditions CEE (seuil de COP, condition j...) sont au module 4 : ce module leur fournit les grandeurs.
 """
@@ -30,6 +31,7 @@ from .trace import Calcul, hyp
 
 T_ROSEE_FUMEES_GAZ_C = 57.0     # point de rosée de l'eau des fumées de gaz naturel [H27]
 PINCEMENT_CRIBLAGE_K = 5.0      # pincement par défaut du criblage [H61]
+TOLERANCE_DEBIT = 1e-9          # écart relatif : même raison que TOLERANCE_K
 TOLERANCE_K = 1e-6              # 36,3 - 5 donne 31,299999… : un arrondi de la machine ne doit pas faire échouer un montage
 
 
@@ -112,7 +114,7 @@ def cribler(inv: Inventaire, pincement_K: float = PINCEMENT_CRIBLAGE_K) -> list[
 
 # ---------------------------------------------------------------- 2. vérification
 
-def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str, Calcul], preleve: dict) -> Resultat:
+def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str, Calcul], preleve: dict, debits: dict) -> Resultat:
     r = Resultat(sol.id, sol.type)
     cal = inv.calendrier
     source = inv.source(sol.source)
@@ -151,6 +153,9 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             r.controler(f"étage {k} cible", e.T_sortie.v <= T_cible, f"sortie {e.T_sortie.v:g} ≤ cible {T_cible:g} °C", e.T_sortie, b0.T_cible)
             r.controler(f"étage {k} sens du transfert", e.T_sortie.v > T_in, f"sortie {e.T_sortie.v:g} > entrée {T_in:g} °C", e.T_sortie, h_t)
             P_source_utilisee, h_source = P_source_utilisee + P, hyp(h_source, Q, cal.heures_production)
+            _debit_echangeur(r, f"{cle}.debit_source", f"{sol.id} étage {k} débit pris à la boucle, au minimum",
+                             f"{sol.id} étage {k}, échangeur", site, source, debits,
+                             Calcul("P moyenne", P, "kW", "", hyp(Q, cal.heures_production)), T_in, h_t, e.pincement)
             remplace += Q.v
             etages_utiles.append(Q)
         elif isinstance(e, EtagePAC):
@@ -177,6 +182,8 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             Pev = r.ajouter(f"{cle}.P_evaporateur", Calcul(f"{qui} prélèvement à l'évaporateur", P.v * (1 - 1 / cop.v), "kW",
                             f"{P.v:.2f} x (1 - 1/{cop.v:.3f})", hyp(P, cop)))
             pompe = _pompe_existante(r, cle, qui, e, site, source, Pev)
+            if pompe:
+                debits.setdefault(sol.source, []).append((f"{sol.id} étage {k}, PAC", r[f"{cle}.debit_evaporateur"]))
             P_aux, f_aux, h_aux = e.auxiliaires.v, f"{e.auxiliaires.v:g}", hyp(e.auxiliaires, e.raccordement_source)
             if pompe and e.raccordement_source.v == "piquage_direct":
                 P_aux, f_aux, h_aux = P_aux + pompe.v, f"({f_aux} + {pompe.v:.2f})", hyp(h_aux, pompe)
@@ -233,6 +240,29 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
     return r
 
 
+def _debit_boucle(eq: GroupeFroid, P_cond: Calcul, nom: str) -> Calcul:
+    """Eau que la boucle du condenseur fait circuler en production : q = P / (rho.cp x (aller - retour))."""
+    dT = eq.T_boucle_aller.v - eq.T_boucle_retour.v
+    return Calcul(nom, P_cond.v / (CP_KWH_M3_K * dT), "m3/h", f"{P_cond.v:.1f} / ({CP_KWH_M3_K:.4f} x {dT:g})",
+                  hyp(P_cond, eq.T_boucle_aller, eq.T_boucle_retour, "H09"))
+
+
+def _debit_echangeur(r: Resultat, cle: str, nom: str, branche: str, site: Site, source, debits: dict,
+                     P: Calcul, T_in: float, h_t, pincement) -> None:
+    """Débit minimal qu'un échangeur prend à la boucle d'un groupe froid, noté dans debits pour le bilan.
+
+    À contre-courant, l'eau de la boucle ressort au mieux à T d'entrée de l'eau chauffée + pincement : q = P / (rho.cp x (aller - ce retour)).
+    Un vrai échangeur en prendra davantage. Sans effet pour une autre source, dont le débit n'est pas décrit.
+    """
+    eq = site.equipement(source.equipement)
+    if not isinstance(eq, GroupeFroid) or eq.T_boucle_aller.v - T_in - pincement.v <= TOLERANCE_K:
+        return                                       # le second cas échoue déjà au contrôle du pincement
+    retour = T_in + pincement.v
+    q = r.ajouter(cle, Calcul(nom, P.v / (CP_KWH_M3_K * (eq.T_boucle_aller.v - retour)), "m3/h",
+                  f"{P.v:.2f} / ({CP_KWH_M3_K:.4f} x ({eq.T_boucle_aller.v:g} - {retour:g}))", hyp(P, eq.T_boucle_aller, h_t, pincement, "H09")))
+    debits.setdefault(source.id, []).append((branche, q))
+
+
 def _pompe_existante(r: Resultat, cle: str, qui: str, e: EtagePAC, site: Site, source, Pev: Calcul) -> Calcul | None:
     """Part de la pompe existante de la boucle qui revient à l'évaporateur, au prorata des débits.
 
@@ -243,11 +273,10 @@ def _pompe_existante(r: Resultat, cle: str, qui: str, e: EtagePAC, site: Site, s
     if not isinstance(eq, GroupeFroid) or e.T_sortie_source.v >= eq.T_boucle_aller.v:
         return None                                  # le second cas échoue déjà au contrôle « source refroidie »
     P_cond = source.puissance["production"]
-    dTe, dTb = eq.T_boucle_aller.v - e.T_sortie_source.v, eq.T_boucle_aller.v - eq.T_boucle_retour.v
+    dTe = eq.T_boucle_aller.v - e.T_sortie_source.v
     qe = r.ajouter(f"{cle}.debit_evaporateur", Calcul(f"{qui} débit à l'évaporateur", Pev.v / (CP_KWH_M3_K * dTe), "m3/h",
                    f"{Pev.v:.2f} / ({CP_KWH_M3_K:.4f} x {dTe:g})", hyp(Pev, eq.T_boucle_aller, e.T_sortie_source, "H09")))
-    qb = r.ajouter(f"{cle}.debit_boucle", Calcul(f"{qui} débit de la boucle du condenseur", P_cond.v / (CP_KWH_M3_K * dTb), "m3/h",
-                   f"{P_cond.v:.1f} / ({CP_KWH_M3_K:.4f} x {dTb:g})", hyp(P_cond, eq.T_boucle_aller, eq.T_boucle_retour, "H09")))
+    qb = r.ajouter(f"{cle}.debit_boucle", _debit_boucle(eq, P_cond, f"{qui} débit de la boucle du condenseur"))
     r.controler("débit de la boucle suffisant", qe.v <= qb.v,
                 f"évaporateur {qe.v:.1f} ≤ boucle {qb.v:.1f} m3/h : l'évaporateur reçoit l'eau à {eq.T_boucle_aller.v:g} °C sans mélange",
                 qe, qb, marge=qb.v - qe.v)
@@ -261,7 +290,7 @@ def _reduire(charge: dict[str, Calcul], ch: str, Q: Calcul, par: str) -> None:
     charge[ch] = Calcul(f"E utile {ch} après {par}", avant.v - Q.v, "MWh/an", f"{avant.v:.2f} - {Q.v:.2f}", hyp(avant, Q))
 
 
-def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charge: dict[str, Calcul], preleve: dict) -> Resultat:
+def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charge: dict[str, Calcul], preleve: dict, debits: dict) -> Resultat:
     r = Resultat(sol.id, sol.type)
     cal = inv.calendrier
     src = inv.source(sol.source)
@@ -285,6 +314,8 @@ def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charg
     r.controler("pincement", b_site.T_cible.v <= src.T_disponible.v - sol.pincement.v + TOLERANCE_K,
                 f"cible {b_site.T_cible.v:g} ≤ source {src.T_disponible.v:g} - {sol.pincement.v:g} K",
                 b_site.T_cible, src.T_disponible, sol.pincement, marge=src.T_disponible.v - sol.pincement.v - b_site.T_cible.v)
+    _debit_echangeur(r, "debit_source", f"{sol.id} débit pris à la boucle, au minimum", f"{sol.id}, échangeur", site, src, debits, P, b_site.T_entree.v,
+                     hyp(b_site.T_entree), sol.pincement)
     # une couverture partielle est valable : la vapeur finit le chauffage
     part = Pc / Pb.v if Pb.v else 0.0
     r.controler("chaleur valorisée", Pc > 0, f"{Pc:.1f} kW récupérés pour un besoin de {Pb.v:.1f} kW (couverture {part:.0%})", P)
@@ -328,15 +359,18 @@ def verifier(site: Site, inv: Inventaire) -> list[Resultat]:
     """Applique les solutions de site.conception dans l'ordre et renvoie un Resultat par solution."""
     charge = {k: v.energie_utile_an for k, v in inv.chaudieres.items()}
     preleve: dict[str, list[tuple[str, float, frozenset[str]]]] = {}
+    debits: dict[str, list[tuple[str, Calcul]]] = {}
     sortie = []
     for sol in site.conception:
         if isinstance(sol, ChaineEauChaude):
-            sortie.append(_chaine(sol, site, inv, charge, preleve))
+            sortie.append(_chaine(sol, site, inv, charge, preleve, debits))
         elif isinstance(sol, EchangeurRecuperation):
-            sortie.append(_recuperation(sol, site, inv, charge, preleve))
+            sortie.append(_recuperation(sol, site, inv, charge, preleve, debits))
         elif isinstance(sol, Economiseur):
             sortie.append(_economiseur(sol, site, inv, charge))
-    sortie.append(_bilan(inv, charge, preleve))
+    bilan = _bilan(inv, charge, preleve)
+    _controler_debits(bilan, site, inv, debits)
+    sortie.append(bilan)
     return sortie
 
 
@@ -353,3 +387,17 @@ def _bilan(inv: Inventaire, charge: dict[str, Calcul], preleve: dict[str, list[t
         r.ajouter(f"E_utile_{ch}_final", E)
         r.controler(f"chaudière {ch}", E.v >= 0, f"charge restante {E.v:.1f} MWh/an ≥ 0", E)
     return r
+
+
+def _controler_debits(r: Resultat, site: Site, inv: Inventaire, debits: dict[str, list[tuple[str, Calcul]]]) -> None:
+    """Branches en parallèle : ensemble, elles ne peuvent pas prendre plus d'eau que la boucle n'en fait circuler.
+
+    Au-delà, une partie de l'eau du retour serait reprise et la source n'arriverait plus à T_boucle_aller, comme le calcul le suppose.
+    """
+    for src_id, lignes in debits.items():
+        source = inv.source(src_id)
+        qb = _debit_boucle(site.equipement(source.equipement), source.puissance["production"], "débit de la boucle")
+        total = sum(q.v for _, q in lignes)
+        detail = " + ".join(f"{q.v:.1f} ({i})" for i, q in lignes)
+        r.controler(f"débit total sur la boucle {source.equipement}", total <= qb.v * (1 + TOLERANCE_DEBIT),
+                    f"{detail} = {total:.1f} m3/h ≤ {qb.v:.1f} m3/h en circulation", qb, *(q for _, q in lignes), marge=qb.v - total)
