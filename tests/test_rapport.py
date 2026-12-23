@@ -7,6 +7,8 @@ from dataclasses import replace
 import pytest
 from pypdf import PdfReader
 
+from chaleurfatale.sensibilite import refaire
+
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE / "rapport"))
 import rapport_outil as rapport  # noqa: E402
@@ -44,7 +46,7 @@ def test_chiffres_du_cas_v06(pages):
     un, deux, trois = pages
     assert "À partir de 27 données" in un and "ces 27 valeurs" in un
     for x in ("48 300 € par an", "13,8 %", "22 600 € de primes", "26 463", "7 101", "14 744", "48 309", "22 562", "14 605", "7 956", "3 712 h",
-              "estimé à 7,2 pour 5,9 exigé", "6,15 au prorata du débit", "3,08 en entier", "18 points", "35 kW pour 24 kW", "29/10/2026",
+              "estimé à 7,2 pour 5,9 exigé", "6,15 au prorata du débit", "3,08 en entier", "18 points", "35 kW pour 24 kW", "environ 4 700 €", "29/10/2026",
               "IND-UT-137, sous réserve", "IND-UT-103, sous réserve", "IND-UT-104, refusée"):
         assert x in deux, x
     for x in ("entre 33 000 et 64 000 €", "environ 17 000 €", "environ 21 000 €/an", "jusqu’à 37 000 €/an", "31 des 39 hypothèses",
@@ -78,3 +80,9 @@ def test_nom_de_l_auteur(d, sens, tmp_path):
     rapport.ecrire(d, sens, tmp_path / "r.pdf", "Camille Exemple")
     un = lire(tmp_path / "r.pdf")[0]
     assert "Projet personnel de Camille Exemple, réalisé avec Claude" in un and "Rapport X" not in un
+
+
+@pytest.mark.parametrize("valeurs, message", [({"H28": 12.0}, "pompe existante"), ({"H69": 29.4}, "surdimensionné"), ({"H51": 200.0}, "groupe froid")])
+def test_refuse_les_valeurs_qui_rendraient_une_phrase_fausse(d, sens, tmp_path, valeurs, message):
+    with pytest.raises(SystemExit, match=message):
+        rapport.ecrire(refaire(d, valeurs), sens, tmp_path / "r.pdf")

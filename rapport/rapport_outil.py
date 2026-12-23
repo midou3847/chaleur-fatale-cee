@@ -27,7 +27,7 @@ from reportlab.platypus import Flowable, PageBreak, Paragraph, SimpleDocTemplate
 
 RACINE = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(RACINE / "src"), str(RACINE / "reference")]
-from arbitrage_hp_flottante import surcouts  # noqa: E402
+import arbitrage_hp_flottante as hp  # noqa: E402
 
 from chaleurfatale.autre_site import CHAMPS, EXEMPLE, etudier_autre  # noqa: E402
 from chaleurfatale.dossier import Dossier, etudier  # noqa: E402
@@ -82,10 +82,20 @@ def verifier_le_cas(d: Dossier, s: Sensibilite) -> None:
     etages = [e.type for e in d.site.conception[0].etages]
     premieres = [v.plage.id for v in s.classement("economie") if v.plage.nature == "incertitude"][:3]
     s1 = d.economie["S1"].economie.v if not d.economie.refus else 0
-    prod, hors = surcouts(h_prod_an=d.inventaire.calendrier.heures_production.v)
+    prod, hors = hp.surcouts(h_prod_an=d.inventaire.calendrier.heures_production.v)
     serre = any(c.nom == "étage 1 pincement" and c.sans_marge for r in d.resultats if r.id == "S1" for c in r.controles)
     if premieres != ["H50", "H33", "H40"] or not serre or not 0 < s1 - prod < 0.3 * s1 or not s1 < prod + hors:
         raise SystemExit("Le classement, la marge de l'échangeur ou l'arbitrage du groupe froid a changé : relire les phrases du rapport.")
+    r1, r2 = (next(r for r in d.resultats if r.id == k) for k in ("S1", "S2"))
+    seuil = next(e for e in d.evaluations if e.solution == "S1").calculs.get("COP_min")
+    if not seuil or not r1["etage2.COP_si_pompe_comptee"].v >= seuil.v > r1["etage2.COP_si_pompe_entiere"].v:
+        raise SystemExit("La prime de S1 ne réagit plus de la même façon à la pompe existante : relire les phrases du rapport.")
+    if d.site.conception[1].P_echangeur.v <= float(d.registre["H45"].valeur) * r2["P_besoin"].v:
+        raise SystemExit("L'échangeur de S2 n'est plus surdimensionné : relire les phrases du rapport.")
+    g = d.site.equipement("groupe_froid")
+    if (g.P_froid.v, g.EER.v, g.T_evaporation.v, g.T_condensation.v, g.charge_production.v, g.charge_hors_production.v, d.site.energie.prix_electricite.v) != (
+            hp.P_FROID, hp.EER_REF, hp.TE, hp.TC_REF, hp.CH_PROD, hp.CH_HORS, hp.PRIX_ELEC):
+        raise SystemExit("reference/arbitrage_hp_flottante.py n'a plus les valeurs du site : le surcoût du groupe froid serait faux.")
     if not d.site.meta.fictif or d.economie.refus or vu != attendu or etages != ["echangeur_direct", "pac", "finition_vapeur"] \
             or s.extremes is None or "IND-UT-137 refusée" not in s.pire:
         raise SystemExit("Le cas a changé de nature : relire les phrases de rapport_outil.py avant d'écrire le rapport.")
@@ -268,7 +278,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
     base = t["economie"].v
     baisse, hausse = s.fourchette("economie")
     bas, haut = environ(base - baisse, 2), environ(base + hausse, 2)
-    prod, hors = surcouts(h_prod_an=cal.heures_production.v)
+    prod, hors = hp.surcouts(h_prod_an=cal.heures_production.v)
     T0, T1, T2, T3 = d.inventaire.besoins[0].T_entree.v, r1["etage2.T_entree"].v, r1["etage2.T_sortie"].v, d.inventaire.besoins[0].T_cible.v
     volume = sum(x.volume.v for x in d.site.besoins if x.type == "eau_chaude")
     niveaux = [d.registre[h].niveau for h in set().union(*(t[k].hypotheses for k in ("economie", "co2_evite", "prime")))]
@@ -276,6 +286,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
     abrogation = yaml.safe_load((RACINE / "fiches" / "IND-UT-104.yaml").read_text(encoding="utf-8"))["abrogation"]["date_effet"]
     cop, seuil = r1["etage2.COP_systeme"].v, cee["S1"].calculs["COP_min"].v
     champs = sum(len(l) for l in CHAMPS.values())
+    prime_chauffage = eco["S2"].prime.v + next(v for v in s.variations if v.plage.id == "H74").effets["bas"].prime
     brasserie = etudier_autre(d, EXEMPLE, "Brasserie d'exemple", fictif=True).dossier.economie.totaux
 
     page1 = [
@@ -288,21 +299,21 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
           "accessibles. Chaque chiffre garde sa formule et ses hypothèses. C'est un premier tri, avant une étude.", _style("chapeau", 11, 16, spaceAfter=9)),
         P("Ce qu'on y entre, ce qui en sort", H2),
         Flux([("On entre", ["Horaires de production", "Chaudière vapeur au gaz", "Volume d'eau chaude", "Groupe froid", "Compresseur d'air", "Prix de l'énergie et des CEE"]),
-              ("L'outil calcule", ["Chaleur perdue et besoins", "Trois solutions, dans l'ordre", "Contrôles des montages", "Fiches CEE à la date du projet", "Gaz, euros, CO₂, primes"]),
+              ("L'outil calcule", ["Chaleur perdue et besoins", "Trois solutions, dans l'ordre", "Contrôles des montages", "Validité des fiches CEE", "Gaz, euros, CO₂, primes"]),
               ("On obtient", ["Économie et CO₂ par solution", "Primes, avec leurs réserves", "Raison de chaque refus", "Points fragiles", "Note de calcul complète"])]),
         Spacer(1, 6),
-        P(f"L'interface demande ces {champs} valeurs et règle le montage par des règles simples, affichées à l'écran, puis garde la variante valable la plus rentable. Un site peut aussi être décrit en détail dans un fichier, "
-          "avec une plage plausible pour chaque donnée : l'outil calcule alors aussi une fourchette.", TEXTE),
+        P(f"L'interface demande ces {champs} valeurs et quelques choix, comme la zone climatique. Elle règle le montage par des règles simples, affichées à l'écran, puis garde la variante valable au plus grand gain annuel, hors prime et investissement. Un site peut aussi être décrit en détail dans un fichier, "
+          "avec une plage plausible pour les données incertaines : l'outil calcule alors aussi une fourchette.", TEXTE),
         P("Ce que l'outil contrôle", H2),
         *puces([
-            f"{b('La physique.')} Un montage dont les températures, les débits ou les puissances ne collent pas est refusé, et la raison est donnée.",
+            f"{b('La physique.')} Chaque montage passe des contrôles de température, de débit et de puissance. S'il échoue, il est refusé et la raison est donnée.",
             f"{b('Les doubles comptes.')} Chaque solution s'applique à la chaleur qui reste à fournir après la précédente.",
-            f"{b('Les fiches CEE.')} L'outil retient la version en vigueur à la date du projet, contrôle les conditions calculables et liste ce qui reste à justifier.",
-            f"{b('Les données.')} Une unité inattendue, une valeur incohérente ou sans hypothèse déclarée bloque le calcul. Une saisie peu plausible déclenche une alerte."]),
+            f"{b('Les fiches CEE.')} L'outil refuse une fiche abrogée ou hors de ses dates connues à la date du projet, contrôle les conditions calculables et liste ce qui reste à justifier.",
+            f"{b('Les données.')} Une unité inattendue, une valeur incohérente ou sans hypothèse déclarée bloque le calcul. L'interface signale aussi certaines saisies peu plausibles, comme un rendement trop élevé pour la température des fumées."]),
         P("Pour quels sites", H2),
         tableau(["L'outil convient à", "Il ne traite pas"], [
             ["Un site avec une chaudière vapeur au gaz naturel, qui produit aussi l'eau chaude", "Les autres combustibles et les réseaux de chaleur"],
-            ["Un groupe froid, un compresseur d'air, ou les deux", "Les fours, les séchoirs et les autres rejets de chaleur"],
+            ["Au plus un groupe froid et un compresseur d'air", "Les fours, les séchoirs et les autres rejets de chaleur"],
             ["Des besoins de chaleur pendant la production", "Le stockage et les variations heure par heure"],
             ["Un premier tri entre trois solutions connues", "Le choix d'un montage nouveau, l'investissement et le temps de retour"]], [.5, .5]),
     ]
@@ -334,17 +345,19 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
                 [.31, .15, .14, .14, .26], droites=(1, 2, 3, 4), total=True),
         P("Ce que l'outil a vu sur ce cas", H2),
         *puces([
-            f"{b('S1 : la prime tient, mais dépend d’une lecture de la fiche.')} Le coefficient de performance (COP) de la PAC est estimé à {nombre(cop, 1)} pour {nombre(seuil, 1)} exigé. "
+            f"{b('S1 : la prime tient, mais dépend de deux lectures de la fiche.')} Le coefficient de performance (COP) de la PAC est estimé à {nombre(cop, 1)} pour {nombre(seuil, 1)} exigé. "
             f"Si l'administration compte la pompe existante, il tombe à {nombre(r1['etage2.COP_si_pompe_comptee'].v, 2)} au prorata du débit (la prime tient de peu) "
-            f"ou à {nombre(r1['etage2.COP_si_pompe_entiere'].v, 2)} en entier (elle est perdue).",
-            f"{b('S2 : échangeur surdimensionné.')} {nombre(recup.P_echangeur.v)} kW pour {nombre(r2['P_besoin'].v, 0)} kW de besoin : la prime gonfle sans économie réelle.",
+            f"ou à {nombre(r1['etage2.COP_si_pompe_entiere'].v, 2)} en entier (elle est perdue). "
+            "Elle l'est aussi si l'administration refuse la recirculation d'eau chaude à l'entrée du condenseur.",
+            f"{b('S2 : échangeur surdimensionné.')} {nombre(recup.P_echangeur.v)} kW pour {nombre(r2['P_besoin'].v, 0)} kW de besoin : la prime gonfle sans économie réelle. "
+            f"Elle tomberait à environ {environ(prime_chauffage, 2)} € si l'usage de la chaleur était classé en chauffage et non en procédé.",
             f"{b('S3 : fiche refusée.')} Elle est abrogée depuis le {abrogation:%d/%m/%Y}. Le gain de gaz reste compté, sans prime.",
             f"{b('Dossiers CEE incomplets.')} Il reste {a_justifier} points à justifier pour S1 et S2, dont une étude de la PAC à plusieurs points de fonctionnement."]),
         Spacer(1, 4),
         Montee([("Échangeur direct", T0, T1, r1["etage1.Q"].v, BLEU), ("PAC", T1, T2, r1["etage2.Q"].v, ORANGE), ("Vapeur existante", T2, T3, r1["etage3.Q"].v, ACIER)],
                froid.T_disponible.v),
         Spacer(1, 3),
-        P("Solution S1 : température de l'eau selon la chaleur reçue sur un an. Au-delà de la température de la source, seule une PAC peut continuer à la valoriser.", PETIT),
+        P("Solution S1 : température de l'eau selon la chaleur reçue sur un an. Un échangeur s'arrête un peu sous la température de la source ; au-delà, il faut une PAC.", PETIT),
     ]
 
     barres = []
@@ -362,17 +375,18 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         Tornade(barres),
         Spacer(1, 8),
         P(f"Si les erreurs se compensent en partie, l'économie se situe entre {bas} et {haut} € par an. Si toutes jouent contre le projet, il reste environ "
-          f"{environ(s.extremes[0], 2)} € et la prime de S1 est perdue.", TEXTE),
+          f"{environ(s.extremes[0], 2)} € et la prime de S1 est perdue. "
+          "Le réglage du groupe froid (voir les limites) n'est pas dans cette fourchette.", TEXTE),
         P("Le même outil sur un autre site", H2),
         P("L'interface est livrée avec une brasserie fictive, à remplacer par ses propres données. Le montage est réglé automatiquement.", TEXTE),
-        tableau(["Site fictif", "Gaz évité<br/>(MWh PCI/an)", "Économie<br/>(€/an)", "CO₂ évité<br/>(t/an)", "Primes CEE<br/>(€, une fois)"],
+        tableau(["Site fictif", "Gaz évité<br/>(MWh PCI/an)", "Économie<br/>(€/an)", "CO₂ évité<br/>(t/an)", "Primes CEE<br/>(€, sous réserve)"],
                 [[nom, *(environ(x[k].v) for k in ("gaz_evite", "economie", "co2_evite", "prime"))] for nom, x in (("Laiterie du Val", t), ("Brasserie d'exemple", brasserie))],
                 [.36, .16, .16, .15, .17], droites=(1, 2, 3, 4)),
         P("Comment l'outil a été vérifié", H2),
         *puces([
             f"{b('Tests automatiques.')} Plus de 300 tests sont relancés à chaque modification. Certains comparent le moteur à un calcul de référence écrit séparément.",
-            f"{b('Relecture indépendante.')} Un agent IA distinct a refait les calculs avec son propre code. Sur 12 189 sites tirés au hasard, "
-            "ce calcul, complété ensuite d'une limite de débit, et l'outil diffèrent d'au plus 0,11 %.",
+            f"{b('Relecture indépendante.')} Un agent IA distinct a refait les calculs avec son propre code. Le 23/12/2026, sur 12 189 sites tirés au hasard, "
+            "l'outil et ce calcul différaient d'au plus 0,11 %. Ce calcul avait été complété pendant le développement d'une limite de débit, et l'agent n'a pas relu les dernières corrections.",
             f"{b('Ce qui manque.')} L'outil n'a été comparé ni à des mesures sur un site réel, ni à une étude de bureau d'études."]),
         P("Limites à connaître", H2),
         *puces([
