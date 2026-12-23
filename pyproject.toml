@@ -7,7 +7,8 @@ dependencies = ["pyyaml>=6", "pydantic>=2"]
 
 [project.optional-dependencies]
 interface = ["streamlit>=1.69"]
-dev = ["pytest>=8", "chaleurfatale[interface]"]
+rapport = ["reportlab>=4.2"]
+dev = ["pytest>=8", "pypdf>=5", "chaleurfatale[interface,rapport]"]
 
 [build-system]
 requires = ["setuptools>=68"]

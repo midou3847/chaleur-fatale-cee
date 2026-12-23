@@ -47,24 +47,27 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | `cas/laiterie_du_val/` | `site.yaml` (données et conception), `hypotheses.csv` (registre), `plages.csv` (sensibilité), `climat_mensuel.csv`, `note_de_calcul.md` (écrite par l'outil, ne pas modifier à la main) |
 | `fiches/` | une fiche CEE par fichier YAML ; `registre_fiches.csv` est un index pour le lecteur, l'outil lit les YAML |
 | `reference/` | calcul écrit à part, sans le moteur, que les tests comparent au moteur ; `CAS_ACTUEL` y porte les valeurs de la v0.6. `arbitrage_hp_flottante.py` : coût de la condensation fixe |
+| `rapport/` | `rapport_laiterie.py` écrit `rapport_laiterie_du_val.pdf` (3 pages, pour un recruteur) : chiffres du moteur, phrases propres à ce cas ; `--auteur "Nom"` change le nom affiché |
 | `docs/` | notes par version (v0.3 à v0.6 : la plus récente fait foi), conception v0.4 (document d'époque), `validation.md` |
-| `tests/` | un fichier par module, plus `test_reference_v03.py`, `test_arbitrage_hp.py` et `test_textes.py` |
+| `tests/` | un fichier par module, plus `test_reference_v03.py`, `test_arbitrage_hp.py`, `test_rapport.py` et `test_textes.py` |
 
 Commandes :
 ```
 pip install -e .[dev]
 python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
+python rapport/rapport_laiterie.py   # rapport PDF court
 streamlit run app.py                 # interface, dans le navigateur
 pytest -q tests/test_economie.py     # pendant le développement : la partie modifiée
 pytest -q                            # avant chaque fusion : tout, environ 30 s
 ```
-Un test échoue si la note du dépôt n'a pas été régénérée après un changement. GitHub Actions relance tout à chaque envoi.
+Un test échoue si la note ou le rapport PDF du dépôt n'a pas été régénéré après un changement. GitHub Actions relance tout à chaque envoi.
 
 ## 4. Fait et testé
 - Modules 1 à 7, cas v0.6 et interface Streamlit : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7, la v0.6 et l'interface Streamlit).
 - Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : quatre relectures le 23/12/2026, la dernière sur le commit 63716ce : écarts d'arrondi seulement, défauts du choix du montage corrigés depuis. Ces dernières corrections n'ont pas été relues par l'agent, mais comparées à son calcul séparé sur 12 189 sites au hasard, après y avoir ajouté la limite du débit total de la boucle : le montage gardé est toujours celui au plus grand gain.
 - Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
-- Ce que les tests ne voient pas : la mise en page de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
+- Rapport PDF court : écrit, en attente de l'accord de Mehdi pour la fusion.
+- Ce que les tests ne voient pas : la mise en page du rapport PDF et de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
 ## 5. Décisions et raisons
 | Décision | Raison |
@@ -130,7 +133,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - **Gains non additifs** : chaque solution s'applique à ce qui reste. S2 placée avant S1 surestimait le total ; l'ordre est contrôlé au chargement.
 - **PCI et PCS** : gaz évité en PCI, prix en PCS. Facteur 1,11 [H53].
 - **Prime de S2** : le forfait suit la puissance plaquée, plafonnée à celle du compresseur. Grossir l'échangeur gonfle la prime sans économie réelle.
-- **Changer une donnée** touche `site.yaml`, `hypotheses.csv` (la valeur et les textes), `plages.csv` (base, bornes, suivis, motifs), `CAS_ACTUEL` dans `reference/`, `meta.points_fragiles`, une nouvelle note dans `docs/`, la version du cas, la note régénérée et ce fichier. Le passage à 13 °C avait laissé trois textes périmés.
+- **Changer une donnée** touche `site.yaml`, `hypotheses.csv` (la valeur et les textes), `plages.csv` (base, bornes, suivis, motifs), `CAS_ACTUEL` dans `reference/`, `meta.points_fragiles`, une nouvelle note dans `docs/`, la version du cas, la note et le rapport PDF régénérés (relire ses phrases) et ce fichier. Le passage à 13 °C avait laissé trois textes périmés.
 - **Hypothèses liées** : faire varier H16 sans H68, ou un débit sans sa pompe, donne un faux échec. Écrire les suivis dans `plages.csv`.
 - **Cas extrême** : le recalculer. Additionner les écarts est faux, car ils se multiplient.
 - **Fourchette** : ne jamais la présenter comme un minimum. HP flottante et lectures de fiches n'y sont pas.
@@ -151,7 +154,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
 ## 11. Prochaine étape
-1. Rapport PDF court.
+1. Fusionner le rapport PDF court, avec l'accord de Mehdi. Le nom complet de l'auteur est à choisir par lui (« Mehdi » pour l'instant).
 2. Page de présentation (encore en v0.3).
 3. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
 4. Publication et mise en ligne de l'interface, seulement si Mehdi les demande.
