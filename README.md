@@ -24,7 +24,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre | fait |
 | 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
-| 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait, en relecture |
+| 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
