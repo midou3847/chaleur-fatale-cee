@@ -41,7 +41,7 @@ fiches/      fiches CEE versionnées (YAML) et registre
 cas/         cas d'étude : site.yaml, hypotheses.csv, plages.csv et note_de_calcul.md (écrite par l'outil)
 src/         moteur (bibliothèque Python) et interface
 app.py       lance l'interface
-rapport/     rapport PDF court du cas d'étude et le script qui l'écrit
+rapport/     rapport PDF court sur l'outil et le script qui l'écrit
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
 docs/        notes de conception par version, validation
@@ -80,10 +80,10 @@ Le montage du cas livré est alors réglé par des règles simples, affichées �
 variante qui tient : sans PAC, avec une partie de l'eau, ou sans une solution, avec la raison (`autre_site.py`). C'est un premier tri, avec les limites de format du moteur : gaz naturel, eau chaude produite par la vapeur, besoins en production.
 
 ## Rapport court
-Le [rapport PDF](rapport/rapport_laiterie_du_val.pdf) présente le cas en 3 pages. Ses chiffres viennent du moteur ; ses phrases sont écrites pour ce cas seulement.
+Le [rapport PDF](rapport/rapport_outil.pdf) présente l'outil en 3 pages, avec la laiterie comme démonstration. Ses chiffres viennent du moteur ; ses phrases sont écrites pour ce cas seulement.
 ```
 pip install -e .[rapport]
-python rapport/rapport_laiterie.py
+python rapport/rapport_outil.py
 ```
 Police : Fira Sans, licence OFL (`rapport/polices/`).
 
