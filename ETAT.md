@@ -7,7 +7,7 @@ Mis à jour le 23/12/2026. Cas v0.6. Branche `module-7-sensibilite`, en attente 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
 
-- Projet personnel de Mehdi, réalisé avec Claude. Mehdi doit pouvoir expliquer chaque formule.
+- Projet personnel de Mehdi, réalisé avec Claude. Il n'a pas à suivre chaque formule pendant le développement : une revue complète, ensemble et à son rythme, est prévue à la fin, avant toute présentation du projet (partie 11).
 - Cas d'étude **fictif** : Laiterie du Val, près de Nantes. Toujours l'écrire. Aucun gain inventé, limites affichées.
 - Outils gratuits seulement. Périmètre réduit : agroalimentaire d'abord ; stockage (IND-UT-139) et data center en extension facultative.
 - L'outil **vérifie** un montage choisi par l'ingénieur, il ne l'invente pas.
@@ -137,9 +137,12 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - Pendant le développement, tests de la partie modifiée avec une sortie courte, mais le message complet de tout échec. Suite complète avant chaque fusion, sans exception.
 - Vérificateur indépendant aux jalons et dès qu'un calcul, une hypothèse ou une fiche CEE change. Il ne reçoit pas les conclusions déjà tirées.
 - Aucun test supprimé ni affaibli. Si une valeur attendue change avec une donnée, le dire et garder l'ancien cas testé quand c'est possible.
+- Comptes rendus courts et simples : le résultat, ce qui change, ce que Mehdi doit décider. Le détail va dans les fichiers.
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
 ## 11. Prochaine étape
 1. Accord de Mehdi pour fusionner `module-7-sensibilite`.
 2. Mehdi a annoncé **autre chose à faire avant l'interface** : lui demander quoi, ne pas deviner.
-3. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3), publication.
+3. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3).
+4. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
+5. Publication.
