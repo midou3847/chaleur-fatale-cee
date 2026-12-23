@@ -35,7 +35,7 @@ LIMITES = [
     "Un seul point de fonctionnement : pas de charge partielle, ni de calcul heure par heure.",
     "Le moteur vérifie un montage, il ne le conçoit pas : le choix des étages et des températures est un choix d'ingénieur.",
     "La récupération sur l'appoint ne réduit pas à son tour le débit d'appoint : effet de second ordre, négligé.",
-    "Si un seul contrôle de montage échoue, aucune solution n'est chiffrée, même celles qui tiennent.",
+    "Si un seul contrôle de montage échoue, l'ensemble n'est pas chiffré : il faut revoir ou retirer la solution en cause.",
     "Un verdict « éligible sous réserve » n'est pas un accord : la lecture finale de la fiche revient à l'administration.",
 ]
 
@@ -155,11 +155,17 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
     out += ["Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui reste après la précédente. "
             "Le tableau garde la précision du calcul, pas celle des données.", ""]
 
+    return out + ["### À lire avant d'utiliser ces chiffres", "", *a_lire(d, s), ""]
+
+
+def a_lire(d: Dossier, s: Sensibilite | None) -> list[str]:
+    """Réserves à lire avec les totaux (chiffrage non refusé), une par ligne. L'interface affiche la même liste."""
+    eco, t = d.economie, d.economie.totaux
     utilisees = {h for cle in TOTAUX if cle in t for h in t[cle].hypotheses}
     n = {k: sum(d.registre[h].niveau == k for h in utilisees) for k in NIVEAUX}
-    out += ["### À lire avant d'utiliser ces chiffres", "", *(f"- **Point fragile :** {_registre(x)}" for x in d.site.meta.points_fragiles)]
-    out += [f"- **Sans marge, {r.id} :** {c.nom} ({fr(c.detail)}). Le moindre écart défavorable sur {_ids(c.hypotheses)} fait échouer ce contrôle, "
-            "et plus rien n'est chiffré." for r in d.resultats for c in r.controles if c.sans_marge]
+    out = [f"- **Point fragile :** {_registre(x)}" for x in d.site.meta.points_fragiles]
+    out += [f"- **Sans marge, {r.id} :** {c.nom} ({fr(c.detail)}). Le moindre écart défavorable sur {_ids(c.hypotheses)} fait échouer ce contrôle : "
+            "le montage est alors à revoir." for r in d.resultats for c in r.controles if c.sans_marge]
     out += [f"- **Fiabilité des données :** {len(utilisees)} hypothèses entrent dans ces totaux, dont {n['C']} de niveau C "
             f"({NIVEAUX['C']}), {n['B']} de niveau B et {n['A']} de niveau A (annexe).",
             f"- **Dossier CEE :** {sum(len(_points(e)) for e in d.evaluations)} points restent à justifier (partie 5)."]
@@ -170,7 +176,7 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
         for a in e.alertes if e.verdict != "refusée" else ():
             cee.setdefault(a, []).append(e.solution)
     out += [f"- **Alerte CEE, {', '.join(s)} :** {fr(a)}." for a, s in cee.items()]
-    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in NON_COMPTES] + [""]
+    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in NON_COMPTES]
 
 
 def _bornes(s: Sensibilite, base: float) -> tuple[str, str]:
@@ -412,7 +418,7 @@ def _annexe(d: Dossier) -> list[str]:
     citees |= {h for x in d.site.meta.points_fragiles for h in re.findall(r"H\d{2}", x)}
     out = ["## Annexe : hypothèses", "", "Niveaux : " + " ; ".join(f"{k}, {v}" for k, v in NIVEAUX.items()) + ".", "",
            "Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans la formule de ce total (son effet peut être nul, par exemple "
-           "dans un min() où une autre valeur est plus petite) ; « contrôle du montage » si elle peut le faire échouer, et alors plus rien n'est "
+           "dans un min() où une autre valeur est plus petite) ; « contrôle du montage » si elle peut le faire échouer, et alors le montage n'est plus "
            "chiffré ; « condition CEE » si elle peut faire refuser ou discuter la fiche.", ""]
     lignes = []
     for h in sorted(citees):
@@ -432,13 +438,16 @@ def _tous_les_calculs(d: Dossier) -> list[Calcul]:
             *(c for s in d.economie.solutions for c in s.calculs()), *d.economie.totaux.values()]
 
 
-def rediger(d: Dossier, s: Sensibilite | None = None) -> str:
+def rediger(d: Dossier, s: Sensibilite | None = None, avertissement: str = "") -> str:
+    """avertissement : affiché en tête, par exemple pour une variante dont des valeurs ont été changées dans l'interface."""
     m = d.site.meta
     out = [MARQUE, f"# Note de calcul : {m.nom}", "",
-           f"Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). Version {m.version} du cas, "
-           f"projet engagé le {m.date_projet:%d/%m/%Y}."]
+           f"Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). " + (f"Version {m.version} du cas, projet" if m.version else "Projet")
+           + f" engagé le {m.date_projet:%d/%m/%Y}."]
     if m.fictif:
         out += ["", "> **Cas d'étude fictif.** Le site n'existe pas ; ses données sont des hypothèses, listées en annexe."]
+    if avertissement:
+        out += ["", f"> {avertissement}"]
     out += ["", *_resultat(d, s), *_site(d), *_solutions(d), *_cee(d), *_justifier(d.evaluations), *_economie(d),
             *(_sensibilite(d, s) if s else []), f"## {8 if s else 7}. Limites de la méthode", "", *(f"- {x}" for x in LIMITES), "", *_annexe(d)]
     return "\n".join(out).rstrip() + "\n"

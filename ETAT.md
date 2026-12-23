@@ -2,7 +2,7 @@
 
 À lire en premier, au début de chaque étape. **Ce fichier est un résumé, pas une preuve** : lire un fichier avant de le modifier, et vérifier tout ce qui touche aux CEE sur la source officielle. Les chiffres clés et le statut des fiches écrits ici sont comparés au calcul par `tests/test_textes.py`.
 
-Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7. Aucune branche en attente.
+Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7 et l'interface Streamlit (pas mise en ligne).
 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
@@ -39,6 +39,8 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
 | `__main__.py` | ligne de commande |
+| `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, toujours la variante valable au plus grand gain annuel (complète, sans PAC, une partie de l'eau, ou sans une solution), avec la raison et la prime abandonnée |
+| `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre ; second écran « Un autre site » avec `etudier_autre` |
 
 | Dossier | Contenu |
 |---|---|
@@ -52,15 +54,17 @@ Commandes :
 ```
 pip install -e .[dev]
 python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
+streamlit run app.py                 # interface, dans le navigateur
 pytest -q tests/test_economie.py     # pendant le développement : la partie modifiée
-pytest -q                            # avant chaque fusion : tout, environ 10 s
+pytest -q                            # avant chaque fusion : tout, environ 30 s
 ```
 Un test échoue si la note du dépôt n'a pas été régénérée après un changement. GitHub Actions relance tout à chaque envoi.
 
 ## 4. Fait et testé
-- Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
-- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis.
-- Ce que les tests ne voient pas : une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
+- Modules 1 à 7, cas v0.6 et interface Streamlit : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7, la v0.6 et l'interface Streamlit).
+- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : quatre relectures le 23/12/2026, la dernière sur le commit 63716ce : écarts d'arrondi seulement, défauts du choix du montage corrigés depuis. Ces dernières corrections n'ont pas été relues par l'agent, mais comparées à son calcul séparé sur 12 189 sites au hasard, après y avoir ajouté la limite du débit total de la boucle : le montage gardé est toujours celui au plus grand gain.
+- Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
+- Ce que les tests ne voient pas : la mise en page de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
 ## 5. Décisions et raisons
 | Décision | Raison |
@@ -75,7 +79,11 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 | Eau de réseau à 13 °C au lieu de 10 [H41], donc appoint à 18 °C au lieu de 15 [H49] | 13 °C décidé par Mehdi le 23/12/2026 : l'air fait 12,7 °C en moyenne à Nantes. L'appoint garde son écart de 5 K avec le réseau. Économie réduite de 3 191 €/an |
 | Plages classées « incertitude » ou « choix » | seules les incertitudes entrent dans la fourchette ; un choix se décide |
 | Pas d'investissement ni de temps de retour | aucun devis : un chiffre serait inventé |
-| Une erreur sur S3 bloque aussi S1 et S2 | l'outil ne chiffre pas un ensemble incohérent |
+| Curseurs limités aux plages de `plages.csv`, hypothèses liées déplacées du même pas (`sensibilite.varier`) | sans suivi, le montage deviendrait incohérent |
+| Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
+| Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
+| Autre site : aucune fourchette, exemple de départ fictif (brasserie) | les plages sont propres à chaque site ; rien ne doit passer pour un cas réel |
+| Une erreur sur S3 bloque aussi S1 et S2 (cas livré). Pour un site saisi, l'outil garde la meilleure variante qui tient, avec la raison | l'outil ne chiffre pas un ensemble incohérent |
 
 ## 6. Hypothèses et fiabilité
 Le registre complet est `hypotheses.csv` : valeur, unité, niveau, source, action. Niveau A : texte officiel ou table de référence. B : source publiée. C : hypothèse d'ingénieur. **39 hypothèses entrent dans les totaux : 3 A, 5 B, 31 C.**
@@ -115,8 +123,10 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 4. **Investissements** non chiffrés. Tranche de prix du gaz et de l'électricité du site non trouvée.
 5. **Taille de l'échangeur S2** (35 kW) à reprendre ou à justifier : décision de Mehdi.
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
+7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,15 près, EER à 75 % de Carnot, COP de 12). Le moteur ne contrôle que le débit de l'évaporateur ; `autre_site.py` y ajoute celui de l'échangeur direct (sans effet sur le cas livré : débits très inférieurs à celui de la boucle).
 
 ## 9. Pièges déjà rencontrés
+- **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.
 - **Gains non additifs** : chaque solution s'applique à ce qui reste. S2 placée avant S1 surestimait le total ; l'ordre est contrôlé au chargement.
 - **PCI et PCS** : gaz évité en PCI, prix en PCS. Facteur 1,11 [H53].
 - **Prime de S2** : le forfait suit la puissance plaquée, plafonnée à celle du compresseur. Grossir l'échangeur gonfle la prime sans économie réelle.
@@ -141,7 +151,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
 ## 11. Prochaine étape
-1. Mehdi a annoncé **autre chose à faire avant l'interface** : lui demander quoi, ne pas deviner.
-2. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3).
+1. Rapport PDF court.
+2. Page de présentation (encore en v0.3).
 3. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
-4. Publication.
+4. Publication et mise en ligne de l'interface, seulement si Mehdi les demande.

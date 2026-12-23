@@ -30,6 +30,7 @@ from .trace import Calcul, hyp
 
 T_ROSEE_FUMEES_GAZ_C = 57.0     # point de rosée de l'eau des fumées de gaz naturel [H27]
 PINCEMENT_CRIBLAGE_K = 5.0      # pincement par défaut du criblage [H61]
+TOLERANCE_K = 1e-6              # 36,3 - 5 donne 31,299999… : un arrondi de la machine ne doit pas faire échouer un montage
 
 
 # ---------------------------------------------------------------- résultats
@@ -144,7 +145,7 @@ def _chaine(sol: ChaineEauChaude, site: Site, inv: Inventaire, charge: dict[str,
             Q = r.ajouter(f"{cle}.Q", energie(f"{sol.id} étage {k} direct {T_in:g} -> {e.T_sortie.v:g} °C",
                                               e.T_sortie.v - T_in, e.T_sortie, h_t))
             P = Q.v * 1000 / cal.heures_production.v
-            r.controler(f"étage {k} pincement", e.T_sortie.v <= Ts.v - e.pincement.v,
+            r.controler(f"étage {k} pincement", e.T_sortie.v <= Ts.v - e.pincement.v + TOLERANCE_K,
                         f"sortie {e.T_sortie.v:g} °C ≤ source {Ts.v:g} - {e.pincement.v:g} K", e.T_sortie, Ts, e.pincement,
                         marge=Ts.v - e.pincement.v - e.T_sortie.v)
             r.controler(f"étage {k} cible", e.T_sortie.v <= T_cible, f"sortie {e.T_sortie.v:g} ≤ cible {T_cible:g} °C", e.T_sortie, b0.T_cible)
@@ -281,7 +282,7 @@ def _recuperation(sol: EchangeurRecuperation, site: Site, inv: Inventaire, charg
                   "MWh/an", f"{Pc:.2f} x {cal.heures_production.v:g} / 1000", hyp(P, cal.heures_production)))
     periode = inv.besoin(sol.besoin).periode
     r.controler("simultanéité", periode in src.puissance, f"source disponible pendant la période « {periode} » du besoin")
-    r.controler("pincement", b_site.T_cible.v <= src.T_disponible.v - sol.pincement.v,
+    r.controler("pincement", b_site.T_cible.v <= src.T_disponible.v - sol.pincement.v + TOLERANCE_K,
                 f"cible {b_site.T_cible.v:g} ≤ source {src.T_disponible.v:g} - {sol.pincement.v:g} K",
                 b_site.T_cible, src.T_disponible, sol.pincement, marge=src.T_disponible.v - sol.pincement.v - b_site.T_cible.v)
     # une couverture partielle est valable : la vapeur finit le chauffage

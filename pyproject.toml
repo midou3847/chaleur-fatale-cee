@@ -6,7 +6,8 @@ requires-python = ">=3.10"
 dependencies = ["pyyaml>=6", "pydantic>=2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+interface = ["streamlit>=1.69"]
+dev = ["pytest>=8", "chaleurfatale[interface]"]
 
 [build-system]
 requires = ["setuptools>=68"]

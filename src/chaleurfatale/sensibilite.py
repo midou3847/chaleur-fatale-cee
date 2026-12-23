@@ -186,18 +186,21 @@ def charger_plages(chemin: Path, registre: dict[str, Hypothese], variables: set[
 
 # ---------------------------------------------------------------- calcul
 
+def remplacer(x, valeurs: dict[str, float | str]):
+    """Copie d'un site écrit en dictionnaire, où chaque grandeur dont l'hypothèse est dans valeurs prend sa nouvelle valeur."""
+    if isinstance(x, dict):
+        if x.get("h") in valeurs:
+            return {**x, "v": valeurs[x["h"]]}
+        return {k: remplacer(v, valeurs) for k, v in x.items()}
+    return [remplacer(v, valeurs) for v in x] if isinstance(x, list) else x
+
+
 def refaire(d: Dossier, valeurs: dict[str, float | str]) -> Dossier:
     """Refait toute l'étude avec d'autres valeurs, dans le site et dans le registre à la fois."""
-    def changer(x):
-        if isinstance(x, dict):
-            if x.get("h") in valeurs:
-                return {**x, "v": valeurs[x["h"]]}
-            return {k: changer(v) for k, v in x.items()}
-        return [changer(v) for v in x] if isinstance(x, list) else x
     # un nombre s'écrit en entier dans le registre (pas de 1e-05), sinon il serait relu comme un texte
     registre = {h: replace(x, valeur=v if isinstance(v := valeurs[h], str) else f"{v:.12f}") if h in valeurs else x
                 for h, x in d.registre.items()}
-    site, avertissements = valider_site(changer(d.site.model_dump()), registre)
+    site, avertissements = valider_site(remplacer(d.site.model_dump(), valeurs), registre)
     return calculer(site, registre, avertissements, d.dossier)
 
 
@@ -271,6 +274,29 @@ def _ensemble(d: Dossier, *bouts: Bout) -> dict[str, float | str]:
         for h, v in b.valeurs.items():
             valeurs[h] = valeurs[h] + v - d.registre[h].valeur_lue() if h in valeurs and isinstance(v, float) else v
     return valeurs
+
+
+def varier(d: Dossier, plages: list[Plage], valeurs: dict[str, float]) -> Dossier:
+    """Refait l'étude avec des valeurs choisies dans leurs plages (interface). Les hypothèses liées avancent du même pas
+    que dans l'analyse. Chaque valeur changée est signalée au registre : sa source d'origine ne la justifie plus."""
+    par_id, bouts = {p.id: p for p in plages}, []
+    for h, v in valeurs.items():
+        base = d.registre[h].valeur_lue()
+        if math.isclose(v, base):
+            continue
+        fin = par_id[h].bas if v < base else par_id[h].haut
+        t = (v - base) / (fin.valeur - base) if fin else math.inf
+        if t > 1 + 1e-9:
+            raise ValueError(f"{h} : {v:g} hors de la plage")
+        bouts.append(Bout({x: d.registre[x].valeur_lue() + t * (y - d.registre[x].valeur_lue()) for x, y in fin.valeurs.items()}))
+    if not bouts:
+        return d
+    nouvelles = _ensemble(d, *bouts)
+    x = refaire(d, nouvelles)
+    registre = {h: replace(y, valeur=f"{nouvelles[h]:.6g}", niveau="C",
+                           source=f"{'valeur essayée' if h in valeurs else 'suit une valeur essayée'}, sans source ; cas de base : {d.registre[h].valeur}")
+                if h in nouvelles else y for h, y in x.registre.items()}
+    return replace(x, registre=registre)
 
 
 def _extremes(d: Dossier, variations: list[Variation]) -> tuple[tuple[float, float] | None, str]:
