@@ -83,7 +83,7 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 | Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
 | Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
 | Autre site : aucune fourchette, exemple de départ fictif (brasserie) | les plages sont propres à chaque site ; rien ne doit passer pour un cas réel |
-| Une erreur sur S3 bloque aussi S1 et S2 | l'outil ne chiffre pas un ensemble incohérent |
+| Une erreur sur S3 bloque aussi S1 et S2 (cas livré). Pour un site saisi, la solution en échec est écartée, avec la raison | l'outil ne chiffre pas un ensemble incohérent |
 
 ## 6. Hypothèses et fiabilité
 Le registre complet est `hypotheses.csv` : valeur, unité, niveau, source, action. Niveau A : texte officiel ou table de référence. B : source publiée. C : hypothèse d'ingénieur. **39 hypothèses entrent dans les totaux : 3 A, 5 B, 31 C.**

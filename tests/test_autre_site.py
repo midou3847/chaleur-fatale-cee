@@ -63,9 +63,31 @@ def test_equipements_absents_et_solutions_ecartees(d):
     e = etudier_autre(d, EXEMPLE, "x", froid=False, air=False)
     assert [s.id for s in e.dossier.site.conception] == ["S3"] and totaux(e)["prime"] == 0
     e = etudier_autre(d, {**EXEMPLE, "H11": 40}, "x")                    # trop petit pour la PAC, assez pour l'échangeur direct
-    assert "source suffisante" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
+    assert "pas assez de chaleur" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H32": 125}, "x")
     assert "S3" in e.retirees and e.dossier.economie.refus is None
+
+
+@pytest.mark.parametrize("h, bas, haut", [("H16", 368, 460), ("H23", 300, 460)])
+def test_un_arrondi_n_ecarte_aucune_solution(d, h, bas, haut):
+    """36,3 - 5 = 31,299999… pour la machine : S1 ou S2 était écartée pour 36,3 °C et pas pour 36,2."""
+    for dixiemes in (*range(bas, haut, 7), 323, 363, 368):
+        if h == "H16" and dixiemes < 360:
+            continue
+        assert not etudier_autre(d, {**EXEMPLE, h: dixiemes / 10}, "x").retirees, dixiemes
+
+
+def test_pac_sans_interet(d):
+    e = etudier_autre(d, {**EXEMPLE, "H47": 41}, "x")                    # source à 40 °C
+    assert "à peine plus chaude" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
+    e = etudier_autre(d, {**EXEMPLE, "H50": 10, "H51": 500}, "x")        # gaz bon marché, électricité chère
+    assert "coûterait" in e.retirees["PAC de S1"] and totaux(e)["economie"] > 0
+
+
+def test_saisies_peu_plausibles_signalees(d):
+    assert etudier_autre(d, EXEMPLE, "x").alertes == []
+    for x, mot in (({"H30": 150, "H40": 47}, "l'eau chaude demande"), ({"H12": 8, "H16": 70}, "EER"), ({"H31": 0.94, "H32": 350}, "rendement")):
+        assert any(mot in a for a in etudier_autre(d, {**EXEMPLE, **x}, "x").alertes), mot
 
 
 def test_donnees_impossibles(d):
@@ -79,7 +101,8 @@ def test_aucune_source_du_cas_livre_sur_une_valeur_changee(d, laiterie):
     r = e.dossier.registre
     for h in EXEMPLE:
         if h not in ("H50", "H51", "H52"):
-            assert r[h].source == "valeur saisie, non vérifiée" and r[h].niveau == "C"
+            assert r[h].source == "valeur de l'exemple fictif, non remplacée" and r[h].niveau == "C"
+    assert etudier_autre(d, {**EXEMPLE, "H30": 900}, "x").dossier.registre["H30"].source == "valeur saisie, non vérifiée"
     for h, _ in e.reglages:
         assert r[h].source.startswith("règle simple")
     note = rediger(e.dossier, None, "avertissement")
@@ -108,6 +131,7 @@ def test_ecran_autre_site(d):
     avant = a.metric[0].value
     a.number_input(key="site_H30").set_value(3000.0).run()
     assert a.metric[0].value != avant and "Données saisies, non vérifiées" in a.warning[0].value
+    assert "sont encore celles de la brasserie fictive" in a.warning[0].value
     a.checkbox(key="site_groupe_froid").uncheck().run()
     assert not a.exception and "aucun groupe froid" in a.info[0].value
     a.text_input(key="site_nom").set_value("a|b [c]").run()

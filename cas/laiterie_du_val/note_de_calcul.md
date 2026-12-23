@@ -23,7 +23,7 @@ Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui rest
 - **Point fragile :** Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid, la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 27,3 ou 11,3 k€/an. Et si le site est bien à 38 °C fixes, baisser la condensation ferait gagner jusqu'à 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle.
 - **Point fragile :** PAC [H62 H76]. Aucune machine de cette puissance n'a été trouvée à ce régime : le COP est une estimation. L'économie de l'étage 2 de S1 et la prime IND-UT-137 en dépendent.
 - **Point fragile :** Stockage [H46]. S1 a besoin d'un ballon d'environ 20 m3, car l'eau de nettoyage est tirée surtout en fin de poste. Son prix, ses pertes et le risque de légionelles d'une eau gardée à 45 °C ne sont pas traités.
-- **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle, et plus rien n'est chiffré.
+- **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle : le montage est alors à revoir.
 - **Fiabilité des données :** 39 hypothèses entrent dans ces totaux, dont 31 de niveau C (hypothèse d'ingénieur), 5 de niveau B et 3 de niveau A (annexe).
 - **Dossier CEE :** 18 points restent à justifier (partie 5).
 - **Fourchette :** plutôt entre 33 000 et 64 000 € par an, si les erreurs sur les données se compensent en partie ; environ 17 000 € si toutes jouent contre le projet ; dans ce cas, IND-UT-137 refusée pour S1 (COP annuel) (partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : ce n'est donc pas un minimum. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
@@ -438,14 +438,14 @@ Sans plage, donc non testées : H01 H03 H07 H09 H10 H13 H27 H36 H45 H48 H56 H57 
 - Un seul point de fonctionnement : pas de charge partielle, ni de calcul heure par heure.
 - Le moteur vérifie un montage, il ne le conçoit pas : le choix des étages et des températures est un choix d'ingénieur.
 - La récupération sur l'appoint ne réduit pas à son tour le débit d'appoint : effet de second ordre, négligé.
-- Si un seul contrôle de montage échoue, aucune solution n'est chiffrée, même celles qui tiennent.
+- Si un seul contrôle de montage échoue, l'ensemble n'est pas chiffré : il faut revoir ou retirer la solution en cause.
 - Un verdict « éligible sous réserve » n'est pas un accord : la lecture finale de la fiche revient à l'administration.
 
 ## Annexe : hypothèses
 
 Niveaux : A, texte officiel, table de référence ou donnée fabricant ; B, guide ou statistique publiée ; C, hypothèse d'ingénieur.
 
-Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans la formule de ce total (son effet peut être nul, par exemple dans un min() où une autre valeur est plus petite) ; « contrôle du montage » si elle peut le faire échouer, et alors plus rien n'est chiffré ; « condition CEE » si elle peut faire refuser ou discuter la fiche.
+Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans la formule de ce total (son effet peut être nul, par exemple dans un min() où une autre valeur est plus petite) ; « contrôle du montage » si elle peut le faire échouer, et alors le montage n'est plus chiffré ; « condition CEE » si elle peut faire refuser ou discuter la fiche.
 
 | Id | Paramètre | Valeur | Niveau | Source | À faire | Rôle |
 |---|---|---|---|---|---|---|

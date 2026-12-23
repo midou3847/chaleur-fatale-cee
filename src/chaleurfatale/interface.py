@@ -193,7 +193,8 @@ def _champs() -> tuple[dict[str, float], dict[str, bool], str, str]:
     for k, v in depart.items():
         st.session_state.setdefault(k, v)
     nom = st.sidebar.text_input("Nom du site", max_chars=60, key="site_nom")
-    zone = st.sidebar.selectbox("Zone climatique CEE", ["H1", "H2", "H3"], key="site_zone")
+    zone = st.sidebar.selectbox("Zone climatique CEE", ["H1", "H2", "H3"], key="site_zone",
+                                help="Sans effet sur ce montage : la chaleur du compresseur sert au procédé, et ce forfait ne dépend pas de la zone.")
     valeurs, presents = dict(EXEMPLE), {g: True for g in FACULTATIFS}
     base = _base(_empreinte())[0]
     for groupe, champs in CHAMPS.items():
@@ -236,11 +237,14 @@ def _refus(titre: str, e: DonneesInvalides) -> None:
 def _page_autre(base: Dossier) -> None:
     valeurs, presents, nom, zone = _champs()
     exemple = valeurs == EXEMPLE and all(presents.values())
+    utiles = {c.h for g, l in CHAMPS.items() if presents.get(g, True) for c in l}
+    n = sum(valeurs[h] == EXEMPLE[h] for h in utiles)
+    reste = f"{n} valeurs sur {len(utiles)} sont encore celles de la brasserie fictive. " if n > 1 else ""
     st.markdown(f"Pré-diagnostic : **{nom}**, projet supposé engagé le {base.site.meta.date_projet:%d/%m/%Y}.")
     if exemple:
         st.warning("**Exemple fictif.** Cette brasserie n'existe pas. Remplacez ses données par les vôtres, dans la colonne de gauche.", icon="⚠️")
     else:
-        st.warning("**Données saisies, non vérifiées.** Le montage vient du cas livré, réglé par des règles simples : c'est un premier tri, pas une étude.", icon="⚠️")
+        st.warning(f"**Données saisies, non vérifiées.** {reste}Le montage vient du cas livré, réglé par des règles simples : c'est un premier tri, pas une étude.", icon="⚠️")
     try:
         e = etudier_autre(base, valeurs, nom, zone, presents["Groupe froid"], presents["Compresseur d'air"], fictif=exemple)
     except DonneesInvalides as x:
@@ -251,7 +255,9 @@ def _page_autre(base: Dossier) -> None:
         st.error("Aucune solution ne convient à ce site.")
     else:
         _chiffres(d, d)
-        st.markdown("Pas de fourchette ici : elle demande des plages d'incertitude propres au site. Celle du cas livré donne une idée de l'incertitude.")
+        st.markdown("Pas de fourchette ici : elle demande des plages d'incertitude propres au site.")
+    for a in e.alertes:
+        st.warning(f"**Saisie à vérifier :** {fr(a)}.", icon="⚠️")
     if e.retirees:
         st.info("**Solutions écartées :**\n" + "\n".join(f"- **{k}** : {fr(v)}." for k, v in e.retirees.items()))
     if d.site.conception:
@@ -260,9 +266,9 @@ def _page_autre(base: Dossier) -> None:
             st.markdown("Le moteur vérifie un montage, il ne l'invente pas. Ces réglages sont déduits des données saisies :")
             _texte(_tableau(["Réglage", "Valeur", "Règle"], [[f"{REGLES[h][0]} [{h}]", _valeur(h, d.registre[h].valeur_lue(), d), fr(regle)] for h, regle in e.reglages]))
             st.markdown("Limites : gaz naturel seulement, eau chaude produite aujourd'hui par la vapeur, besoins pendant la production, un seul groupe froid et un seul compresseur d'air.")
-    avertissement = ("**Exemple fictif, pas un vrai site.** " if exemple else "**Données saisies dans l'interface, non vérifiées.** ") + (
+    avertissement = ("**Exemple fictif, pas un vrai site.** " if exemple else f"**Données saisies dans l'interface, non vérifiées.** {reste}") + (
         "Le montage vient du cas livré, réglé par des règles simples (annexe). Ni sensibilité, ni fourchette."
-        + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
+        + "".join(f" Saisie à vérifier : {fr(a)}." for a in e.alertes) + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
     _telecharger(rediger(d, None, avertissement), "Télécharger la note de calcul de ce site", "note_de_calcul_site_saisi.md")
 
 
