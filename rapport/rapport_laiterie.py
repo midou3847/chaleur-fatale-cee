@@ -39,6 +39,7 @@ POLICES = Path(__file__).resolve().parent / "polices"
 
 ENCRE, GRIS, FILET, FOND = HexColor("#1b2a33"), HexColor("#5b6a73"), HexColor("#d5dce0"), HexColor("#f3f6f7")
 BLEU, ORANGE, ACIER = HexColor("#2a78d6"), HexColor("#d9591c"), HexColor("#7b8a93")
+PROVISOIRE = "Rapport X"          # mention demandée par Mehdi à la place de son nom : à remplacer avant tout envoi (--auteur)
 LARGEUR = A4[0] - 40 * mm
 
 # Noms courts pour le graphique ; à défaut, celui du registre.
@@ -273,7 +274,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         P("Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE)<br/>"
                   "Laiterie du Val, cas d'étude " + b("fictif") + ", près de Nantes", SOUS_TITRE),
         Spacer(1, 4),
-        P(f"Projet personnel de {auteur}, réalisé avec Claude, l'IA d'Anthropic. Le code et la note de calcul complète existent à part.", PETIT),
+        P((f"Projet personnel de {auteur}, " if auteur != PROVISOIRE else f"{PROVISOIRE}. Projet personnel ") + "réalisé avec Claude, l'IA d'Anthropic. Le code et la note de calcul complète existent à part.", PETIT),
         Spacer(1, 10),
         P(f"Trois récupérations de chaleur feraient économiser environ {b(environ(base) + ' € par an')} à ce site, en réduisant de "
                   f"{nombre(t['part_gaz'].v, 1)} % le gaz de sa chaufferie. Les données d'entrée sont des hypothèses : le résultat se lit comme un "
@@ -400,7 +401,7 @@ def _pied(c, doc):
     c.restoreState()
 
 
-def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = "Mehdi") -> None:
+def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = PROVISOIRE) -> None:
     verifier_le_cas(d, s)
     for nom, fichier in (("Fira", "FiraSans_400Regular.ttf"), ("FiraB", "FiraSans_600SemiBold.ttf")):
         pdfmetrics.registerFont(TTFont(nom, str(POLICES / fichier)))
@@ -420,7 +421,7 @@ def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = "Mehdi") -> N
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description="Écrit le rapport PDF court de la Laiterie du Val.")
-    a.add_argument("--auteur", default="Mehdi")
+    a.add_argument("--auteur", default=PROVISOIRE)
     a.add_argument("--sortie", type=Path, default=SORTIE)
     o = a.parse_args()
     dossier = etudier(CAS)

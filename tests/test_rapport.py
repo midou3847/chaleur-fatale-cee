@@ -53,7 +53,7 @@ def test_chiffres_du_cas_v06(pages):
 
 def test_reserves_toujours_affichees(pages):
     assert all("cas d’étude fictif" in p for p in pages)
-    assert "réalisé avec Claude" in pages[0]
+    assert "Rapport X. Projet personnel réalisé avec Claude" in pages[0]
     assert "aucun temps de retour" in pages[2] and "sous réserve" in pages[0]
 
 
@@ -69,3 +69,9 @@ def test_refuse_un_autre_classement_des_incertitudes(d, sens, tmp_path):
     autre = replace(sens, variations=[v for v in sens.variations if v.plage.id != "H33"])
     with pytest.raises(SystemExit, match="classement"):
         rapport.ecrire(d, autre, tmp_path / "r.pdf")
+
+
+def test_nom_de_l_auteur(d, sens, tmp_path):
+    rapport.ecrire(d, sens, tmp_path / "r.pdf", "Camille Exemple")
+    un = lire(tmp_path / "r.pdf")[0]
+    assert "Projet personnel de Camille Exemple, réalisé avec Claude" in un and "Rapport X" not in un
