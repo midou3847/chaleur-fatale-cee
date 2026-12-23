@@ -273,6 +273,29 @@ def _ensemble(d: Dossier, *bouts: Bout) -> dict[str, float | str]:
     return valeurs
 
 
+def varier(d: Dossier, plages: list[Plage], valeurs: dict[str, float]) -> Dossier:
+    """Refait l'étude avec des valeurs choisies dans leurs plages (interface). Les hypothèses liées avancent du même pas
+    que dans l'analyse. Chaque valeur changée est signalée au registre : sa source d'origine ne la justifie plus."""
+    par_id, bouts = {p.id: p for p in plages}, []
+    for h, v in valeurs.items():
+        base = d.registre[h].valeur_lue()
+        if math.isclose(v, base):
+            continue
+        fin = par_id[h].bas if v < base else par_id[h].haut
+        t = (v - base) / (fin.valeur - base) if fin else math.inf
+        if t > 1 + 1e-9:
+            raise ValueError(f"{h} : {v:g} hors de la plage")
+        bouts.append(Bout({x: d.registre[x].valeur_lue() + t * (y - d.registre[x].valeur_lue()) for x, y in fin.valeurs.items()}))
+    if not bouts:
+        return d
+    nouvelles = _ensemble(d, *bouts)
+    x = refaire(d, nouvelles)
+    registre = {h: replace(y, valeur=f"{nouvelles[h]:.6g}", niveau="C",
+                           source=f"{'valeur essayée' if h in valeurs else 'suit une valeur essayée'}, sans source ; cas de base : {d.registre[h].valeur}")
+                if h in nouvelles else y for h, y in x.registre.items()}
+    return replace(x, registre=registre)
+
+
 def _extremes(d: Dossier, variations: list[Variation]) -> tuple[tuple[float, float] | None, str]:
     """Économie annuelle quand chaque incertitude prend son bout le plus défavorable, puis le plus favorable ;
     et ce qui bascule dans le premier cas."""

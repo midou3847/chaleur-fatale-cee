@@ -2,7 +2,7 @@
 
 À lire en premier, au début de chaque étape. **Ce fichier est un résumé, pas une preuve** : lire un fichier avant de le modifier, et vérifier tout ce qui touche aux CEE sur la source officielle. Les chiffres clés et le statut des fiches écrits ici sont comparés au calcul par `tests/test_textes.py`.
 
-Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7. Aucune branche en attente.
+Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7. Interface Streamlit sur la branche `claude/project-thread-xn0k8m`, en attente de l'accord de Mehdi.
 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
@@ -39,6 +39,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
 | `__main__.py` | ligne de commande |
+| `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre |
 
 | Dossier | Contenu |
 |---|---|
@@ -52,15 +53,17 @@ Commandes :
 ```
 pip install -e .[dev]
 python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
+streamlit run app.py                 # interface, dans le navigateur
 pytest -q tests/test_economie.py     # pendant le développement : la partie modifiée
-pytest -q                            # avant chaque fusion : tout, environ 10 s
+pytest -q                            # avant chaque fusion : tout, environ 30 s
 ```
 Un test échoue si la note du dépôt n'a pas été régénérée après un changement. GitHub Actions relance tout à chaque envoi.
 
 ## 4. Fait et testé
 - Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
 - Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis.
-- Ce que les tests ne voient pas : une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
+- Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), testée sans navigateur par `tests/test_interface.py`. Pas mise en ligne.
+- Ce que les tests ne voient pas : la mise en page de l'interface ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
 ## 5. Décisions et raisons
 | Décision | Raison |
@@ -75,6 +78,9 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 | Eau de réseau à 13 °C au lieu de 10 [H41], donc appoint à 18 °C au lieu de 15 [H49] | 13 °C décidé par Mehdi le 23/12/2026 : l'air fait 12,7 °C en moyenne à Nantes. L'appoint garde son écart de 5 K avec le réseau. Économie réduite de 3 191 €/an |
 | Plages classées « incertitude » ou « choix » | seules les incertitudes entrent dans la fourchette ; un choix se décide |
 | Pas d'investissement ni de temps de retour | aucun devis : un chiffre serait inventé |
+| Curseurs limités aux plages de `plages.csv`, hypothèses liées déplacées du même pas (`sensibilite.varier`) | sans suivi, le montage deviendrait incohérent |
+| Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
+| Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
 | Une erreur sur S3 bloque aussi S1 et S2 | l'outil ne chiffre pas un ensemble incohérent |
 
 ## 6. Hypothèses et fiabilité
@@ -141,7 +147,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
 ## 11. Prochaine étape
-1. Mehdi a annoncé **autre chose à faire avant l'interface** : lui demander quoi, ne pas deviner.
-2. Ensuite : interface Streamlit, rapport PDF court, page de présentation (encore en v0.3).
+1. Interface Streamlit : à fusionner après l'accord de Mehdi. Mise en ligne seulement s'il la demande.
+2. Ensuite : rapport PDF court, page de présentation (encore en v0.3).
 3. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
 4. Publication.

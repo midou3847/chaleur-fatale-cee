@@ -26,6 +26,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
 | 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
 | 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime | fait |
+| `interface.py`, `app.py` | interface Streamlit : affiche, laisse essayer des valeurs, donne la note à télécharger | fait |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
@@ -37,7 +38,8 @@ si la valeur du site ne correspond plus à celle du registre, ou si une valeur e
 ```
 fiches/      fiches CEE versionnées (YAML) et registre
 cas/         cas d'étude : site.yaml, hypotheses.csv, plages.csv et note_de_calcul.md (écrite par l'outil)
-src/         moteur (bibliothèque Python)
+src/         moteur (bibliothèque Python) et interface
+app.py       lance l'interface
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
 docs/        notes de conception par version, validation
@@ -62,6 +64,14 @@ python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val
 avec ses renvois [Hxx].
 
 `meta.plages` nomme le fichier des valeurs basses et hautes (`plages.csv`) ; la note contient alors l'analyse de sensibilité.
+
+## Interface
+```
+pip install -e .[interface]
+streamlit run app.py
+```
+La page montre le résultat, les points fragiles, la fourchette, les conditions CEE, les hypothèses et les calculs. Neuf curseurs changent une
+valeur dans sa plage plausible ; tout est recalculé par le moteur, puis la note se télécharge. L'interface ne fait aucun calcul elle-même.
 
 ## Lancer les tests
 ```
