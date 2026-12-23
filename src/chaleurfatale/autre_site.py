@@ -9,6 +9,7 @@ besoins pendant la production seulement. Pas d'analyse de sensibilité : ses pla
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field, replace
 from itertools import product
 
@@ -54,7 +55,6 @@ CHAMPS: dict[str, list[Champ]] = {
 }
 FACULTATIFS = {"Groupe froid": "groupe_froid", "Compresseur d'air": "compresseur_air"}
 PRIX = {"H50", "H51", "H52"}
-ECART_PAC_K = 5                                    # en dessous de cet écart avec la source, une PAC n'a pas d'intérêt
 EXEMPLE = {c.h: float(c.exemple) for l in CHAMPS.values() for c in l}
 
 # hypothèse déduite -> (libellé, règle)
@@ -185,7 +185,7 @@ def _registre(base: dict[str, Hypothese], v: dict[str, float], x: dict[str, floa
             valeur = x[h] if isinstance(x[h], str) else f"{x[h]:.12f}".rstrip("0").rstrip(".")
             y = replace(y, parametre=REGLES[h][0], valeur=valeur, niveau="C", source=f"règle simple : {REGLES[h][1]}", a_faire="à régler par un ingénieur")
         elif h in TEXTES:
-            y = replace(y, valeur=zone if h == "H01" else y.valeur, source=TEXTES[h][0], a_faire=TEXTES[h][1])
+            y = replace(y, valeur=zone if h == "H01" else y.valeur, niveau="C", source=TEXTES[h][0], a_faire=TEXTES[h][1])
         out[h] = y
     return out
 
@@ -198,7 +198,7 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
     modele, volume = base.site.model_dump(), v["H40"] + v["H42"]
     s1, s2, s3 = modele["conception"]
     T_direct, direct = x["H68"], x["H68"] > v["H41"]
-    pac = x["H65"] > v["H41"] and x["H65"] >= v["H16"] + ECART_PAC_K
+    pac = x["H65"] > v["H41"] and x["H65"] > v["H16"]          # sinon la PAC chaufferait moins haut que sa source
     retirees: dict[str, str] = {}
     if not froid:
         retirees["S1"] = "aucun groupe froid"
@@ -209,7 +209,7 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
     elif not (direct or pac):
         retirees["S1"] = "la boucle du groupe froid est trop froide pour chauffer cette eau"
     elif not pac:
-        retirees["PAC de S1"] = ("l'eau demandée est à peine plus chaude que la source, ou plus froide : la PAC n'aurait pas d'intérêt. "
+        retirees["PAC de S1"] = ("l'eau demandée n'est pas plus chaude que la source : une PAC ne servirait à rien. "
                                  "Sans PAC, la fiche IND-UT-137 ne s'applique pas")
     if not air:
         retirees["S2"] = "aucun compresseur d'air"
@@ -252,7 +252,8 @@ def etudier_autre(base: Dossier, saisie: dict[str, float], nom: str, zone: str =
         d = monter(avec_direct, avec_pac, avec_s2, avec_s3)
         if avec_s2:                                # l'échangeur est taillé sur le besoin d'appoint qui reste après S1
             besoin = next(r for r in d.resultats if r.id == "S2")["P_besoin"].v
-            x["H69"] = float(f"{max(1.0, min(1.25 * besoin, v['H20'] * v['H22'])):.6g}")
+            # arrondi vers le bas : au-dessus, le moteur signalerait un échangeur surdimensionné
+            x["H69"] = max(1.0, math.floor(min(1.25 * besoin, v["H20"] * v["H22"]) * 1e4) / 1e4)
             d = monter(avec_direct, avec_pac, avec_s2, avec_s3)
         return d
 

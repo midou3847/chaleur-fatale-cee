@@ -62,7 +62,7 @@ Un test échoue si la note du dépôt n'a pas été régénérée après un chan
 
 ## 4. Fait et testé
 - Modules 1 à 7 et cas v0.6 : fusionnés dans `main` avec l'accord de Mehdi (le 23/12/2026 pour le module 7 et la v0.6).
-- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis.
+- Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : trois relectures le 23/12/2026, la dernière sur le commit 5ae7c6b : écarts d'arrondi seulement, deux erreurs de l'écran « Un autre site » corrigées depuis.
 - Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
 - Ce que les tests ne voient pas : la mise en page de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
@@ -123,6 +123,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 4. **Investissements** non chiffrés. Tranche de prix du gaz et de l'électricité du site non trouvée.
 5. **Taille de l'échangeur S2** (35 kW) à reprendre ou à justifier : décision de Mehdi.
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
+7. **Autre site, points connus non traités** : usage « procédé » retenu pour S2 même si l'eau sanitaire domine (prime jusqu'à 1,7 fois trop haute) ; S1 retirée en entier si le groupe froid est trop petit, sans couverture partielle ; PAC retirée pour une petite perte annuelle sans comparer à la prime perdue ; pas d'alerte pour un rendement trop bas face aux fumées, ni pour un EER élevé mais sous le maximum théorique.
 
 ## 9. Pièges déjà rencontrés
 - **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.

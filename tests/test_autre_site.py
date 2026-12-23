@@ -78,10 +78,25 @@ def test_un_arrondi_n_ecarte_aucune_solution(d, h, bas, haut):
 
 
 def test_pac_sans_interet(d):
-    e = etudier_autre(d, {**EXEMPLE, "H47": 41}, "x")                    # source à 40 °C
-    assert "à peine plus chaude" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
+    e = etudier_autre(d, {**EXEMPLE, "H47": 40}, "x")                    # source à 40 °C
+    assert "pas plus chaude" in e.retirees["PAC de S1"] and e.dossier.economie["S1"].prime is None
     e = etudier_autre(d, {**EXEMPLE, "H50": 10, "H51": 500}, "x")        # gaz bon marché, électricité chère
     assert "coûterait" in e.retirees["PAC de S1"] and totaux(e)["economie"] > 0
+
+
+def test_pac_gardee_des_que_l_eau_demandee_depasse_la_source(d):
+    """Source à 40 °C : à 44,9 °C la PAC est rentable et éligible, comme à 45 °C ; à 41 °C elle est rentable, mais II.3 j refuse la prime."""
+    a, b = (etudier_autre(d, {**EXEMPLE, "H47": T}, "x") for T in (44.9, 45))
+    assert not a.retirees and totaux(a)["economie"] == pytest.approx(totaux(b)["economie"], rel=0.01)
+    assert totaux(a)["prime"] == pytest.approx(totaux(b)["prime"], rel=0.02)
+    e = etudier_autre(d, {**EXEMPLE, "H47": 41}, "x")
+    assert not e.retirees and "condition II.3 j" in [c.nom for c in e.dossier.evaluations[0].conditions if c.statut == "refus"]
+
+
+def test_echangeur_du_compresseur_jamais_juge_surdimensionne(d):
+    for m3 in range(10, 90):
+        e = etudier_autre(d, {**EXEMPLE, "H40": m3}, "x")
+        assert "dimensionnement de l'échangeur" not in [c.nom for x in e.dossier.evaluations for c in x.conditions], m3
 
 
 def test_saisies_peu_plausibles_signalees(d):
