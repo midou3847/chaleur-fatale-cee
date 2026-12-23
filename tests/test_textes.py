@@ -42,6 +42,6 @@ def test_etat_du_projet_a_jour(d, sens):
     for chemin in (RACINE / "fiches").glob("*.yaml"):
         f = yaml.safe_load(chemin.read_text(encoding="utf-8"))
         ligne = next(x for x in texte.splitlines() if x.startswith(f"| {f['id']}, "))
-        assert f["version"] in ligne and ("**abrogée**" if f["statut"] == "abrogee" else "en vigueur") in ligne
+        assert ligne.split("|")[2].strip().startswith(f["version"]) and ("**abrogée**" if f["statut"] == "abrogee" else "en vigueur") in ligne
         if f["statut"] == "abrogee":
             assert f"{f['abrogation']['date_effet']:%d/%m/%Y}" in ligne
