@@ -85,6 +85,6 @@ def test_refus_cites_sont_reels(page, tmp_path, avant, apres):
 
 def test_reserves_toujours_affichees(page):
     for x in ("ce site n’existe pas", "Les sites présentés sont fictifs", "premier tri, avant une étude", "réalisé avec Claude", "sous réserve",
-              "ni investissement ni temps de retour", "0 comparaison avec des mesures sur un site réel", "abrogée depuis le 29/10/2026",
+              "ni investissement ni temps de retour", "comparé ni à des mesures sur un site réel, ni à une étude", "abrogée depuis le 29/10/2026",
               "39 hypothèses, dont 31 estimées", "18 points à justifier", "21 000 €/an", "37 000 €/an"):
         assert x in page, x

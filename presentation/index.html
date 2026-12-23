@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outil chaleur fatale et CEE</title>
-<meta name="claude:search" content="Page de présentation d'un outil Python d'aide à la décision sur la chaleur fatale industrielle : gaz évité, euros, CO₂ et primes CEE. Couleurs par température, schéma des rejets et des besoins d'une laiterie fictive, contrôles, tableau des solutions, trois curseurs pour faire varier le résultat, limites et sources.">
+<meta name="claude:search" content="Page de présentation d'un outil Python de pré-diagnostic : chaleur fatale industrielle et éligibilité aux certificats d'économies d'énergie (CEE). Elle explique le problème, les CEE, les étapes de l'outil, puis une étude de cas sur une laiterie fictive, les hypothèses, les limites et les sources. Mise en page sobre, avec sommaire, tableaux et trois réglages.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="donnees.js" defer></script>
 <script src="page.js" defer></script>
@@ -15,206 +15,211 @@
 <body>
 <a class="saut" href="#contenu">Aller au contenu</a>
 
-<header class="ouverture">
-<div class="titre"><div class="w">
-<nav aria-label="Sections">
-<a href="#methode">Méthode</a><a href="#controles">Contrôles</a><a href="#demonstration">Démonstration</a><a href="#incertitude">Incertitude</a><a href="#limites">Limites</a><a href="#sources">Sources</a>
-</nav>
-<div class="accroche">
-<h1>Trouver, dans la chaleur qu’une usine rejette, celle qui peut resservir.</h1>
+<header><div class="w entete">
 <div>
-<p>Cet outil compare les rejets d’un site industriel à ses besoins, température par température. Il vérifie les montages, puis chiffre le gaz évité, les euros, le CO₂ et les primes CEE. C’est un premier tri, avant une étude.</p>
+<h1>Pré-diagnostic de chaleur fatale et d’éligibilité aux CEE</h1>
+<p class="lead">Cet outil compare les rejets de chaleur d’un site industriel à ses besoins, température par température. Il vérifie les solutions de récupération, puis chiffre le gaz évité, les euros, le CO₂ et les primes CEE, une aide aux travaux d’économie d’énergie.</p>
+<p>On y entre 27 données sur le site. Il rend un premier diagnostic, où chaque chiffre garde sa formule et ses hypothèses. C’est un premier tri, avant une étude.</p>
 <!-- APPLI : quand l'appli sera en ligne, mettre son adresse dans href et retirer la phrase .etat -->
-<p class="action"><a class="bouton" href="#essayer">Essayer l’outil</a><span class="etat">Trois réglages, sur cette page. L’appli complète n’est pas encore en ligne.</span></p>
+<p class="action"><a class="bouton" href="#essayer">Essayer l’outil</a><span class="etat">Trois réglages, plus bas sur cette page. L’appli complète n’est pas encore en ligne.</span></p>
 </div>
-</div>
-</div></div>
-<figure class="strates">
-<svg id="g-strates" role="img" aria-label="Rejets et besoins de chaleur de la Laiterie du Val, site fictif, placés selon leur température. Le groupe froid rejette 3 492 MWh par an à 35 °C, dont 352 sont repris pour chauffer l’eau de 13 à 45 °C. La vapeur la porte ensuite à 60 °C. Le compresseur d’air fournit 88 MWh à 65 °C pour l’eau d’appoint de la chaudière. Les fumées passent de 220 à 130 °C."></svg>
-<figcaption class="w">Laiterie du Val, site fictif. La hauteur et la couleur donnent la température, la longueur donne l’énergie sur un an. Le site rejette environ dix fois plus de chaleur à 35 °C que ses besoins d’eau chaude ne permettent d’en reprendre.</figcaption>
-</figure>
-</header>
+<figure><picture><source media="(max-width:600px)" srcset="appli-mobile.png"><img src="appli.png" width="2360" height="1446" alt="Capture de l’appli : à gauche les données du site, à droite 44 300 € d’économie par an, 659 MWh PCI de gaz évité, 156 t de CO₂ et 17 600 € de primes sous réserve, pour une brasserie fictive."></picture><figcaption>L’appli, avec une brasserie fictive en exemple.</figcaption></figure>
+</div></header>
+
+<div class="w corps">
+<nav aria-label="Sommaire"><ol>
+<li><a href="#probleme">Le problème</a></li><li><a href="#cee">Les CEE</a></li><li><a href="#outil">Ce que fait l’outil</a></li><li><a href="#cas">L’étude de cas</a></li><li><a href="#hypotheses">Hypothèses et incertitude</a></li><li><a href="#limites">Vérifications et limites</a></li><li><a href="#sources">Sources</a></li>
+</ol></nav>
 
 <main id="contenu">
+<section id="probleme">
+<h2>Le problème : une usine jette de la chaleur et en achète en même temps</h2>
+<p>Un groupe froid, un compresseur d’air ou une chaudière rejettent de la chaleur dont ce n’est pas la fonction. On l’appelle la <b>chaleur fatale</b>. Le plus souvent, elle part dans l’air. Dans la même usine, une chaudière peut brûler du gaz pour chauffer de l’eau.</p>
+<p>Le potentiel est important : l’ADEME l’a estimé à 109,5 TWh par an en France, en comptant l’industrie, l’incinération des déchets, les stations d’épuration et les data centers (étude de 2015, actualisée en 2017).</p>
+<p>Réutiliser cette chaleur paraît simple. Il faut pourtant répondre à trois questions avant d’engager une étude :</p>
+<ul>
+<li><b>Est-elle assez chaude ?</b> De l’eau à 35 °C ne peut pas chauffer directement de l’eau à 60 °C.</li>
+<li><b>Y a-t-il un besoin en face ?</b> Il faut un usage sur le site, au bon moment et en quantité suffisante.</li>
+<li><b>Le projet a-t-il droit à une aide ?</b> L’outil vérifie le droit à la prime CEE. Il ne traite pas les autres aides.</li>
+</ul>
+</section>
 
-<section id="methode"><div class="w methode">
-<div class="chapeau">
-<h2>De la donnée au résultat, en suivant un seul chiffre</h2>
-<p>Voici le calcul de l’échangeur qui préchauffe l’eau de la laiterie. Chaque chiffre de l’outil garde ainsi sa formule et ses hypothèses, dans une note de calcul complète.</p>
-</div>
-<ol class="fil">
-<li>
-<h3>Données du site</h3>
-<p class="calc petit"><b>43 m³</b> d’eau par jour, de <b>13</b> à <b>30 °C</b>, pendant <b>232 jours</b></p>
-<p>27 données suffisent pour un premier résultat : horaires, chaudière vapeur au gaz, volume d’eau chaude, groupe froid, compresseur d’air, prix de l’énergie et des CEE.</p>
-</li>
-<li>
-<h3>Analyse thermique et technique</h3>
-<p class="calc moyen"><span>43 × 1,1628 × 17 × 232 ÷ 1 000 =</span> <b>197,2 MWh</b> <span>de chaleur par an</span></p>
-<p>L’outil calcule la chaleur perdue et les besoins. Il applique trois solutions connues, dans l’ordre, et contrôle la physique du montage et les conditions des fiches CEE.</p>
-</li>
-<li>
-<h3>Résultats économiques et CEE</h3>
-<p class="calc grand"><span>197,2 ÷ 0,88 × 1,11 × 64,3 =</span> <b>15 994 €</b> <span>par an</span></p>
-<p>On obtient le gaz évité, les euros et le CO₂ de chaque solution, les primes avec leurs réserves, et la raison de chaque refus.</p>
-</li>
+<section id="cee">
+<h2>Les CEE : une aide financée par les fournisseurs d’énergie, sous conditions</h2>
+<p>Les <b>certificats d’économies d’énergie</b> (CEE) existent depuis la loi POPE de 2005. L’État impose aux fournisseurs d’énergie de faire réaliser des économies d’énergie chez les ménages, les collectivités et les entreprises. S’ils n’atteignent pas leur objectif, ils paient une pénalité. Ils ont donc intérêt à verser une prime à ceux qui font des travaux.</p>
+<h3>Comment une prime est calculée</h3>
+<p>Pour les travaux courants, l’État publie une <b>fiche</b> par type d’opération. Elle fixe les conditions à remplir et la formule de calcul. Le résultat s’exprime en <b>kWh cumac</b> : les économies sont <b>cum</b>ulées sur la durée de vie de l’équipement et <b>ac</b>tualisées, c’est-à-dire que celles des années lointaines comptent un peu moins.</p>
+<p class="formule">Prime = kWh cumac de la fiche × prix du marché des CEE</p>
+<h3>Pourquoi l’éligibilité est difficile à vérifier</h3>
+<ul>
+<li><b>Les conditions sont techniques.</b> La fiche des pompes à chaleur, par exemple, exige une performance minimale et une température minimale de la source.</li>
+<li><b>Les fiches changent.</b> Elles sont révisées ou supprimées par arrêté. Une fiche valable un an plus tôt peut ne plus l’être à la signature du projet.</li>
+<li><b>L’administration peut contrôler.</b> Un dossier mal justifié peut faire perdre la prime.</li>
+</ul>
+</section>
+
+<section id="outil">
+<h2>Ce que fait l’outil : passer des données d’un site à un avis justifié</h2>
+<p>Sans outil, un ingénieur rassemble les données, calcule les rejets et les besoins, cherche la bonne version de chaque fiche, vérifie ses conditions, puis chiffre. Il recommence dès qu’une hypothèse change. L’objectif est de <b>gagner du temps sur cette première analyse</b> et d’éviter les erreurs de méthode. Ce gain de temps n’a pas encore été mesuré.</p>
+<p>L’outil est une chaîne de traitement écrite en Python. Chaque étape utilise le résultat de la précédente, et peut arrêter le calcul.</p>
+<table class="etapes">
+<thead><tr><th scope="col">Étape</th><th scope="col">Ce qu’elle fait</th><th scope="col">Ce qu’elle évite</th></tr></thead>
+<tbody>
+<tr><th scope="row">1. Lire le site</th><td>Reçoit les horaires, la chaudière, l’eau chaude, le groupe froid, le compresseur d’air et les prix.</td><td>Une unité inattendue ou une valeur incohérente : le calcul est refusé.</td></tr>
+<tr><th scope="row">2. Faire l’inventaire</th><td>Calcule la chaleur rejetée et les besoins, en puissance et sur un an.</td><td>Une solution plus grande que la chaleur disponible.</td></tr>
+<tr><th scope="row">3. Tester trois solutions</th><td>Vérifie les températures, les débits et les puissances de chaque montage.</td><td>Un montage impossible : il est écarté, avec la raison.</td></tr>
+<tr><th scope="row">4. Vérifier l’éligibilité CEE</th><td>Prend la fiche valable à la date du projet, contrôle les conditions calculables et liste celles qui restent à justifier.</td><td>Une prime comptée sur une fiche abrogée.</td></tr>
+<tr><th scope="row">5. Chiffrer</th><td>Calcule le gaz évité, les euros, le CO₂ et la prime. Chaque solution s’applique à la chaleur qui reste après la précédente.</td><td>Compter deux fois la même économie.</td></tr>
+<tr><th scope="row">6. Rendre compte</th><td>Écrit une note avec toutes les formules, les hypothèses et les points fragiles.</td><td>Un chiffre que personne ne peut vérifier.</td></tr>
+</tbody></table>
+<details><summary>Voir deux refus réels de l’outil</summary>
+<p>Deux erreurs ont été glissées exprès dans le fichier de la laiterie. Voici les messages de l’outil.</p>
+<p>La puissance du groupe froid est saisie en watts au lieu de kilowatts :</p>
+<p class="formule">equipements.0.groupe_froid.P_froid : unité attendue « kW », trouvée « W »</p>
+<p>La température des fumées passe à 240 °C, sans modifier l’hypothèse qui la justifie (H32) :</p>
+<p class="formule">equipements[chaudiere].T_fumees : valeur 240.0 différente de H32 (« 220 ») : site et registre ont divergé</p></details>
+<p><b>Il ne sert donc pas qu’aux CEE.</b> Un projet peut être intéressant sans prime, ou perdre sa prime et garder son économie de gaz. L’outil sépare toujours les deux.</p>
+<p><b>Il ne remplace pas l’ingénieur.</b> Il vérifie des solutions connues, il n’en invente pas. La visite du site, les mesures, les devis et le dossier CEE restent à faire.</p>
+</section>
+
+<section id="cas">
+<h2>L’étude de cas : la Laiterie du Val, un site fictif</h2>
+<p class="encart"><b>Attention : ce site n’existe pas.</b> Je n’avais pas accès aux données d’une vraie usine. Le site a donc été construit avec des ordres de grandeur, tous notés comme des hypothèses. Il sert à tester l’outil et à montrer ce qu’il produit.</p>
+<h3>Pourquoi une laiterie</h3>
+<ul>
+<li><b>Elle rejette et consomme de la chaleur en même temps.</b> Elle refroidit ses produits, et elle a besoin d’eau chaude pour nettoyer.</li>
+<li><b>Elle réunit les trois sources que l’outil traite :</b> un groupe froid, un compresseur d’air et une chaudière vapeur, à trois niveaux de température.</li>
+<li><b>Elle donne des réponses CEE différentes :</b> deux primes possibles mais fragiles, et une refusée. On voit ainsi l’outil nuancer et refuser.</li>
+</ul>
+<h3>Le site étudié</h3>
+<table class="site">
+<thead><tr><th scope="col">Équipement</th><th scope="col">Caractéristiques</th><th scope="col">Rejet ou besoin</th></tr></thead>
+<tbody>
+<tr><th scope="row">Groupe froid</th><td>600 kW de froid</td><td>Rejette de l’eau à 35 °C</td></tr>
+<tr><th scope="row">Compresseur d’air</th><td>75 kW électriques</td><td>Peut chauffer de l’eau à 65 °C</td></tr>
+<tr><th scope="row">Chaudière vapeur au gaz</th><td>2 500 kW, 5 273 MWh PCI de gaz par an</td><td>Rejette des fumées à 220 °C</td></tr>
+<tr><th scope="row">Eau chaude</th><td>43 m³ par jour, nettoyage et vestiaires</td><td>Doit passer de 13 à 60 °C</td></tr>
+<tr><th scope="row">Production</th><td>16 h par jour, 232 jours par an</td><td>3 712 h par an</td></tr>
+</tbody></table>
+
+<h3>Solution 1. Chauffer l’eau avec la chaleur du groupe froid</h3>
+<p>L’eau du groupe froid est à 35 °C, et il faut de l’eau à 60 °C. Le chauffage se fait donc en trois temps :</p>
+<ol>
+<li><b>Un échangeur</b> amène l’eau de 13 à 30 °C. La chaleur passe seule, car la source est plus chaude. On s’arrête 5 °C avant la source.</li>
+<li><b>Une pompe à chaleur (PAC)</b> l’amène de 30 à 45 °C. Elle prend de la chaleur au groupe froid et la remonte en température avec un peu d’électricité.</li>
+<li><b>La vapeur existante</b> finit de 45 à 60 °C, comme aujourd’hui.</li>
 </ol>
-<p class="note">1,1628 kWh pour chauffer 1 m³ d’eau de 1 °C ; 0,88, rendement de la chaudière ; 1,11, passage du PCI au PCS ; 64,3 €/MWh PCS, prix du gaz.</p>
-</div></section>
-
-<section id="controles" class="sombre"><div class="w">
-<h2>Avant de chiffrer, l’outil cherche ce qui ne tient pas</h2>
-<div class="controle">
-<div><h3>La physique</h3><p>Températures, débits et puissances sont comparés à leur limite. Au-delà, le montage est refusé et rien n’est chiffré. Ici, l’échangeur est réglé sans aucune marge, et l’outil le signale.</p></div>
-<div class="jauges" id="g-jauges"></div>
-</div>
-<div class="controle inverse">
-<div><h3>Les doubles comptes</h3><p>Trois économies sur la même chaudière ne s’additionnent pas telles quelles. Chaque solution s’applique à la chaleur qui reste à fournir après la précédente.</p></div>
-<div class="reste" id="g-reste"></div>
-</div>
-<div class="controle">
-<div><h3>Les fiches CEE</h3><p>L’outil retient la fiche valable à la date du projet, vérifie les conditions calculables et liste le reste : 18 points à justifier pour la laiterie. Une fiche abrogée est refusée.</p></div>
-<div class="frise" id="g-frise" role="img" aria-label="Projet supposé engagé le 1er mars 2027. IND-UT-137 est valable du 25 mai 2026 au 1er janvier 2031. IND-UT-103 est en vigueur, sans date de début dans son texte. IND-UT-104 est abrogée depuis le 29 octobre 2026, donc refusée."></div>
-</div>
-<div class="controle inverse">
-<div><h3>Les données</h3><p>Une unité inattendue, une valeur incohérente ou sans hypothèse déclarée bloque le calcul. Ces deux refus viennent de l’outil, après deux erreurs glissées exprès dans le fichier du site.</p></div>
-<div class="refus">
-<p><span>Froid saisi en watts</span><code>equipements.0.groupe_froid.P_froid : unité attendue « kW », trouvée « W »</code></p>
-<p><span>Fumées à 240 °C sans changer l’hypothèse</span><code>equipements[chaudiere].T_fumees : valeur 240.0 différente de H32 (« 220 ») : site et registre ont divergé</code></p>
-</div>
-</div>
-</div></section>
-
-<section id="demonstration"><div class="w">
-<div class="fiche">
-<p class="fictif">Exemple fictif : ce site n’existe pas</p>
-<h2>La Laiterie du Val</h2>
-<p>Yaourts et desserts lactés, 3 712 h de production par an, une chaudière de 2 500 kW et 43 m³ d’eau à 60 °C par jour.</p>
-</div>
-<dl class="bilan">
-<div class="premier"><dt>Économie annuelle</dt><dd>48 300 €</dd></div>
-<div><dt>Gaz évité par an</dt><dd>728 <small>MWh PCI</small></dd></div>
-<div><dt>CO₂ évité par an</dt><dd>173 <small>tonnes</small></dd></div>
-<div><dt>Primes CEE, une seule fois, sous réserve</dt><dd>22 600 €</dd></div>
-</dl>
-
 <figure class="rampe">
-<div class="tete"><h3>Chauffer l’eau en trois étapes, de 13 à 60 °C</h3>
-<p>Le groupe froid rejette de l’eau à 35 °C. Tant que l’eau à chauffer est plus froide, un échangeur suffit. Au-delà, une pompe à chaleur (PAC) prend le relais, puis la vapeur existante.</p></div>
-<svg id="g-rampe" role="img" aria-label="Température de l’eau selon la chaleur reçue en un an. Échangeur : de 13 à 30 °C, 197 MWh. Pompe à chaleur : de 30 à 45 °C, 174 MWh, avec 24 MWh d’électricité. Vapeur existante : de 45 à 60 °C, 174 MWh. Le rejet du groupe froid est à 35 °C."></svg>
-<div class="etapes">
-<div><h4>Échangeur</h4><p><b>15 994 €/an</b> sans électricité ajoutée dans le calcul. Il s’arrête 5 °C sous la source.</p></div>
-<div><h4>Pompe à chaleur</h4><p><b>10 470 €/an</b>, électricité déduite. Coefficient de performance (COP) estimé à 7,2.</p></div>
-<div><h4>Vapeur existante</h4><p><b>Aucun gain.</b> La chaudière finit le chauffage, comme aujourd’hui.</p></div>
-</div>
+<svg id="g-rampe" role="img" aria-label="Température de l’eau selon la chaleur reçue en un an. Échangeur : de 13 à 30 °C, 197 MWh. PAC : de 30 à 45 °C, 174 MWh. Vapeur existante : de 45 à 60 °C, 174 MWh. Le rejet du groupe froid est à 35 °C."></svg>
+<figcaption>Comment lire ce graphique : la ligne pleine est la température de l’eau, à mesure qu’elle reçoit de la chaleur. Le trait pointillé est la température du rejet. L’échangeur s’arrête 5 °C au-dessous ; plus haut, il faut une PAC ou la vapeur. Les deux premières étapes évitent du gaz : 371 des 545 MWh nécessaires.</figcaption>
 </figure>
+<p><b>Verdict CEE : éligible sous réserve</b> (fiche IND-UT-137). La fiche demande un coefficient de performance (COP) d’au moins 5,9, soit 5,9 kWh de chaleur pour 1 kWh d’électricité. Il est estimé à 7,2. La prime tient, mais elle dépend de deux lectures de la fiche. Si l’administration compte la pompe existante du site, le COP tombe à 6,15 au prorata du débit, ce qui passe encore, ou à 3,08 en entier, ce qui fait perdre la prime. Elle est aussi perdue si la recirculation d’eau chaude à l’entrée du condenseur est refusée.</p>
+<details><summary>Voir le calcul de l’économie</summary>
+<p>Pour l’échangeur, l’outil part du volume d’eau : 43 m³ par jour, chauffés de 17 °C, pendant 232 jours. Il faut 1,1628 kWh pour chauffer 1 m³ d’eau de 1 °C.</p>
+<p class="formule">43 × 1,1628 × 17 × 232 ÷ 1 000 = 197,2 MWh de chaleur par an</p>
+<p>Cette chaleur ne vient plus de la chaudière. On divise par son rendement, 0,88, puis on multiplie par 1,11 pour passer à l’énergie facturée (PCS) et par le prix du gaz, 64,3 €/MWh.</p>
+<p class="formule">197,2 ÷ 0,88 × 1,11 × 64,3 = 15 994 €</p>
+<p>L’échangeur rapporte ainsi 15 994 €/an, et la PAC 10 470 €/an, électricité déduite.</p></details>
+<details><summary>Voir le calcul de cette prime</summary>
+<p>La PAC fournit 174,0 MWh de chaleur par an et consomme 24,3 MWh d’électricité, soit 149,7 MWh économisés. La fiche compte 14 ans, ce qui donne un coefficient de 10,986 après actualisation à 4 % par an.</p>
+<p class="formule">149,7 × 10,986 = 1 645 MWh cumac<br>1 645 × 8,88 € = 14 605 €</p>
+<p class="note">Le calcul est fait avant arrondi. Dans cette solution, seule la PAC donne droit à la prime ; l’échangeur n’est pas compté.</p></details>
 
-<div class="solutions">
-<h3>Trois solutions, comparées sur ce qu’elles évitent vraiment</h3>
-<div class="gaz" id="g-gaz" role="img" aria-label="Sur 5 273 MWh PCI de gaz brûlés par an, 728 sont évités, soit 13,8 % : 422 par l’eau chaude, 99 par le compresseur et 207 par les fumées."></div>
-<table>
-<thead><tr><th scope="col">Solution</th><th scope="col">Économie<br><small>€/an</small></th><th scope="col">Gaz évité<br><small>MWh PCI/an</small></th><th scope="col">CO₂ évité<br><small>t/an</small></th><th scope="col">Prime CEE<br><small>€, une fois</small></th><th scope="col">Fiche CEE</th></tr></thead>
-<tbody id="t-solutions">
-<tr data-s="S1"><th scope="row"><button type="button" aria-expanded="true" aria-controls="d-S1">Eau chaude par échangeur et PAC</button><small>Groupe froid, 35 °C</small></th><td>26 463</td><td>422</td><td>100</td><td>14 605</td><td><b>Sous réserve</b><small>IND-UT-137</small></td></tr>
-<tr class="detail" id="d-S1"><td colspan="6"><div>
-<p><b>La prime dépend de deux lectures de la fiche.</b> Le COP estimé est de 7,2 pour 5,9 exigé. Si l’administration compte la pompe existante, il tombe à 6,15 au prorata du débit, ou à 3,08 en entier : la prime est alors perdue. Elle l’est aussi si la recirculation d’eau chaude à l’entrée du condenseur est refusée.</p>
-<p><b>À lever avant une étude.</b> Aucune PAC d’environ 47 kW n’a été trouvée à ce régime. Le ballon d’environ 20 m³ n’est pas chiffré.</p></div></td></tr>
-<tr data-s="S2"><th scope="row"><button type="button" aria-expanded="false" aria-controls="d-S2">Récupération sur le compresseur d’air</button><small>Circuit d’huile, 65 °C</small></th><td>7 101</td><td>99</td><td>24</td><td>7 956</td><td><b>Sous réserve</b><small>IND-UT-103</small></td></tr>
-<tr class="detail" id="d-S2" hidden><td colspan="6"><div>
-<p><b>L’échangeur est surdimensionné.</b> Il fait 35 kW pour 24 kW de besoin. La prime suit la puissance installée : elle gonfle sans économie réelle.</p>
-<p><b>La prime dépend de l’usage retenu.</b> Elle tomberait à environ 4 700 € si la chaleur était classée en chauffage et non en procédé.</p></div></td></tr>
-<tr data-s="S3"><th scope="row"><button type="button" aria-expanded="false" aria-controls="d-S3">Économiseur sur les fumées</button><small>Chaudière, 220 °C</small></th><td>14 744</td><td>207</td><td>49</td><td>0</td><td><b class="non">Refusée</b><small>IND-UT-104</small></td></tr>
-<tr class="detail" id="d-S3" hidden><td colspan="6"><div>
-<p><b>La fiche est abrogée depuis le 29/10/2026.</b> Le gain de gaz reste compté, sans prime.</p>
-<p><b>Le rendement de la chaudière passe de 88 à 92 %.</b> Les fumées sortent à 130 °C au lieu de 220.</p></div></td></tr>
+<h3>Solution 2. Préchauffer l’eau de la chaudière avec le compresseur d’air</h3>
+<p>Un compresseur d’air transforme l’essentiel de son électricité en chaleur. Une partie se récupère sur son huile et chauffe l’eau ajoutée à la chaudière, de 18 à 55 °C. Un simple échangeur suffit.</p>
+<p><b>Verdict CEE : éligible sous réserve</b> (fiche IND-UT-103). L’outil signale que l’échangeur est surdimensionné : 35 kW pour 24 kW de besoin. Comme la prime suit la puissance installée, elle gonfle sans économie réelle. Elle tomberait à environ 4 700 € si l’usage de la chaleur était classé en chauffage et non en procédé.</p>
+
+<h3>Solution 3. Récupérer la chaleur des fumées de la chaudière</h3>
+<p>Un économiseur refroidit les fumées de 220 à 130 °C et chauffe l’eau qui alimente la chaudière. Le rendement passe de 88 à 92 %.</p>
+<p><b>Verdict CEE : refusée</b> (fiche IND-UT-104). La fiche est abrogée depuis le 29/10/2026, et le projet est supposé engagé le 01/03/2027. L’économie de gaz reste comptée, mais sans prime. C’est le genre d’erreur que l’outil doit empêcher.</p>
+
+<h3>Le résultat</h3>
+<p class="lead">L’outil estime l’économie à environ 48 300 € par an. Le site éviterait 13,8 % du gaz de sa chaufferie et 173 tonnes de CO₂ par an. Les primes atteindraient 22 600 €, versées une seule fois et sous réserve.</p>
+<table class="solutions">
+<thead><tr><th scope="col">Solution</th><th scope="col">Économie<br><small>€/an</small></th><th scope="col">Gaz évité<br><small>MWh PCI/an</small></th><th scope="col">CO₂ évité<br><small>t/an</small></th><th scope="col">Prime CEE<br><small>€, une fois</small></th><th scope="col">Verdict CEE</th></tr></thead>
+<tbody>
+<tr><th scope="row">1. Eau chaude, échangeur et PAC</th><td>26 463</td><td>422</td><td>100</td><td>14 605</td><td>Sous réserve</td></tr>
+<tr><th scope="row">2. Compresseur d’air</th><td>7 101</td><td>99</td><td>24</td><td>7 956</td><td>Sous réserve</td></tr>
+<tr><th scope="row">3. Fumées de la chaudière</th><td>14 744</td><td>207</td><td>49</td><td>0</td><td class="non">Refusée</td></tr>
 </tbody>
 <tfoot><tr><th scope="row">Total</th><td>48 309</td><td>728</td><td>173</td><td>22 562</td><td></td></tr></tfoot>
 </table>
-<p class="note">Le total est calculé avant arrondi : il peut différer de 1 de la somme des lignes. L’investissement n’est pas chiffré.</p>
-</div>
-</div></section>
+<p class="note">Le total est calculé avant arrondi : il peut différer de 1 de la somme des lignes. MWh PCI : énergie du gaz, comptée sans la chaleur contenue dans la vapeur d’eau des fumées.</p>
+<p><b>Ce que l’on en retient.</b> La solution 1 rapporte le plus, mais c’est aussi la plus incertaine. La solution 3 n’a aucune prime et reste la deuxième économie. Trier les projets sur la prime seule aurait donc donné un mauvais classement.</p>
+</section>
 
-<section id="incertitude" class="teinte"><div class="w">
-<div class="chapeau large">
-<h2>48 300 € par an, ou plutôt entre 33 000 et 64 000 €</h2>
-<p>Un seul chiffre serait trompeur. L’outil fait varier chaque donnée incertaine dans une plage plausible et refait tout le calcul.</p>
-</div>
-<svg class="regle" id="g-regle" role="img" aria-label="Économie annuelle : 48 300 € au cas de base, entre 33 000 et 64 000 € si les erreurs se compensent en partie, environ 17 000 € si toutes jouent contre le projet."></svg>
-<p class="lecture">Si les erreurs se compensent en partie, l’économie se situe entre 33 000 et 64 000 € par an. Si toutes jouent contre le projet, il reste environ 17 000 € et la prime de la PAC est perdue. Le réglage du groupe froid, décrit dans les limites, n’est pas dans cette fourchette.</p>
+<section id="hypotheses">
+<h2>Hypothèses et incertitude : jusqu’où croire ces chiffres</h2>
+<p>Comme le site est fictif, tout repose sur les hypothèses. L’outil garde la valeur, la source et le niveau de fiabilité de chacune. Pour la laiterie, 39 hypothèses, dont 31 estimées, entrent dans les totaux :</p>
+<ul>
+<li><b>3</b> viennent d’un texte officiel ou d’une table de référence ;</li>
+<li><b>5</b> viennent d’une source publiée, comme les prix de l’énergie ;</li>
+<li><b>31</b> sont des estimations d’ingénieur, dont la performance de la PAC.</li>
+</ul>
+<p>Un seul chiffre serait donc trompeur. L’outil fait varier chaque donnée incertaine dans une plage plausible et refait tout le calcul. Si les erreurs se compensent en partie, l’économie se situe <b>entre 33 000 et 64 000 € par an</b>. Si toutes jouent contre le projet, il reste environ 17 000 € et la prime de la PAC est perdue. Le réglage du groupe froid, décrit dans les limites, n’est pas dans cette fourchette.</p>
+<h3>Quoi mesurer en premier</h3>
+<p>Le même calcul dit quelles données vérifier d’abord sur place. Voici les cinq qui changent le plus l’économie annuelle, chacune variant seule avec celles qui en dépendent.</p>
+<div id="g-poids"></div>
 
 <div class="essai" id="essayer" tabindex="-1">
+<h3>Essayer : changer trois données de la laiterie</h3>
+<div class="deux">
 <form id="reglages">
-<h3>Changer trois données de la laiterie</h3>
 <div><label for="r-H50">Prix du gaz</label><output id="o-H50" for="r-H50">64,3 €/MWh PCS</output><input type="range" id="r-H50" min="0" max="4" step="1" value="2"></div>
 <div><label for="r-H33">Charge moyenne de la chaudière</label><output id="o-H33" for="r-H33">50 %</output><input type="range" id="r-H33" min="0" max="4" step="1" value="2"></div>
 <div><label for="r-H40">Eau de nettoyage</label><output id="o-H40" for="r-H40">40 m³ par jour</output><input type="range" id="r-H40" min="0" max="4" step="1" value="2"></div>
 <button type="reset">Revenir au cas de base</button>
-<p class="note">Les 125 combinaisons ont été calculées par l’outil. L’appli complète règle neuf données et accepte un autre site.</p>
 </form>
 <div class="reponse" aria-live="polite">
 <p>Économie annuelle</p>
-<p class="gros"><span id="e-eco">48 300 €</span></p>
+<p class="gros" id="e-eco">48 300 €</p>
 <p id="e-ecart">Cas de base</p>
-<div class="niveau" aria-hidden="true"><i id="e-barre"></i><span>cas de base</span></div>
 <dl><div><dt>Gaz évité</dt><dd id="e-gaz">728 MWh PCI/an</dd></div><div><dt>CO₂ évité</dt><dd id="e-co2">173 t/an</dd></div><div><dt>Primes, sous réserve</dt><dd id="e-prime">22 600 €</dd></div></dl>
 </div>
 </div>
-
-<div class="poids">
-<div><h3>Quoi mesurer en premier</h3><p>Les cinq données incertaines qui déplacent le plus l’économie de la laiterie, chacune variant seule avec celles qui en dépendent.</p></div>
-<div id="g-poids"></div>
+<p class="note">Les 125 combinaisons ont été calculées d’avance par l’outil. L’appli complète règle neuf données de la laiterie et accepte un autre site.</p>
 </div>
-</div></section>
+</section>
 
-<section id="autre"><div class="w autre">
-<div class="texte">
-<h2>Un autre site, les mêmes questions</h2>
-<p>L’appli est livrée avec une brasserie fictive, à remplacer par ses propres données. Le montage se règle par des règles simples, affichées à l’écran. L’outil garde la variante valable au plus grand gain annuel, hors prime et investissement.</p>
-<h3>Il convient à</h3>
-<ul><li>un site avec une chaudière vapeur au gaz naturel, qui produit aussi l’eau chaude ;</li><li>au plus un groupe froid et un compresseur d’air ;</li><li>des besoins de chaleur pendant la production.</li></ul>
-<h3>Il ne traite pas</h3>
-<ul><li>les autres combustibles et les réseaux de chaleur ;</li><li>les fours, les séchoirs et les autres rejets ;</li><li>le stockage et les variations heure par heure ;</li><li>le choix d’un montage nouveau.</li></ul>
-</div>
-<figure><picture><source media="(max-width:600px)" srcset="appli-mobile.png"><img src="appli.png" width="2360" height="1446" loading="lazy" alt="Capture de l’appli : à gauche les données du site, à droite 44 300 € d’économie par an, 659 MWh PCI de gaz évité, 156 t de CO₂ et 17 600 € de primes sous réserve, pour une brasserie fictive."></picture><figcaption>L’appli, sur la brasserie fictive fournie en exemple.</figcaption></figure>
-</div></section>
+<section id="limites">
+<h2>Vérifications et limites</h2>
+<h3>Ce qui a été vérifié</h3>
+<ul>
+<li>Plus de 300 tests automatiques sont relancés à chaque modification. Certains comparent l’outil à un calcul de référence écrit séparément.</li>
+<li>Un agent IA distinct a refait les calculs avec son propre code sur 12 189 sites tirés au hasard. L’écart était d’au plus 0,11 %. Ce calcul a été complété pendant le développement, et l’agent n’a pas relu les dernières corrections.</li>
+</ul>
+<h3>Ce qui ne l’a pas été</h3>
+<p>L’outil n’a été comparé ni à des mesures sur un site réel, ni à une étude de bureau d’études. C’est la prochaine vérification utile.</p>
+<h3>Pour quels sites il est fait</h3>
+<p>Il convient à un site qui a une chaudière vapeur au gaz naturel produisant aussi l’eau chaude, au plus un groupe froid et un compresseur d’air, et des besoins de chaleur pendant la production. Il ne traite pas les autres combustibles, les réseaux de chaleur, les fours, les séchoirs, le stockage ni les variations heure par heure.</p>
+<h3>Les réserves à connaître</h3>
+<ul>
+<li><b>Le réglage du groupe froid est la plus lourde.</b> La solution 1 suppose que le groupe froid condense à température fixe, 38 °C pour la laiterie. Si le site la laisse baisser par temps froid, la maintenir en production coûterait environ 21 000 €/an, et la solution 1 perdrait l’essentiel de son intérêt. À l’inverse, laisser flotter une condensation fixe pourrait rapporter jusqu’à 37 000 €/an, plus que la solution 1. L’outil le signale, mais ne compare pas les deux pistes.</li>
+<li><b>Aucun investissement n’est chiffré.</b> Sans devis, l’outil ne donne ni investissement ni temps de retour. L’entretien et le ballon d’eau chaude, d’environ 20 m³, ne sont pas comptés.</li>
+<li><b>La PAC reste à trouver.</b> Aucune machine d’environ 47 kW n’a été trouvée à ces températures. L’échangeur est aussi réglé sans aucune marge.</li>
+<li><b>Les dossiers CEE sont incomplets.</b> Il reste 18 points à justifier, dont une étude de la PAC à plusieurs points de fonctionnement.</li>
+</ul>
+</section>
 
-<section id="limites"><div class="w">
-<h2>Ce qui a été vérifié, et ce qui ne l’a pas été</h2>
-<div class="preuves">
-<p><b>300</b> tests automatiques au moins, relancés à chaque modification. Certains comparent le moteur à un calcul de référence écrit séparément.</p>
-<p><b>12 189</b> sites tirés au hasard, recalculés par un agent IA distinct avec son propre code : 0,11 % d’écart au plus. Ce calcul a été complété pendant le développement, et l’agent n’a pas relu les dernières corrections.</p>
-<p class="zero"><b>0</b> comparaison avec des mesures sur un site réel ou une étude de bureau d’études. C’est ce qui manque le plus.</p>
-</div>
-<div class="reserves">
-<div class="hyp"><h3>39 hypothèses, dont 31 estimées</h3><div id="g-hyp" role="img" aria-label="39 hypothèses entrent dans les totaux de la laiterie : 3 viennent d’un texte officiel ou d’une table, 5 d’une source publiée, 31 sont des hypothèses d’ingénieur."></div>
-<ul class="cle"><li><i class="a"></i>3 d’un texte officiel ou d’une table de référence</li><li><i class="b"></i>5 d’une source publiée</li><li><i class="c"></i>31 hypothèses d’ingénieur, dont la performance de la PAC</li></ul></div>
-<div class="principale"><h3>La réserve la plus lourde : le réglage du groupe froid</h3>
-<p>La solution principale suppose une condensation fixe, à 38 °C pour la laiterie. Si le site la laisse baisser par temps froid, la maintenir en production coûterait environ <b>21 000 €/an</b>, et la solution perdrait l’essentiel de son intérêt.</p>
-<p>À l’inverse, laisser flotter une condensation fixe pourrait rapporter jusqu’à <b>37 000 €/an</b>, plus que la solution elle-même. L’outil le signale, mais ne compare pas les deux pistes.</p>
-<h3>Ce qui n’est pas compté</h3>
-<p>Sans devis, l’outil ne donne ni investissement ni temps de retour. L’entretien et le ballon d’eau chaude ne sont pas comptés non plus.</p></div>
-</div>
-</div></section>
-</main>
-
-<footer id="sources"><div class="w">
-<h2>Sources et version</h2>
+<section id="sources">
+<h2>Sources</h2>
 <table class="refs">
 <thead><tr><th scope="col">Donnée</th><th scope="col">Valeur</th><th scope="col">Source</th></tr></thead>
 <tbody>
+<tr><th scope="row">Dispositif CEE</th><td>Principe, kWh cumac, contrôles</td><td><a href="https://www.ecologie.gouv.fr/politiques-publiques/dispositif-certificats-deconomies-denergie">Ministère chargé de l’énergie</a></td></tr>
+<tr><th scope="row">Potentiel de chaleur fatale</th><td>109,5 TWh par an</td><td>ADEME, citée par le <a href="https://www.ecologie.gouv.fr/politiques-publiques/chaleur-recuperation-processus-industriels">ministère</a></td></tr>
 <tr><th scope="row">PAC sur chaleur fatale</th><td>IND-UT-137, version A84-3</td><td><a href="https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-137%20vA84-3%20%C3%A0%20compter%20du%2025-05-2026.pdf">Fiche du ministère</a></td></tr>
-<tr><th scope="row">Chaleur d’un compresseur d’air</th><td>IND-UT-103, version A17-2</td><td><a href="https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-103%20vA17-2.pdf">Fiche du ministère</a></td></tr>
+<tr><th scope="row">Compresseur d’air</th><td>IND-UT-103, version A17-2</td><td><a href="https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-103%20vA17-2.pdf">Fiche du ministère</a></td></tr>
 <tr><th scope="row">Économiseur sur fumées</th><td>IND-UT-104, abrogée le 29/10/2026</td><td><a href="https://aida.ineris.fr/node/46686">AIDA, Ineris</a>. Arrêté non lu sur Légifrance</td></tr>
-<tr><th scope="row">Prix du gaz</th><td>64,3 €/MWh PCS</td><td>SDES, moyenne nationale, 1er semestre 2026</td></tr>
-<tr><th scope="row">Prix de l’électricité</th><td>150 €/MWh</td><td>SDES, moyenne nationale, 1er semestre 2026</td></tr>
+<tr><th scope="row">Prix du gaz et de l’électricité</th><td>64,3 €/MWh PCS et 150 €/MWh</td><td>SDES, moyennes nationales, 1er semestre 2026</td></tr>
 <tr><th scope="row">Prix des CEE</th><td>8,88 €/MWh cumac</td><td>Prix de marché cité par deux sources secondaires, avant la part de l’entreprise qui monte le dossier</td></tr>
 <tr><th scope="row">CO₂ du gaz et de l’électricité</th><td>0,239 et 0,052 kg/kWh</td><td>Base Empreinte, lue dans des documents qui la citent</td></tr>
 </tbody></table>
-<div class="fin">
-<p>CEE : certificats d’économies d’énergie. Les fournisseurs d’énergie doivent financer des économies d’énergie ; la prime suit une fiche officielle, à revérifier avant tout engagement.</p>
-<p>Cas v0.6, projet supposé engagé le 01/03/2027. Les sites présentés sont fictifs.</p>
-<p>Rapport X. Projet personnel réalisé avec Claude, l’IA d’Anthropic.</p>
+<p class="note">Fiches CEE à revérifier avant tout engagement. Cas v0.6, projet supposé engagé le 01/03/2027. Les sites présentés sont fictifs.</p>
+</section>
+</main>
 </div>
-</div></footer>
+
+<footer><div class="w"><p>Rapport X. Projet personnel réalisé avec Claude, l’IA d’Anthropic.</p></div></footer>
 </body>
 </html>
