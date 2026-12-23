@@ -35,14 +35,14 @@ H37,T eau de bâche,105,°C,C,valeur usuelle dégazeur thermique,
 H38,enthalpie eau alimentaire à 105 °C,440,kJ/kg,A,tables vapeur (IAPWS-IF97),citer la table utilisée
 H39,T cible préchauffage eau d'appoint chaudière,55,°C,C,choix du cas (reste sous la T de bâche H37),
 H40,eau de nettoyage,40,m3/jour,C,estimation,ratio L d'eau / kg produit
-H41,T eau de réseau,10,°C,C,moyenne annuelle courante,citer une source
+H41,T eau de réseau,13,°C,C,"proche de la moyenne de l'air à Nantes, 12.7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, trop froid",mesurer sur site ou demander à l'exploitant du réseau
 H42,ECS vestiaires,3,m3/jour,C,120 pers. x 25 L,
 H44,retour de condensats (donnée primaire),69,%,C,choix du cas ; l'appoint en découle (~0.6 m3/h),plage typique industrie laitière à sourcer
 H45,marge de pointe échangeur compresseur,1.25,-,C,règle de dimensionnement interne,profil horaire d'appoint
 H46,volume ballon tampon,20,m3,C,NEP tirant ~20 m3 en fin de poste,dimensionner avec un profil horaire
 H47,T cible eau de nettoyage et ECS,60,°C,C,choix du cas,
 H48,taux d'appoint proportionnel au débit vapeur,oui,-,C,hypothèse : pertes de condensats proportionnelles,dépend de l'endroit des pertes
-H49,T eau d'appoint chaudière avant préchauffage,15,°C,C,"eau adoucie stockée en local, légèrement plus chaude que le réseau (H41)",mesurer sur site
+H49,T eau d'appoint chaudière avant préchauffage,18,°C,C,"eau adoucie stockée en local, 5 K de plus que le réseau (H41)",mesurer sur site
 H50,prix gaz industriel,64.3,€/MWh PCS HT,B,"SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA",chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an)
 H51,prix électricité industrielle,150,€/MWh,B,"SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA comprises","prendre la tranche du site : 204.9 €/MWh de 0.02 à 0.5 GWh/an, 72.2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES"
 H52,prix CEE classique,8.88,€/MWh cumac,B,"C2E Market, moyenne au comptant de novembre 2026 ; prix de marché, le bénéficiaire en touche une partie",prix effectif à négocier avec le délégataire

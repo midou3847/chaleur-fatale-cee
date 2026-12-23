@@ -132,7 +132,7 @@ def test_cible_plus_froide_que_entree(base):
     d, r = copy.deepcopy(base[0]), dict(base[1])
     d["besoins"][0]["T_cible"] = {"v": 5, "u": "°C", "h": "H98"}
     r["H98"] = Hypothese("H98", "test", "5", "°C", "C", "test")
-    assert "T_cible 5.0 °C ≤ T_entree 10.0 °C" in erreurs(d, r)
+    assert "T_cible 5.0 °C ≤ T_entree 13.0 °C" in erreurs(d, r)
 
 
 def test_chaudiere_inconnue(base):

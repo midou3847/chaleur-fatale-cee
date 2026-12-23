@@ -26,8 +26,8 @@ def test_surcout_positif_et_monotone():
     assert 0 < bas < haut                                  # plus on peut descendre, plus la consigne fixe coûte
 
 
-def test_repli_inferieur_a_l_echangeur_direct_v03():
-    assert 0 < a.gain_direct_flottant() < 18816            # boucle plus froide : moins de préchauffage
+def test_repli_inferieur_a_l_echangeur_direct():
+    assert 0 < a.gain_direct_flottant() < 15994            # boucle plus froide : moins de préchauffage
 
 
 def test_conclusion_non_robuste():
@@ -36,7 +36,7 @@ def test_conclusion_non_robuste():
     nets = [a.bilan(eta, approche=ap, tc_min=tmin)["net_hybride_vs_flottante"]
             for ap, tmin, eta in itertools.product((10, 12, 15), (20, 22, 25), (0.50, 0.55))]
     assert a.bilan()["net_hybride_vs_flottante"] == pytest.approx(1390, abs=10)
-    assert min(nets) == pytest.approx(-647, abs=10) and max(nets) == pytest.approx(4006, abs=10)
+    assert min(nets) == pytest.approx(-914, abs=10) and max(nets) == pytest.approx(4006, abs=10)
 
 
 def test_prix_et_climat_identiques_au_registre():

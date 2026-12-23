@@ -202,7 +202,7 @@ def test_103_refusee_si_rien_n_est_recupere(brut):
 def test_103_surdimensionnement_a_justifier(brut):
     nom = "dimensionnement de l'échangeur"
     assert statut(lancer(brut, lambda d, g: g(d["conception"][1], "P_echangeur", 75))["S2"], nom).statut == "a_justifier"
-    s2 = lancer(brut, lambda d, g: g(d["conception"][1], "P_echangeur", 31))["S2"]
+    s2 = lancer(brut, lambda d, g: g(d["conception"][1], "P_echangeur", 29))["S2"]
     assert nom not in {c.nom for c in s2.conditions}
 
 

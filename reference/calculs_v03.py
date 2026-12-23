@@ -15,8 +15,9 @@ def cop_min_137(dT, t_sortie_cond=50):
     assert t_sortie_cond <= 100
     return table[min(max(int(dT + 1e-9), 30), 70)]
 
-def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
-    """t_pac : sortie condenseur de la PAC [H65]. 50 °C = v0.3 ; 45 °C = v0.4 (conception retenue)."""
+def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50, t_eau=13, t_appoint=18):
+    """t_pac : sortie condenseur de la PAC [H65]. 50 °C = v0.3 ; 45 °C = v0.4 (conception retenue).
+    t_eau, t_appoint : eau de réseau [H41] et eau d'appoint [H49]. 13 et 18 °C = v0.6 ; 10 et 15 °C jusqu'à la v0.5."""
     r = {}
     # 1. Temps [H03 H04 H05]
     r["jours"] = 48 * 5 - 8
@@ -27,10 +28,10 @@ def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
     r["E_cond_MWh"] = (q_cond(0.70) * r["h_prod"] + q_cond(0.35) * r["h_hors"]) / 1000
     # 3. Compresseur [H20 H21 H22]
     r["P_recup_comp_kW"] = 75 * 0.70 * 0.75
-    # 4. Besoins [H39 H40 H41 H42 H47]
+    # 4. Besoins [H39 H40 H41 H42 H47 H49]
     m3j = 40 + 3
-    r["E_besoin_60_MWh"] = m3j * CP * 50 * r["jours"] / 1000
-    r["Q_direct_MWh"] = m3j * CP * (30 - 10) * r["jours"] / 1000           # échangeur direct 10 -> 30 °C
+    r["E_besoin_60_MWh"] = m3j * CP * (60 - t_eau) * r["jours"] / 1000
+    r["Q_direct_MWh"] = m3j * CP * (30 - t_eau) * r["jours"] / 1000        # échangeur direct t_eau -> 30 °C
     r["Q_pac_MWh"] = m3j * CP * (t_pac - 30) * r["jours"] / 1000              # PAC 30 -> t_pac [H65]
     r["Q_finition_MWh"] = m3j * CP * (60 - t_pac) * r["jours"] / 1000         # vapeur t_pac -> 60 °C
     r["P_pac_moy_kW"] = r["Q_pac_MWh"] * 1000 / r["h_prod"]
@@ -60,7 +61,7 @@ def calculer(eta_pac=0.55, aux_kW=1.5, t_pac=50):
     r["gaz_evite_pac_MWh"] = Q_rempl / 0.88
     reduc = 1 - Q_rempl / r["E_utile_ch_MWh"]                              # [H48]
     r["appoint_m3_h_apres"] = r["appoint_m3_h_avant"] * reduc
-    r["P_appoint_kW"] = r["appoint_m3_h_apres"] * CP * (55 - 15)
+    r["P_appoint_kW"] = r["appoint_m3_h_apres"] * CP * (55 - t_appoint)
     r["E_appoint_MWh"] = r["P_appoint_kW"] * r["h_prod"] / 1000
     r["appoint_couvert"] = r["P_recup_comp_kW"] >= r["P_appoint_kW"]
     r["gaz_evite_comp_MWh"] = r["E_appoint_MWh"] / 0.88

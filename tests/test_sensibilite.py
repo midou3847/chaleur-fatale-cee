@@ -81,8 +81,8 @@ def test_classement(s):
     assert [x.plage.id for x in s.classement("economie")][:4] == ["H50", "H06", "H33", "H40"]
     a = [x.amplitude("economie") for x in s.classement("economie")]
     assert a == sorted(a, reverse=True)
-    h41 = next(x for x in s.variations if x.plage.id == "H41")             # +1 062 d'un côté, -4 256 de l'autre
-    assert h41.amplitude("economie") == pytest.approx(-h41.effets["haut"].economie) and h41.amplitude("economie") > 4000
+    h41 = next(x for x in s.variations if x.plage.id == "H41")             # +3 191 d'un côté, -2 132 de l'autre
+    assert h41.amplitude("economie") == pytest.approx(h41.effets["bas"].economie) and h41.amplitude("economie") > 3000
 
 
 def test_fourchette_sur_les_seules_incertitudes(tmp_path):
@@ -136,7 +136,7 @@ def test_prime_gagnee(d, tmp_path):
 
 def test_projet_qui_devient_perdant(tmp_path):
     e = petite_analyse(tmp_path, "H51,incertitude,,3000,,,x").variations[0].effets["haut"]
-    assert "le projet devient perdant" in e.basculement and e.bascules[-1].seuil == pytest.approx(150 + 51499.47 / 24.285, rel=1e-3)
+    assert "le projet devient perdant" in e.basculement and e.bascules[-1].seuil == pytest.approx(150 + 48308.89 / 24.285, rel=1e-3)
 
 
 def test_bout_qui_tient_tout_juste(v):
@@ -231,12 +231,12 @@ def test_partie_7(d, s):
     n = rediger(d, s)
     tete, p7 = n.split("## 2.")[0], n.split("## 7. Sensibilité")[1].split("## 8.")[0]
     bas, haut = s.fourchette("economie")
-    assert f"entre {environ(51499.47 - bas, 2)} et {environ(51499.47 + haut, 2)} € par an, si les erreurs" in tete
+    assert f"entre {environ(48308.89 - bas, 2)} et {environ(48308.89 + haut, 2)} € par an, si les erreurs" in tete
     assert f"environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" in tete and "ce n'est donc pas un minimum" in tete
     assert "À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière" in tete and "[H06]" not in tete.split("À vérifier")[1]
-    assert "| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -11 063 | 77,2 €/MWh PCS HT | +11 063 |" in p7
+    assert "| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -10 423 | 77,2 €/MWh PCS HT | +10 423 |" in p7
     assert p7.index("| H50, prix gaz") < p7.index("| H33, charge") < p7.index("| H40, eau")
-    assert "H54, facteur CO2 gaz (-29,4)" in p7 and "H33, charge moyenne chaudière en production (arrêt hors production) (-24,5 / +24,5)" in p7
+    assert "H54, facteur CO2 gaz (-27,7)" in p7 and "H33, charge moyenne chaudière en production (arrêt hors production) (-23,9 / +23,9)" in p7
     risques, choix = p7.split("Deux incertitudes ensemble")[1].split("Couples avec au moins un choix")
     assert "H62 à 0,45, avec" in risques and "H75" not in risques and "H75 à piquage direct, avec" in choix
     assert "H16 H61 H68 bougent ensemble" in p7 and "H25 à 25 K (S3, pincement fumées / eau)" in p7

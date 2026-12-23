@@ -1,4 +1,4 @@
-"""Module 5 : gaz évité, euros, CO₂, primes, et non-régression contre la référence v0.5."""
+"""Module 5 : gaz évité, euros, CO₂, primes, et non-régression contre la référence."""
 import copy
 import pathlib
 import sys
@@ -59,8 +59,19 @@ def test_identique_a_la_reference(eco):
     assert eco["S1"].details["etage1.economie"].v == pytest.approx(ref["eco_direct_seul_EUR"], rel=1e-12)
 
 
-def test_totaux_de_la_note_v05(eco):
+def test_totaux_de_la_note_v06(eco):
     t = eco.totaux
+    assert t["gaz_evite"].v == pytest.approx(727.9, abs=0.05) and t["part_gaz"].v == pytest.approx(13.8, abs=0.05)
+    assert t["economie"].v == pytest.approx(48309, abs=1) and t["prime"].v == pytest.approx(22562, abs=1)
+    assert t["co2_evite"].v == pytest.approx(172.7, abs=0.05)
+
+
+def test_totaux_de_la_note_v05(brut):
+    """Avec l'ancienne eau de réseau (10 °C) et son appoint (15 °C), on retrouve la v0.5."""
+    def m(d, g):
+        for b, v in zip(d["besoins"], (10, 10, 15), strict=True):
+            g(b, "T_entree", v)
+    t = lancer(brut, m)[0].totaux
     assert t["gaz_evite"].v == pytest.approx(772.6, abs=0.05) and t["part_gaz"].v == pytest.approx(14.7, abs=0.05)
     assert t["economie"].v == pytest.approx(51500, abs=10) and t["prime"].v == pytest.approx(22560, abs=5)
     assert t["co2_evite"].v == pytest.approx(183.4, abs=0.05)
@@ -198,7 +209,7 @@ def test_deux_chaudieres(brut):
     eco, inv = lancer(brut, m)
     E = inv.chaudieres["chaudiere_2"].energie_utile_an.v
     assert eco["S3"].gaz_evite.v == pytest.approx(E / 0.88 - E / 0.92, rel=1e-12)
-    assert eco["S1"].gaz_evite.v == pytest.approx(405.995 / 0.88, rel=1e-4)
+    assert eco["S1"].gaz_evite.v == pytest.approx(371.196 / 0.88, rel=1e-4)
     assert eco.totaux["part_gaz"].v == pytest.approx(100 * eco.totaux["gaz_evite"].v / (2 * E / 0.88), rel=1e-12)
 
 

@@ -1,32 +1,32 @@
 <!-- note écrite par chaleurfatale : ne pas modifier à la main -->
 # Note de calcul : Laiterie du Val (fictive)
 
-Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). Version 0.5 du cas, projet engagé le 01/03/2027.
+Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). Version 0.6 du cas, projet engagé le 01/03/2027.
 
 > **Cas d'étude fictif.** Le site n'existe pas ; ses données sont des hypothèses, listées en annexe.
 
 ## 1. Résultat
 
-**Le projet économise environ 51 500 € par an et évite environ 183 t de CO₂ par an.** Il évite environ 773 MWh PCI de gaz par an, soit 14,7 % du gaz de la chaufferie. Les primes CEE atteindraient environ 22 600 €, versés une seule fois, sous réserve et avant la part du délégataire.
+**Le projet économise environ 48 300 € par an et évite environ 173 t de CO₂ par an.** Il évite environ 728 MWh PCI de gaz par an, soit 13,8 % du gaz de la chaufferie. Les primes CEE atteindraient environ 22 600 €, versés une seule fois, sous réserve et avant la part du délégataire.
 
 | Solution | Gaz évité (MWh PCI/an) | Économie (€/an) | CO₂ évité (t/an) | Prime (€, une fois) | Fiche CEE |
 |---|---|---|---|---|---|
-| S1, eau chaude par échangeur direct et PAC | 461,4 | 29 286 | 109,0 | 14 605 | IND-UT-137 : éligible sous réserve |
-| S2, récupération de chaleur sur le compresseur d'air (circuit d'huile) | 106,7 | 7 614 | 25,5 | 7 956 | IND-UT-103 : éligible sous réserve |
-| S3, économiseur sur les fumées de la chaudière | 204,6 | 14 599 | 48,9 | 0 | IND-UT-104 : refusée |
-| **Total** | **772,6** | **51 499** | **183,4** | **22 562** |  |
+| S1, eau chaude par échangeur direct et PAC | 421,8 | 26 463 | 99,6 | 14 605 | IND-UT-137 : éligible sous réserve |
+| S2, récupération de chaleur sur le compresseur d'air (circuit d'huile) | 99,5 | 7 101 | 23,8 | 7 956 | IND-UT-103 : éligible sous réserve |
+| S3, économiseur sur les fumées de la chaudière | 206,6 | 14 744 | 49,4 | 0 | IND-UT-104 : refusée |
+| **Total** | **727,9** | **48 309** | **172,7** | **22 562** |  |
 
 Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui reste après la précédente. Le tableau garde la précision du calcul, pas celle des données.
 
 ### À lire avant d'utiliser ces chiffres
 
-- **Point fragile :** Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid, la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 30,5 ou 14,5 k€/an. Et si le site est bien à 38 °C fixes, baisser la condensation ferait gagner jusqu'à 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle.
+- **Point fragile :** Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid, la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 27,3 ou 11,3 k€/an. Et si le site est bien à 38 °C fixes, baisser la condensation ferait gagner jusqu'à 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle.
 - **Point fragile :** PAC [H62 H76]. Aucune machine de cette puissance n'a été trouvée à ce régime : le COP est une estimation. L'économie de l'étage 2 de S1 et la prime IND-UT-137 en dépendent.
 - **Point fragile :** Stockage [H46]. S1 a besoin d'un ballon d'environ 20 m3, car l'eau de nettoyage est tirée surtout en fin de poste. Son prix, ses pertes et le risque de légionelles d'une eau gardée à 45 °C ne sont pas traités.
 - **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle, et plus rien n'est chiffré.
 - **Fiabilité des données :** 39 hypothèses entrent dans ces totaux, dont 31 de niveau C (hypothèse d'ingénieur), 5 de niveau B et 3 de niveau A (annexe).
 - **Dossier CEE :** 18 points restent à justifier (partie 5).
-- **Fourchette :** plutôt entre 35 000 et 67 000 € par an, si les erreurs sur les données se compensent en partie ; environ 18 000 € si toutes jouent contre le projet (partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : ce n'est donc pas un minimum. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
+- **Fourchette :** plutôt entre 33 000 et 64 000 € par an, si les erreurs sur les données se compensent en partie ; environ 17 000 € si toutes jouent contre le projet (partie 7). Les points fragiles sans plage de variation et les choix du site n'y sont pas : ce n'est donc pas un minimum. À vérifier en premier : prix gaz industriel [H50], charge moyenne chaudière en production (arrêt hors production) [H33], eau de nettoyage [H40].
 - **Prime fragile :** deux données défavorables ensemble peuvent suffire à faire refuser une fiche, par exemple H16 à 33 °C et H62 à 0,45 (partie 7).
 - **Alerte :** S1 suppose que le groupe froid condense déjà à 38 °C [H14]. Si le site est en HP flottante, déduire le surcoût électrique du groupe froid.
 - **Alerte CEE, S1, S2 :** statut de la fiche vérifié le 20/12/2026 : à revérifier au Journal officiel avant l'engagement.
@@ -59,12 +59,12 @@ Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui rest
 | Gaz PCI chaudiere | 4640,0 / 0,88 | **5 273** MWh PCI/an | H31 |
 | Débit vapeur chaudiere | 1250 / (2781 - 440) × 3,6 | **1,922** t/h | H36 H38 |
 | Débit appoint chaudiere | (1 - 69 %) × 1,922 | **0,5959** m3/h | H44 |
-| E besoin eau nettoyage | 40 × 1,1628 × 50 × 232 / 1000 | **539,5** MWh/an | H09 H40 H41 H47 |
-| P moyenne eau nettoyage | 539,53 × 1000 / 3712 | **145,3** kW |  |
-| E besoin ecs vestiaires | 3 × 1,1628 × 50 × 232 / 1000 | **40,46** MWh/an | H09 H41 H42 H47 |
-| P moyenne ecs vestiaires | 40,46 × 1000 / 3712 | **10,9** kW |  |
-| P moyenne appoint chaudiere | 0,596 × 1,1628 × 40 | **27,72** kW | H09 H39 H49 |
-| E besoin appoint chaudiere | 27,72 × 3712 / 1000 | **102,9** MWh/an |  |
+| E besoin eau nettoyage | 40 × 1,1628 × 47 × 232 / 1000 | **507,2** MWh/an | H09 H40 H41 H47 |
+| P moyenne eau nettoyage | 507,16 × 1000 / 3712 | **136,6** kW |  |
+| E besoin ecs vestiaires | 3 × 1,1628 × 47 × 232 / 1000 | **38,04** MWh/an | H09 H41 H42 H47 |
+| P moyenne ecs vestiaires | 38,04 × 1000 / 3712 | **10,25** kW |  |
+| P moyenne appoint chaudiere | 0,596 × 1,1628 × 37 | **25,64** kW | H09 H39 H49 |
+| E besoin appoint chaudiere | 25,64 × 3712 / 1000 | **95,17** MWh/an |  |
 
 1,1628 kWh/(m³.K) = 4,186 × 1000 / 3600 : énergie pour chauffer 1 m³ d'eau de 1 K [H09].
 
@@ -77,7 +77,7 @@ Criblage automatique : une aide pour choisir un montage, pas une conception.
 | condenseur du groupe froid | eau nettoyage | direct puis PAC | T source 35 °C - 5 K = 30 °C pour une cible de 60 °C |
 | condenseur du groupe froid | ecs vestiaires | direct puis PAC | T source 35 °C - 5 K = 30 °C pour une cible de 60 °C |
 | condenseur du groupe froid | appoint chaudiere | direct puis PAC | T source 35 °C - 5 K = 30 °C pour une cible de 55 °C |
-| compresseur d'air (circuit d'huile) | eau nettoyage | direct | T source 65 °C - 5 K = 60 °C pour une cible de 60 °C ; la source ne couvre que 27 % de la puissance moyenne |
+| compresseur d'air (circuit d'huile) | eau nettoyage | direct | T source 65 °C - 5 K = 60 °C pour une cible de 60 °C ; la source ne couvre que 29 % de la puissance moyenne |
 | compresseur d'air (circuit d'huile) | ecs vestiaires | direct | T source 65 °C - 5 K = 60 °C pour une cible de 60 °C |
 | compresseur d'air (circuit d'huile) | appoint chaudiere | direct | T source 65 °C - 5 K = 60 °C pour une cible de 55 °C |
 
@@ -89,7 +89,7 @@ Montage supposé : l'eau passe par 3 étage(s) successifs ; chaque étage qui pu
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Étage 1 direct 10 → 30 °C | 43 × 1,1628 × 20 × 232 / 1000 | **232** MWh/an | H09 H41 H68 |
+| Étage 1 direct 13 → 30 °C | 43 × 1,1628 × 17 × 232 / 1000 | **197,2** MWh/an | H09 H41 H68 |
 | Étage 2 PAC 30 → 45 °C | 43 × 1,1628 × 15 × 232 / 1000 | **174** MWh/an | H09 H65 H68 |
 | P moyenne PAC | 174,00 × 1000 / 3712 | **46,87** kW | H57 |
 | T entrée condenseur | (30 + 2 × 45) / (1 + 2) | **40** °C | H65 H67 H68 |
@@ -107,46 +107,46 @@ Montage supposé : l'eau passe par 3 étage(s) successifs ; chaque étage qui pu
 | COP système si la pompe existante est comptée au prorata | 174,00 / (174,00 / 9,296 + (1,5 + 1,083) × 3712 / 1000) | **6,147** | H57 H63 |
 | COP système si la pompe existante est comptée en entier | 174,00 / (174,00 / 9,296 + (1,5 + 8,7) × 3712 / 1000) | **3,075** | H28 H57 H63 |
 | Étage 3 finition vapeur 45 → 60 °C | 43 × 1,1628 × 15 × 232 / 1000 | **174** MWh/an | H09 H47 H65 |
-| Chaleur retirée à la vapeur | 232,00 + 174,00 | **406** MWh/an | H56 |
-| E utile chaudiere après S1 | 4640,00 - 406,00 | **4 234** MWh/an |  |
+| Chaleur retirée à la vapeur | 197,20 + 174,00 | **371,2** MWh/an | H56 |
+| E utile chaudiere après S1 | 4640,00 - 371,20 | **4 269** MWh/an |  |
 
 Contrôles tenus :
 
-- besoins homogènes : T d'entrée 10 °C, cible 60 °C : la même pour tous les besoins de la chaîne
+- besoins homogènes : T d'entrée 13 °C, cible 60 °C : la même pour tous les besoins de la chaîne
 - étage 1 pincement : sortie 30 °C ≤ source 35 - 5 K (**marge nulle**)
 - étage 1 cible : sortie 30 ≤ cible 60 °C
-- étage 1 sens du transfert : sortie 30 > entrée 10 °C
+- étage 1 sens du transfert : sortie 30 > entrée 13 °C
 - débit de la boucle suffisant : évaporateur 12,0 ≤ boucle 96,3 m3/h : l'évaporateur reçoit l'eau à 35 °C sans mélange
 - étage 2 source refroidie : sortie évaporateur 32 < source 35 °C
 - étage 2 cible : sortie 45 ≤ cible 60 °C
 - étage 2 sens du transfert : sortie 45 > entrée 30 °C
 - étage 3 sens du transfert : cible 60 > entrée 45 °C
 - cible atteinte : dernier étage à 60 °C pour une cible de 60 °C
-- source suffisante : prélèvement moyen 104,3 kW ≤ 560 kW disponibles en production
+- source suffisante : prélèvement moyen 95,0 kW ≤ 560 kW disponibles en production
 
 ### S2, récupération de chaleur sur le compresseur d'air (circuit d'huile)
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Débit d'appoint après les mesures précédentes | 0,5959 × 4234,00 / 4640,00 | **0,5438** m3/h | H48 |
-| Besoin d'appoint | 0,5438 × 1,1628 × 40 | **25,29** kW | H09 H39 H49 |
-| Puissance couverte | min(25,29 ; 35 ; 39,38) | **25,29** kW | H69 |
-| Chaleur retirée à la vapeur | 25,29 × 3712 / 1000 | **93,88** MWh/an |  |
-| E utile chaudiere après S2 | 4234,00 - 93,88 | **4 140** MWh/an |  |
+| Débit d'appoint après les mesures précédentes | 0,5959 × 4268,80 / 4640,00 | **0,5482** m3/h | H48 |
+| Besoin d'appoint | 0,5482 × 1,1628 × 37 | **23,59** kW | H09 H39 H49 |
+| Puissance couverte | min(23,59 ; 35 ; 39,38) | **23,59** kW | H69 |
+| Chaleur retirée à la vapeur | 23,59 × 3712 / 1000 | **87,55** MWh/an |  |
+| E utile chaudiere après S2 | 4268,80 - 87,55 | **4 181** MWh/an |  |
 
 Contrôles tenus :
 
 - simultanéité : source disponible pendant la période « production » du besoin
 - pincement : cible 55 ≤ source 65 - 5 K
-- chaleur valorisée : 25,3 kW récupérés pour un besoin de 25,3 kW (couverture 100 %)
+- chaleur valorisée : 23,6 kW récupérés pour un besoin de 23,6 kW (couverture 100 %)
 
 ### S3, économiseur sur les fumées de la chaudière
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Gaz sur la charge résiduelle, sans économiseur | 4140,13 / 0,88 | **4 705** MWh PCI/an | H31 |
-| Gaz sur la charge résiduelle, avec économiseur | 4140,13 / 0,92 | **4 500** MWh PCI/an | H34 |
-| Gaz évité | 4704,69 - 4500,14 | **204,6** MWh PCI/an |  |
+| Gaz sur la charge résiduelle, sans économiseur | 4181,25 / 0,88 | **4 751** MWh PCI/an | H31 |
+| Gaz sur la charge résiduelle, avec économiseur | 4181,25 / 0,92 | **4 545** MWh PCI/an | H34 |
+| Gaz évité | 4751,42 - 4544,84 | **206,6** MWh PCI/an |  |
 
 Contrôles tenus :
 
@@ -160,9 +160,9 @@ Contrôles tenus :
 
 Contrôles tenus :
 
-- source groupe_froid.condenseur : S1 104,3 = 104,3 kW ≤ 560,0 kW disponibles
-- source compresseur_air.huile : S2 25,3 = 25,3 kW ≤ 39,4 kW disponibles
-- chaudière chaudiere : charge restante 4140,1 MWh/an ≥ 0
+- source groupe_froid.condenseur : S1 95,0 = 95,0 kW ≤ 560,0 kW disponibles
+- source compresseur_air.huile : S2 23,6 = 23,6 kW ≤ 39,4 kW disponibles
+- chaudière chaudiere : charge restante 4181,3 MWh/an ≥ 0
 
 ## 4. Certificats d'économies d'énergie
 
@@ -233,7 +233,7 @@ Texte lu : [Ministère — IND-UT-104 vA14-1](https://www.ecologie.gouv.fr/sites
 
 - [ ] **accord du demandeur CEE :** contribution (rôle actif et incitatif) à prouver par un écrit antérieur à l'engagement : à obtenir AVANT de signer un devis, sinon la prime est perdue
 - [ ] **usage procédé :** sinon forfait chauffage ou ECS, on tomberait à 525 MWh cumac
-- [ ] **dimensionnement de l'échangeur :** 35 kW plaqués pour 25,3 kW de besoin ; la règle de 1,25 [H45] donne 31,6 kW. Le forfait porte sur la plaque : un surdimensionnement gonfle les CEE sans économie réelle
+- [ ] **dimensionnement de l'échangeur :** 35 kW plaqués pour 23,6 kW de besoin ; la règle de 1,25 [H45] donne 29,5 kW. Le forfait porte sur la plaque : un surdimensionnement gonfle les CEE sans économie réelle
 - [ ] **origine de la chaleur :** valorisée sur le site industriel, hors régénération interne d'un sécheur d'air
 - [ ] **pose :** par un professionnel
 - [ ] **puissance de l'échangeur :** sur la preuve de réalisation, la plaque ou la note de dimensionnement
@@ -244,30 +244,30 @@ Texte lu : [Ministère — IND-UT-104 vA14-1](https://www.ecologie.gouv.fr/sites
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Gaz évité | 406,00 / 0,88 | **461,4** MWh PCI/an | H31 H56 |
+| Gaz évité | 371,20 / 0,88 | **421,8** MWh PCI/an | H31 H56 |
 | Électricité ajoutée | 24,28 | **24,28** MWh/an |  |
-| Économie annuelle | 461,36 × 1,11 × 64,3 - 24,285 × 150 | **29 286** €/an | H50 H51 H53 |
-| CO₂ évité | 461,36 × 0,239 - 24,285 × 0,052 | **109** tCO2e/an | H54 H55 |
+| Économie annuelle | 421,81 × 1,11 × 64,3 - 24,285 × 150 | **26 463** €/an | H50 H51 H53 |
+| CO₂ évité | 421,81 × 0,239 - 24,285 × 0,052 | **99,55** tCO2e/an | H54 H55 |
 | Prime CEE, versée une fois | 1644752 / 1000 × 8,88 | **14 605** € | H52 |
-| Dont étage 1 (échangeur direct), économie | 263,63 × 1,11 × 64,3 | **18 816** €/an | H50 H53 |
+| Dont étage 1 (échangeur direct), économie | 224,09 × 1,11 × 64,3 | **15 994** €/an | H50 H53 |
 | Dont étage 2 (PAC), économie | 197,73 × 1,11 × 64,3 - 24,285 × 150 | **10 470** €/an | H50 H51 H53 |
 
 ### S2
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Gaz évité | 93,88 / 0,88 | **106,7** MWh PCI/an | H31 H56 |
-| Économie annuelle | 106,68 × 1,11 × 64,3 | **7 614** €/an | H50 H53 |
-| CO₂ évité | 106,68 × 0,239 | **25,5** tCO2e/an | H54 |
+| Gaz évité | 87,55 / 0,88 | **99,49** MWh PCI/an | H31 H56 |
+| Économie annuelle | 99,49 × 1,11 × 64,3 | **7 101** €/an | H50 H53 |
+| CO₂ évité | 99,49 × 0,239 | **23,78** tCO2e/an | H54 |
 | Prime CEE, versée une fois | 896000 / 1000 × 8,88 | **7 956** € | H52 |
 
 ### S3
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Gaz évité | 4704,69 - 4500,14 | **204,6** MWh PCI/an |  |
-| Économie annuelle | 204,55 × 1,11 × 64,3 | **14 599** €/an | H50 H53 |
-| CO₂ évité | 204,55 × 0,239 | **48,89** tCO2e/an | H54 |
+| Gaz évité | 4751,42 - 4544,84 | **206,6** MWh PCI/an |  |
+| Économie annuelle | 206,58 × 1,11 × 64,3 | **14 744** €/an | H50 H53 |
+| CO₂ évité | 206,58 × 0,239 | **49,37** tCO2e/an | H54 |
 
 Pas de prime : IND-UT-104 refusée.
 
@@ -275,39 +275,39 @@ Pas de prime : IND-UT-104 refusée.
 
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
-| Total gaz évité | 461,36 + 106,68 + 204,55 | **772,6** MWh PCI/an |  |
-| Total part du gaz évité | 100 × 772,59 / 5272,73 | **14,65** % |  |
+| Total gaz évité | 421,81 + 99,49 + 206,58 | **727,9** MWh PCI/an |  |
+| Total part du gaz évité | 100 × 727,89 / 5272,73 | **13,8** % |  |
 | Total électricité ajoutée | 24,28 | **24,28** MWh/an |  |
-| Total économie annuelle | 29285,85 + 7614,16 + 14599,46 | **51 499** €/an |  |
-| Total CO₂ évité | 109,00 + 25,50 + 48,89 | **183,4** tCO2e/an |  |
+| Total économie annuelle | 26463,40 + 7100,99 + 14744,49 | **48 309** €/an |  |
+| Total CO₂ évité | 99,55 + 23,78 + 49,37 | **172,7** tCO2e/an |  |
 | Total primes CEE, sous réserve, versées une fois | 14605,40 + 7956,48 | **22 562** € |  |
 
 ## 7. Sensibilité : ce qui change le résultat
 
 Chaque hypothèse varie entre deux valeurs plausibles et tout le calcul est refait. Le reste ne bouge pas, sauf les hypothèses qui en dépendent physiquement (notées « avec » dans le dernier tableau). Les plages sont écrites par l'ingénieur, avec leur motif à la fin de cette partie. « Incertitude » : valeur à mesurer ou à faire confirmer. « Choix » : taille du site, horaires ou conception, connus ou décidés avant le projet.
 
-### Effet sur l'économie annuelle (base : 51 499 €/an)
+### Effet sur l'économie annuelle (base : 48 309 €/an)
 
 | Hypothèse | Nature | Base | Valeur basse | Écart (€) | Valeur haute | Écart (€) |
 |---|---|---|---|---|---|---|
-| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -11 063 | 77,2 €/MWh PCS HT | +11 063 |
-| H06, jours de production par semaine | choix | 5 jours/semaine |  |  | 6 jours/semaine | +10 655 |
-| H33, charge moyenne chaudière en production (arrêt hors production) | incertitude | 0,5 | 0,35 | -7 303 | 0,65 | +7 303 |
-| H40, eau de nettoyage | incertitude | 40 m3/jour | 30 m3/jour | -6 309 | 50 m3/jour | +6 320 |
-| H30, puissance utile chaudière | choix | 2 500 kW | 2 000 kW | -4 869 | 3 000 kW | +4 869 |
-| H41, T eau de réseau | incertitude | 10 °C | 9 °C | +1 062 | 14 °C | -4 256 |
-| H44, retour de condensats (donnée primaire) | incertitude | 69 % | 50 % | +2 796 | 85 % | -3 759 |
-| H32, T fumées sans économiseur | incertitude | 220 °C | 200 °C | -3 173 | 240 °C | +3 112 |
-| H65, T sortie PAC (finition vapeur ensuite jusqu'à H47) | choix | 45 °C | 40 °C | -2 832 | 50 °C | +2 412 |
-| H04, fermetures | choix | 4 semaines/an | 3 semaines/an | +1 110 | 6 semaines/an | -2 220 |
-| H34, rendement PCI avec économiseur (fumées 220 → 130 °C) | incertitude | 0,92 | 0,915 | -1 755 | 0,925 | +1 736 |
-| H31, rendement PCI sans économiseur | incertitude | 0,88 | 0,86 | +1 614 | 0,9 | -1 529 |
-| H59, T fumées après économiseur | choix | 130 °C | 125 °C | +766 | 140 °C | -1 543 |
+| H50, prix gaz industriel | incertitude | 64,3 €/MWh PCS HT | 51,4 €/MWh PCS HT | -10 423 | 77,2 €/MWh PCS HT | +10 423 |
+| H06, jours de production par semaine | choix | 5 jours/semaine |  |  | 6 jours/semaine | +9 995 |
+| H33, charge moyenne chaudière en production (arrêt hors production) | incertitude | 0,5 | 0,35 | -7 124 | 0,65 | +7 124 |
+| H40, eau de nettoyage | incertitude | 40 m3/jour | 30 m3/jour | -5 706 | 50 m3/jour | +5 717 |
+| H30, puissance utile chaudière | choix | 2 500 kW | 2 000 kW | -4 749 | 3 000 kW | +4 749 |
+| H44, retour de condensats (donnée primaire) | incertitude | 69 % | 50 % | +3 287 | 85 % | -3 506 |
+| H32, T fumées sans économiseur | incertitude | 220 °C | 200 °C | -3 205 | 240 °C | +3 143 |
+| H41, T eau de réseau | incertitude | 13 °C | 10 °C | +3 191 | 15 °C | -2 132 |
+| H65, T sortie PAC (finition vapeur ensuite jusqu'à H47) | choix | 45 °C | 40 °C | -2 839 | 50 °C | +2 420 |
+| H04, fermetures | choix | 4 semaines/an | 3 semaines/an | +1 041 | 6 semaines/an | -2 082 |
+| H34, rendement PCI avec économiseur (fumées 220 → 130 °C) | incertitude | 0,92 | 0,915 | -1 773 | 0,925 | +1 753 |
+| H59, T fumées après économiseur | choix | 130 °C | 125 °C | +774 | 140 °C | -1 559 |
+| H31, rendement PCI sans économiseur | incertitude | 0,88 | 0,86 | +1 543 | 0,9 | -1 461 |
 | H51, prix électricité industrielle | incertitude | 150 €/MWh | 120 €/MWh | +729 | 204,9 €/MWh | -1 333 |
-| H42, ECS vestiaires | incertitude | 3 m3/jour | 2 m3/jour | -629 | 5 m3/jour | +1 268 |
+| H42, ECS vestiaires | incertitude | 3 m3/jour | 2 m3/jour | -568 | 5 m3/jour | +1 148 |
 | H68, T sortie échangeur direct (préchauffage) | choix | 30 °C | 25 °C | -1 097 |  |  |
-| H39, T cible préchauffage eau d'appoint chaudière | choix | 55 °C | 50 °C | -910 | 60 °C | +910 |
-| H49, T eau d'appoint chaudière avant préchauffage | incertitude | 15 °C | 10 °C | +910 | 20 °C | -910 |
+| H39, T cible préchauffage eau d'appoint chaudière | choix | 55 °C | 50 °C | -918 | 60 °C | +918 |
+| H49, T eau d'appoint chaudière avant préchauffage | incertitude | 18 °C | 13 °C | +918 | 23 °C | -918 |
 | H16, boucle condenseur 30/35 °C régulée toute l'année (pas de HP flottante aujourd'hui) | incertitude | 35 °C | 33 °C | -765 | 37 °C | +697 |
 | H62, rendement exergétique PAC (COP / COP Carnot) | incertitude | 0,55 | 0,45 | -624 | 0,6 | +234 |
 | H60, pincement PAC (condenseur et évaporateur) | choix | 3 K | 2 K | +288 | 5 K | -570 |
@@ -337,9 +337,9 @@ Effet inférieur à 1 % de la base : H05 H37 H53 H61 H66 H67. Aucun effet pour l
 
 Effet inférieur à 1 % de la base : H05 H66 H67. Aucun effet pour les autres.
 
-**CO₂ (base : 183,4 t/an).** Effets les plus forts, en t/an : H06, jours de production par semaine (+37,9) ; H54, facteur CO2 gaz (-29,4) ; H33, charge moyenne chaudière en production (arrêt hors production) (-24,5 / +24,5).
+**CO₂ (base : 172,7 t/an).** Effets les plus forts, en t/an : H06, jours de production par semaine (+35,7) ; H54, facteur CO2 gaz (-27,7) ; H33, charge moyenne chaudière en production (arrêt hors production) (-23,9 / +23,9).
 
-**Fourchette de l'économie : 35 000 à 67 000 €/an.** Elle cumule les seules incertitudes par la racine de la somme des carrés : on suppose qu'elles sont indépendantes et se compensent en partie. Si toutes jouaient du même côté, on irait d'environ 18 000 à 96 000 €/an (cas recalculés). Ce sont des ordres de grandeur, pas des probabilités.
+**Fourchette de l'économie : 33 000 à 64 000 €/an.** Elle cumule les seules incertitudes par la racine de la somme des carrés : on suppose qu'elles sont indépendantes et se compensent en partie. Si toutes jouaient du même côté, on irait d'environ 17 000 à 95 000 €/an (cas recalculés). Ce sont des ordres de grandeur, pas des probabilités.
 
 ### Ce qui fait basculer une prime ou le chiffrage
 
@@ -407,11 +407,11 @@ Couples avec au moins un choix, donc à éviter par la conception :
 | H37 | incertitude | 102 °C (avec H38 = 428 kJ/kg) | 105 °C | 110 °C (avec H38 = 461 kJ/kg) | température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables) |
 | H39 | choix | 50 °C | 55 °C | 60 °C | 60 °C est la limite permise par une source à 65 °C |
 | H40 | incertitude | 30 m3/jour (avec H63 = 1,14 kW) | 40 m3/jour | 50 m3/jour (avec H63 = 1,84 kW) | un quart de plus ou de moins, sans ratio sourcé (il faudrait la production en tonnes) ; les pompes de la PAC suivent |
-| H41 | incertitude | 9 °C (avec H49 = 14 °C) | 10 °C | 14 °C (avec H49 = 19 °C) | l'air fait 12,7 °C en moyenne à Nantes (climat_mensuel.csv) et l'eau de réseau en est proche : 10 °C est sans doute trop froid ; l'eau d'appoint suit |
+| H41 | incertitude | 10 °C (avec H49 = 15 °C) | 13 °C | 15 °C (avec H49 = 20 °C) | air à 12,7 °C en moyenne à Nantes (climat_mensuel.csv) ; 10 °C est l'ancienne valeur, bornes sans source ; l'eau d'appoint suit |
 | H42 | incertitude | 2 m3/jour (avec H63 = 1,46 kW) | 3 m3/jour | 5 m3/jour (avec H63 = 1,56 kW) | 15 à 40 L par personne ; les pompes de la PAC suivent |
 | H44 | incertitude | 50 % | 69 % | 85 % | part de vapeur consommée directement par le procédé |
 | H47 | choix | 55 °C | 60 °C | 65 °C | selon le nettoyage |
-| H49 | incertitude | 10 °C | 15 °C | 20 °C | eau stockée au chaud ou non, à température de réseau égale |
+| H49 | incertitude | 13 °C | 18 °C | 23 °C | eau stockée au chaud ou non, à température de réseau égale |
 | H50 | incertitude | 51,4 €/MWh PCS HT | 64,3 €/MWh PCS HT | 77,2 €/MWh PCS HT | 20 % de plus ou de moins ; le prix de la tranche du site n'a pas pu être lu |
 | H51 | incertitude | 120 €/MWh | 150 €/MWh | 204,9 €/MWh | en haut, prix SDES de la tranche 0,02 à 0,5 GWh/an, borne prudente car le site dépasse 1 GWh/an ; en bas, 20 % de moins |
 | H52 | incertitude | 7 €/MWh cumac | 8,88 €/MWh cumac | 9,5 €/MWh cumac | en bas, environ 20 % gardés par le délégataire (sans source) ; en haut, marché tendu |
@@ -483,14 +483,14 @@ Rôle : « économie », « CO₂ » ou « prime » si l'hypothèse entre dans l
 | H38 | enthalpie eau alimentaire à 105 °C | 440 kJ/kg | A | tables vapeur (IAPWS-IF97) | citer la table utilisée | économie, CO₂, contrôle du montage, condition CEE |
 | H39 | T cible préchauffage eau d'appoint chaudière | 55 °C | C | choix du cas (reste sous la T de bâche H37) |  | économie, CO₂, contrôle du montage, condition CEE |
 | H40 | eau de nettoyage | 40 m3/jour | C | estimation | ratio L d'eau / kg produit | économie, CO₂, prime, contrôle du montage, condition CEE |
-| H41 | T eau de réseau | 10 °C | C | moyenne annuelle courante | citer une source | économie, CO₂, contrôle du montage, condition CEE |
+| H41 | T eau de réseau | 13 °C | C | proche de la moyenne de l'air à Nantes, 12,7 °C (climat_mensuel.csv) ; 10 °C avant le 23/12/2026, trop froid | mesurer sur site ou demander à l'exploitant du réseau | économie, CO₂, contrôle du montage, condition CEE |
 | H42 | ECS vestiaires | 3 m3/jour | C | 120 pers. × 25 L |  | économie, CO₂, prime, contrôle du montage, condition CEE |
 | H44 | retour de condensats (donnée primaire) | 69 % | C | choix du cas ; l'appoint en découle (~0,6 m3/h) | plage typique industrie laitière à sourcer | économie, CO₂, contrôle du montage, condition CEE |
 | H45 | marge de pointe échangeur compresseur | 1,25 | C | règle de dimensionnement interne | profil horaire d'appoint | condition CEE |
 | H46 | volume ballon tampon | 20 m3 | C | NEP tirant ~20 m3 en fin de poste | dimensionner avec un profil horaire | information |
 | H47 | T cible eau de nettoyage et ECS | 60 °C | C | choix du cas |  | contrôle du montage |
 | H48 | taux d'appoint proportionnel au débit vapeur | oui | C | hypothèse : pertes de condensats proportionnelles | dépend de l'endroit des pertes | économie, CO₂, contrôle du montage, condition CEE |
-| H49 | T eau d'appoint chaudière avant préchauffage | 15 °C | C | eau adoucie stockée en local, légèrement plus chaude que le réseau (H41) | mesurer sur site | économie, CO₂, contrôle du montage, condition CEE |
+| H49 | T eau d'appoint chaudière avant préchauffage | 18 °C | C | eau adoucie stockée en local, 5 K de plus que le réseau (H41) | mesurer sur site | économie, CO₂, contrôle du montage, condition CEE |
 | H50 | prix gaz industriel | 64,3 €/MWh PCS HT | B | SDES, prix du gaz et de l'électricité au 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA | chercher le prix de la tranche de consommation du site (environ 5 850 MWh PCS/an) | économie |
 | H51 | prix électricité industrielle | 150 €/MWh | B | SDES, 1er semestre 2026, publié le 04/12/2026 : moyenne des entreprises, hors TVA ; accise et CTA comprises | prendre la tranche du site : 204,9 €/MWh de 0,02 à 0,5 GWh/an, 72,2 au-delà de 150 GWh ; tranches intermédiaires dans le fichier Excel du SDES | économie |
 | H52 | prix CEE classique | 8,88 €/MWh cumac | B | C2E Market, moyenne au comptant de novembre 2026 ; prix de marché, le bénéficiaire en touche une partie | prix effectif à négocier avec le délégataire | prime |

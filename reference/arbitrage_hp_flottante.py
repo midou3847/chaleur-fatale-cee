@@ -78,16 +78,16 @@ def surcouts(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3712):
 
 
 def gain_direct_flottant(approche=12.0, tc_min=22.0, ecart_jour=1.5, h_prod_an=3712, h_jour=16,
-                         m3_jour=43.0, pincement_cond=3.0, pincement_ech=5.0):
+                         m3_jour=43.0, pincement_cond=3.0, pincement_ech=5.0, t_eau=13.0):
     """Variante FLOTTANTE : échangeur direct seul sur une boucle qui suit la condensation. €/an de gaz évité.
-    T_boucle = Tc_flot - 3 K [H60] ; sortie = min(30 °C, T_boucle - 5 K) [H61] ; eau froide 10 °C [H41]."""
+    T_boucle = Tc_flot - 3 K [H60] ; sortie = min(30 °C, T_boucle - 5 K) [H61] ; eau froide t_eau = 13 °C [H41]."""
     cp = 4.186 / 3.6
     hp = heures_par_mois(h_prod_an)
     q = 0.0
     for m, t_moy, _ in climat():
         tc_flot = max(tc_min, t_moy + ecart_jour + approche)
         sortie = min(30.0, tc_flot - pincement_cond - pincement_ech)
-        q += m3_jour * cp * max(0.0, sortie - 10.0) * hp[m] / h_jour / 1000          # MWh
+        q += m3_jour * cp * max(0.0, sortie - t_eau) * hp[m] / h_jour / 1000          # MWh
     return q / 0.88 * 64.3 * 1.11                                                     # [H31 H50 H53]
 
 

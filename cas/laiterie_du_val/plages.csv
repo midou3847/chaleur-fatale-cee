@@ -23,11 +23,11 @@ H34,incertitude,0.915,0.925,,,"en haut, 1 point par 20 K de fumées [H24] ; en b
 H37,incertitude,102,110,H38=428,H38=461,température usuelle d'un dégazeur ; l'enthalpie de l'eau suit (tables)
 H39,choix,50,60,,,60 °C est la limite permise par une source à 65 °C
 H40,incertitude,30,50,H63=1.14,H63=1.84,"un quart de plus ou de moins, sans ratio sourcé (il faudrait la production en tonnes) ; les pompes de la PAC suivent"
-H41,incertitude,9,14,H49=14,H49=19,l'air fait 12.7 °C en moyenne à Nantes (climat_mensuel.csv) et l'eau de réseau en est proche : 10 °C est sans doute trop froid ; l'eau d'appoint suit
+H41,incertitude,10,15,H49=15,H49=20,"air à 12.7 °C en moyenne à Nantes (climat_mensuel.csv) ; 10 °C est l'ancienne valeur, bornes sans source ; l'eau d'appoint suit"
 H42,incertitude,2,5,H63=1.46,H63=1.56,15 à 40 L par personne ; les pompes de la PAC suivent
 H44,incertitude,50,85,,,part de vapeur consommée directement par le procédé
 H47,choix,55,65,,,selon le nettoyage
-H49,incertitude,10,20,,,"eau stockée au chaud ou non, à température de réseau égale"
+H49,incertitude,13,23,,,"eau stockée au chaud ou non, à température de réseau égale"
 H50,incertitude,51.4,77.2,,,20 % de plus ou de moins ; le prix de la tranche du site n'a pas pu être lu
 H51,incertitude,120,204.9,,,"en haut, prix SDES de la tranche 0.02 à 0.5 GWh/an, borne prudente car le site dépasse 1 GWh/an ; en bas, 20 % de moins"
 H52,incertitude,7,9.5,,,"en bas, environ 20 % gardés par le délégataire (sans source) ; en haut, marché tendu"

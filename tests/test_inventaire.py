@@ -53,8 +53,8 @@ def test_chaudiere_et_appoint(inv, ref):
     assert ch.debit_appoint.v == pytest.approx(ref["appoint_m3_h_avant"], rel=1e-12)
     assert ch.energie_utile_an.v == pytest.approx(ref["E_utile_ch_MWh"])
     assert ch.gaz_pci_an.v == pytest.approx(ref["E_gaz_MWh"])
-    # appoint avant projet : 0,596 m3/h x 1,163 x (55 - 15)
-    assert i.besoin("appoint_chaudiere").puissance_production.v == pytest.approx(27.72, abs=0.01)
+    # appoint avant projet : 0,596 m3/h x 1,163 x (55 - 18)
+    assert i.besoin("appoint_chaudiere").puissance_production.v == pytest.approx(25.64, abs=0.01)
 
 
 def test_conservation_groupe_froid(inv):

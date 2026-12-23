@@ -1,4 +1,4 @@
-# Validation — points vérifiés et points ouverts (mise à jour du 23/12/2026, cas v0.5)
+# Validation — points vérifiés et points ouverts (mise à jour du 23/12/2026, cas v0.6)
 
 ## Vérifié sur un texte officiel
 | Point | Source | Résultat |
@@ -18,7 +18,7 @@
 
 ## Règles de calcul figées (v0.2, toujours valables en v0.3)
 - **P_cee pour IND-UT-103** = min(P_échangeur plaquée, P_compresseur nominale). Si P_échangeur > P_compresseur : plafonnement et alerte « attestation partie A non conforme ». Ici min(35, 75) = 35 kW → 25 600 × 35 = **896 MWh cumac**.
-  - Les 1 280 MWhc de l'audit précédent correspondaient à l'échangeur de 50 kW de la v0.1, abandonné en v0.2 car surdimensionné par rapport au besoin (27,9 kW en v0.2 ; en v0.4, 27,7 kW avant S1 et 25,3 kW après S1).
+  - Les 1 280 MWhc de l'audit précédent correspondaient à l'échangeur de 50 kW de la v0.1, abandonné en v0.2 car surdimensionné par rapport au besoin (27,9 kW en v0.2 ; en v0.4, 27,7 kW avant S1 et 25,3 kW après S1 ; en v0.6, 25,6 puis 23,6 kW).
   - Les 75 kW sont un **plafond**, pas la valeur à utiliser.
   - Dimensionnement de l'échangeur : 1,25 × besoin moyen [H45].
 - **Condition j d'IND-UT-137** : vérifiée par le code (t_entree_condenseur_min_c > t_moyenne_chaleur_fatale_c).

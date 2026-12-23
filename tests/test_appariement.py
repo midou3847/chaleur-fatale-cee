@@ -54,7 +54,7 @@ def test_s1_identique_a_la_reference(res, ref):
 
 def test_tracabilite_des_etages(res):
     s1 = res["S1"]
-    assert {"H41", "H68"} <= s1["etage1.Q"].hypotheses                   # entrée 10 °C, sortie 30 °C
+    assert {"H41", "H68"} <= s1["etage1.Q"].hypotheses                   # entrée 13 °C, sortie 30 °C
     assert {"H68", "H65"} <= s1["etage2.Q"].hypotheses                   # entrée = sortie de l'étage 1
     assert {"H62", "H63", "H57"} <= s1["etage2.E_elec"].hypotheses
     assert "H59" not in res["S3"]["gaz_evite"].hypotheses                # n'entre pas dans la formule...
@@ -185,11 +185,11 @@ def test_criblage(brut):
     _, inv = resultats(*brut)
     pistes = {(p.source, p.besoin): p for p in cribler(inv)}
     p = pistes[("groupe_froid.condenseur", "eau_nettoyage")]
-    assert p.verdict == "direct puis PAC" and p.part_directe == pytest.approx(0.4)   # 10 -> 30 sur 10 -> 60
+    assert p.verdict == "direct puis PAC" and p.part_directe == pytest.approx(17 / 47)   # 13 -> 30 sur 13 -> 60
     p = pistes[("compresseur_air.huile", "appoint_chaudiere")]
     assert p.verdict == "direct" and p.ratio_puissance > 1
     p = pistes[("compresseur_air.huile", "eau_nettoyage")]
-    assert "ne couvre que" in p.motif                               # 39 kW pour 145 kW
+    assert "ne couvre que" in p.motif                               # 39 kW pour 137 kW
 
 
 # ------------------------------------------------------------ pompe existante de la boucle (IND-UT-137)

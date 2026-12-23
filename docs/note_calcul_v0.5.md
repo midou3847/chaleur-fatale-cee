@@ -1,5 +1,7 @@
 # Note de calcul v0.5, Laiterie du Val (cas fictif)
 
+> **Température de l'eau de réseau mise à jour dans la [note v0.6](note_calcul_v0.6.md).** Les énergies, les euros et le CO₂ ci-dessous sont dépassés. Les prix et facteurs restent valables.
+
 Date : 23/12/2026. La conception est celle de la [v0.4](note_calcul_v0.4.md) : seules des données d'entrée changent.
 
 ## Données mises à jour

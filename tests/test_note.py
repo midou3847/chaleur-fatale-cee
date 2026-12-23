@@ -65,8 +65,8 @@ def test_chaque_hypothese_citee_a_sa_source_en_annexe(d, note):
 
 def test_resultat_en_premier_et_verdicts(note):
     tete = note.split("## 2.")[0]
-    assert "Cas d'étude fictif" in tete and "environ 51 500 € par an" in tete and "environ 183 t" in tete
-    assert "environ 22 600 €" in tete and "**51 499**" in tete and "**22 562**" in tete and "avant la part du délégataire" in tete
+    assert "Cas d'étude fictif" in tete and "environ 48 300 € par an" in tete and "environ 173 t" in tete
+    assert "environ 22 600 €" in tete and "**48 309**" in tete and "**22 562**" in tete and "avant la part du délégataire" in tete
     assert "IND-UT-104 : refusée" in tete and "aucun temps de retour" in tete and "HP flottante" in tete
 
 
@@ -143,7 +143,7 @@ def test_projet_perdant_n_est_pas_presente_comme_un_gain(tmp_path):
                                  ("site.yaml", "{v: 0.052, u: kgCO2e/kWh, h: H55}", "{v: 30, u: kgCO2e/kWh, h: H55}"),
                                  ("hypotheses.csv", "facteur CO2 électricité,0.052", "facteur CO2 électricité,30"))))
     tete = montants(n)
-    assert "coûte environ 17 700 € de plus par an" in tete and "émet environ 544 t de CO₂ de plus par an" in tete
+    assert "coûte environ 20 900 € de plus par an" in tete and "émet environ 555 t de CO₂ de plus par an" in tete
     assert "économise" not in tete.split("|")[0]
     assert "S1 économie annuelle négative" in tete and "dont étage 2 (PAC), économie négative" in tete and "S1 augmente" in tete
 
@@ -154,7 +154,7 @@ def test_fiche_refusee_sans_points_a_justifier(tmp_path):
     assert "IND-UT-137 : refusée" in n and "Pas de prime : IND-UT-137 refusée." in n
     partie5 = n.split("## 5.")[1].split("## 6.")[0]
     assert "### S1" not in partie5 and partie5.count("- [ ] ") == 6 and "6 points restent" in n
-    assert "| S1, eau chaude par échangeur direct et PAC | 461,4 |" in n and "Alerte CEE, S1" not in n
+    assert "| S1, eau chaude par échangeur direct et PAC | 421,8 |" in n and "Alerte CEE, S1" not in n
 
 
 def test_fiche_inconnue_total_des_primes_incomplet(tmp_path):
