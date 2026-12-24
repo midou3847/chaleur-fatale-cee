@@ -49,7 +49,7 @@ def test_chiffres_du_cas_v06(pages):
               "estimé à 7,2 pour 5,9 exigé", "6,15 au prorata du débit", "3,08 en entier", "18 points", "35 kW pour 24 kW", "environ 4 700 €", "29/10/2026",
               "IND-UT-137, sous réserve", "IND-UT-103, sous réserve", "IND-UT-104, refusée"):
         assert x in deux, x
-    for x in ("entre 33 000 et 64 000 €", "environ 17 000 €", "environ 21 000 €/an", "jusqu’à 37 000 €/an", "31 des 39 hypothèses",
+    for x in ("entre 33 000 et 64 000 €", "environ 17 000 €", "environ 21 000 €/an", "environ 37 000 €/an", "31 des 39 hypothèses",
               "Laiterie du Val 728 48 300 173 22 600", "Brasserie d’exemple 659 44 300 156 17 600",
               "−10 000 +10 000", "−7 100 +7 100", "−5 700 +5 700", "−3 500 +3 300", "−3 200 +3 100"):
         assert x in trois, x
