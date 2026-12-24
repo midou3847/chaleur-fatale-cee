@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from chaleurfatale.dossier import etudier
+from chaleurfatale.dossier import calculer, etudier
 from chaleurfatale.note import environ, nombre
 from chaleurfatale.site import DonneesInvalides
 
@@ -110,3 +110,14 @@ def test_budget_maximal(d, page):
               ("3. Fumées (sans prime)", d.economie["S3"].economie.v, 0), ("Total", d.economie.totaux["economie"].v, d.economie.totaux["prime"].v)]
     for nom, economie, prime in lignes:
         assert normaliser(f"{nom} {' '.join(environ(economie * n + prime, 3) for n in (3, 4, 5))}") in page, nom
+
+
+def test_projet_sans_la_pac(d, page):
+    """La perte si on retire la PAC : écart entre deux projets complets, pas l'économie du seul étage."""
+    s1 = next(s for s in d.site.conception if s.id == "S1")
+    sans = s1.model_copy(update={"etages": [e for e in s1.etages if e.type != "pac"], "fiche_cee": None})
+    site = d.site.model_copy(update={"conception": [sans if s.id == "S1" else s for s in d.site.conception]})
+    perte = d.economie.totaux["economie"].v - calculer(site, d.registre, d.avertissements, d.dossier).economie.totaux["economie"].v
+    a, b, c = (environ(perte * n + d.economie["S1"].prime.v, 3) for n in (3, 4, 5))
+    assert normaliser(f"{nombre(perte, 0)} €/an") in page
+    assert normaliser(f"descend à {a}, {b} et {c} €") in page
