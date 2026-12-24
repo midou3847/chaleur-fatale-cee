@@ -164,7 +164,7 @@ def _chiffres(d: Dossier, base: Dossier) -> None:
     t, b = d.economie.totaux, base.economie.totaux
     colonnes = st.columns(4)
     for col, (cle, nom, unite) in zip(colonnes, (("economie", "Économie", "€/an"), ("gaz_evite", "Gaz évité", "MWh PCI/an"),
-                                                      ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes CEE sous réserve", "€"))):
+                                                      ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes sous réserve", "€"))):
         e = ecart(t[cle].v - b[cle].v)
         col.metric(f"{nom} ({unite})", environ(t[cle].v), None if e == "0" else e, border=True, height="stretch")
 

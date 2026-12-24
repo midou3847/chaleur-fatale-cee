@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from chaleurfatale.dossier import etudier
+from chaleurfatale.dossier import calculer, etudier
 from chaleurfatale.note import environ, nombre
 from chaleurfatale.site import DonneesInvalides
 
@@ -110,3 +110,32 @@ def test_budget_maximal(d, page):
               ("3. Fumées (sans prime)", d.economie["S3"].economie.v, 0), ("Total", d.economie.totaux["economie"].v, d.economie.totaux["prime"].v)]
     for nom, economie, prime in lignes:
         assert normaliser(f"{nom} {' '.join(environ(economie * n + prime, 3) for n in (3, 4, 5))}") in page, nom
+
+
+def test_projet_sans_la_pac(d, page):
+    """La perte si on retire la PAC : écart entre deux projets complets, pas l'économie du seul étage."""
+    s1 = next(s for s in d.site.conception if s.id == "S1")
+    sans = s1.model_copy(update={"etages": [e for e in s1.etages if e.type != "pac"], "fiche_cee": None})
+    site = d.site.model_copy(update={"conception": [sans if s.id == "S1" else s for s in d.site.conception]})
+    perte = d.economie.totaux["economie"].v - calculer(site, d.registre, d.avertissements, d.dossier).economie.totaux["economie"].v
+    a, b, c = (environ(perte * n + d.economie["S1"].prime.v, 3) for n in (3, 4, 5))
+    assert normaliser(f"{nombre(perte, 0)} €/an") in page
+    assert normaliser(f"descend à {a}, {b} et {c} €") in page
+
+
+def test_flottaison_et_prix(d, sens, page):
+    """Budget de l'échangeur en flottaison, apport de la PAC, point mort de l'électricité et bas de la fourchette."""
+    sys.path.insert(0, str(RACINE / "reference"))
+    from arbitrage_hp_flottante import PRIX_ELEC, bilan
+    b, eco = bilan(), d.economie
+    repli = b["repli_direct_flottant"]
+    x, y, z = (environ(repli * n, 3) for n in (3, 4, 5))
+    assert normaliser(f"environ {environ(repli, 2)} €/an : son budget tomberait à {x}, {y} et {z} €") in page
+    assert normaliser(f"environ {environ(b['gain_S1'] - b['surcout_prod'] - repli, 2)} €/an de plus, hors prime") in page
+    elec = next(r for r in d.resultats if r.id == "S1")["etage2.E_elec_ajoutee"].v + b["surcout_prod"] / PRIX_ELEC
+    assert normaliser(f"environ {nombre(PRIX_ELEC + b['net_hybride_vs_flottante'] / elec, 0)} €/MWh, pour {nombre(PRIX_ELEC, 0)} retenus") in page
+    bas = eco.totaux["economie"].v - sens.fourchette("economie")[0]
+    assert normaliser(f"à environ {environ(bas * 3 + eco.totaux['prime'].v, 3)} €") in page
+    # constantes écrites en dur dans arbitrage_hp_flottante.py
+    h = {k: d.registre[k].valeur_lue() for k in ("H31", "H50", "H53", "H40", "H42")}
+    assert (h["H31"], h["H50"], h["H53"], h["H40"] + h["H42"]) == (0.88, 64.3, 1.11, 43)
