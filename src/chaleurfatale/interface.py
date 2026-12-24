@@ -162,11 +162,12 @@ def _curseurs(d: Dossier, plages: list) -> dict[str, float]:
 
 def _chiffres(d: Dossier, base: Dossier) -> None:
     t, b = d.economie.totaux, base.economie.totaux
-    colonnes = st.columns(4)
-    for col, (cle, nom, unite) in zip(colonnes, (("economie", "Économie", "€/an"), ("gaz_evite", "Gaz évité", "MWh PCI/an"),
-                                                      ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes sous réserve", "€"))):
+    # conteneur qui passe à la ligne : quatre colonnes fixes tronquent les chiffres sur un petit écran
+    rangee = st.container(horizontal=True)
+    for cle, nom, unite in (("economie", "Économie", "€/an"), ("gaz_evite", "Gaz évité", "MWh PCI/an"),
+                            ("co2_evite", "CO₂ évité", "t/an"), ("prime", "Primes sous réserve", "€")):
         e = ecart(t[cle].v - b[cle].v)
-        col.metric(f"{nom} ({unite})", environ(t[cle].v), None if e == "0" else e, border=True, height="stretch")
+        rangee.metric(f"{nom} ({unite})", environ(t[cle].v), None if e == "0" else e, border=True, width="stretch")
 
 
 def _resultat(d: Dossier, i: Investissement) -> None:

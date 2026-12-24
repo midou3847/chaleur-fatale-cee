@@ -79,6 +79,7 @@ Sans coût saisi, l'outil affiche « N/A — renseigner un CAPEX pour calculer l
 le coût à ne pas dépasser pour un retour en 3, 4 ou 5 ans. L'interface a les mêmes champs, dans l'onglet Investissement.
 
 ## Interface
+En ligne : https://chaleur-fatale-cee.streamlit.app (hébergement gratuit : après une période sans visite, un bouton la réveille). En local :
 ```
 pip install -e .[interface]
 streamlit run app.py
