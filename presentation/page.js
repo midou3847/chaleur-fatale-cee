@@ -12,7 +12,7 @@ const ligne = (d, a = {}) => el('path', { d, fill: 'none', stroke: 'currentColor
 function rampe(svg) {
   const l = svg.clientWidth, petit = l < 560, h = petit ? 330 : 390, g = 34, bas = 50;
   const total = D.etages.reduce((a, e) => a + e.energie, 0), TS = D.source;
-  const X = q => g + q / total * (l - g), Y = T => 26 + (60 - T) / 60 * (h - bas - 26);
+  const X = q => g + q / total * (l - g), Y = T => 20 + (70 - T) / 70 * (h - bas - 20);
   const noms = ['Échangeur', 'PAC', petit ? 'Vapeur' : 'Vapeur existante'], fonds = ['var(--bleu)', 'var(--clair)', 'var(--gris)'];
   let s = '', q = 0;
   D.etages.forEach((e, i) => {
@@ -41,7 +41,7 @@ function rampe(svg) {
 
 /* 2. Données qui changent le plus l'économie. */
 {
-  const noms = { H50: ['Prix du gaz', '51,4 à 77,2 €/MWh PCS'], H33: ['Charge moyenne de la chaudière', '35 à 65 %'], H40: ['Eau de nettoyage', '30 à 50 m³ par jour'], H44: ['Retour des condensats', '50 à 85 %'], H32: ['Température des fumées', '200 à 240 °C'] };
+  const noms = { H50: ['Prix du gaz', '51,4 à 77,2 €/MWh PCS'], H33: ['Charge moyenne de la chaudière', '35 à 65 %'], H40: ['Eau de nettoyage, hors vestiaires', '30 à 50 m³ par jour'], H44: ['Retour des condensats', '50 à 85 %'], H32: ['Température des fumées', '200 à 240 °C'] };
   const max = Math.max(...Object.values(D.sensibles).flat().map(Math.abs));
   const cent = v => (v > 0 ? '+' : '') + nb(Math.round(v / 100) * 100);
   $('g-poids').innerHTML = Object.entries(D.sensibles).map(([h, v]) => {

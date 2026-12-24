@@ -48,6 +48,9 @@ tbody th{font-weight:600}
 .solutions :is(th,td):not(:first-child,:last-child){text-align:right}.solutions :is(th,td):last-child{padding-right:0;white-space:nowrap}
 .solutions tfoot :is(th,td){font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
 .non{color:var(--non);font-weight:600}
+:is(.budget,.deux-col) :is(th,td):not(:first-child){text-align:right}:is(.budget,.deux-col) :is(th,td):last-child{padding-right:0}:is(.budget,.deux-col) tbody small{font-weight:400}
+.budget tfoot :is(th,td){font-weight:700;border-bottom:0;border-top:2px solid var(--ink)}
+.deux-col td{width:36%;font-weight:600}
 .rampe figcaption{margin-top:12px}
 details{border:1px solid var(--rule);padding:0 18px}summary{cursor:pointer;font-weight:600;padding:12px 0;color:var(--bleu)}details>p{margin-bottom:14px}
 
@@ -80,6 +83,9 @@ tr{display:grid;padding-block:12px;border-bottom:1px solid var(--rule)}th,td{bor
 td[data-l]::before{content:attr(data-l);color:var(--mute);font-weight:400}
 .etapes td::before{display:block;font-size:15px;margin-top:4px}
 .solutions :is(td,td:last-child){display:flex;justify-content:space-between;gap:12px;text-align:right}.solutions tfoot td:last-child{display:none}.solutions tfoot tr{border-top:2px solid var(--ink)}
-.site td::before,.refs td::before{display:none}
+:is(.budget,.deux-col) td{display:flex;justify-content:space-between;gap:12px}
+.budget tfoot tr{border-top:2px solid var(--ink)}
+.deux-col td{justify-content:flex-start;gap:.3em}.deux-col td::after{content:"€/an"}
+.deux-col td::before,.site td::before,.refs td::before{display:none}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

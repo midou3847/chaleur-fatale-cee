@@ -88,3 +88,24 @@ def test_reserves_toujours_affichees(page):
               "ni investissement ni temps de retour", "comparé ni à des mesures sur un site réel, ni à une étude", "abrogée depuis le 29/10/2026",
               "39 hypothèses, dont 31 estimées", "18 points à justifier", "21 000 €/an", "37 000 €/an"):
         assert x in page, x
+
+
+def test_comparatif_du_groupe_froid(page):
+    sys.path.insert(0, str(RACINE / "reference"))
+    from arbitrage_hp_flottante import bilan
+    b = bilan()
+    flottaison = b["surcout_prod"] + b["surcout_hors"]
+    for nom, gain in (("(solution 1)", b["gain_S1"]), ("Flottaison seule", flottaison), ("Flottaison et échangeur, sans PAC", flottaison + b["repli_direct_flottant"]),
+                      ("avec échangeur et PAC", b["gain_S1"] + b["surcout_hors"])):
+        assert normaliser(f"{nom} {environ(gain, 3)}") in page, nom
+    nets = [bilan(e, approche=a, tc_min=t)["net_hybride_vs_flottante"] for a in (10, 12, 15) for t in (20, 22, 25) for e in (0.50, 0.55)]
+    assert normaliser(f"de −{nombre(-round(min(nets), -2), 0)} à +{nombre(round(max(nets), -2), 0)} €/an") in page
+
+
+def test_budget_maximal(d, page):
+    s1 = d.economie["S1"]
+    echangeur, pac = (v.v for v in s1.details.values() if v.u == "€/an")
+    lignes = [("1. Échangeur (sans prime)", echangeur, 0), ("1. PAC", pac, s1.prime.v), ("2. Compresseur d’air", d.economie["S2"].economie.v, d.economie["S2"].prime.v),
+              ("3. Fumées (sans prime)", d.economie["S3"].economie.v, 0), ("Total", d.economie.totaux["economie"].v, d.economie.totaux["prime"].v)]
+    for nom, economie, prime in lignes:
+        assert normaliser(f"{nom} {' '.join(environ(economie * n + prime, 3) for n in (3, 4, 5))}") in page, nom
