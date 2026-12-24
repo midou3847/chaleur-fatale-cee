@@ -315,7 +315,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
             ["Un site avec une chaudière vapeur au gaz naturel, qui produit aussi l'eau chaude", "Les autres combustibles et les réseaux de chaleur"],
             ["Au plus un groupe froid et un compresseur d'air", "Les fours, les séchoirs et les autres rejets de chaleur"],
             ["Des besoins de chaleur pendant la production", "Le stockage et les variations heure par heure"],
-            ["Un premier tri entre trois solutions connues", "Le choix d'un montage nouveau, l'investissement et le temps de retour"]], [.5, .5]),
+            ["Un premier tri entre trois solutions connues", "Le choix d'un montage nouveau et le prix des travaux, à saisir pour obtenir un temps de retour"]], [.5, .5]),
     ]
 
     def ligne(k, nom):
@@ -396,7 +396,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
             f"{b('Hypothèses.')} Pour la laiterie, {niveaux.count('C')} des {len(niveaux)} hypothèses utilisées sont des hypothèses d'ingénieur. Aucune PAC d'environ "
             f"{nombre(r1['etage2.P_moyenne'].v, 0)} kW n'a été trouvée à ce régime : son COP est une estimation. "
             "L'échangeur direct de S1 est réglé sans aucune marge de température.",
-            f"{b('Coûts.')} Sans devis, l'outil ne donne ni investissement ni temps de retour. L'entretien et le ballon d'eau chaude ne sont pas comptés."]),
+            f"{b('Coûts.')} Sans devis, l'outil ne donne ni investissement ni temps de retour, seulement un coût à ne pas dépasser. L'entretien et le ballon d'eau chaude ne sont pas comptés."]),
         Spacer(1, 4),
         P(f"Sources : fiches CEE du ministère chargé de l'énergie, à revérifier avant tout engagement (arrêté d'abrogation non lu sur Légifrance) ; prix du gaz ({nombre(d.site.energie.prix_gaz.v)} €/MWh PCS) "
           f"et de l'électricité ({nombre(d.site.energie.prix_electricite.v)} €/MWh), moyennes nationales du SDES, 1er semestre 2026 ; CEE à {nombre(d.site.energie.prix_cee.v)} €/MWh cumac, avant la part de "

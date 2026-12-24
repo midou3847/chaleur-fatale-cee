@@ -12,6 +12,7 @@ import re
 
 from .cee.moteur import EvaluationCEE
 from .dossier import Dossier
+from .investissement import BORNES, HORIZONS, SANS_CAPEX, Investissement, Ligne, rentabilite
 from .site import ChaineEauChaude, EchangeurRecuperation, EtageDirect, EtagePAC
 from .sensibilite import Bout, Sensibilite, Variation
 from .thermo.eau import CP_KJ_KG_K, CP_KWH_M3_K
@@ -131,7 +132,7 @@ def _montage(sol, d: Dossier) -> list[str]:
 
 # ---------------------------------------------------------------- parties
 
-def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
+def _resultat(d: Dossier, s: Sensibilite | None, i: Investissement | None) -> list[str]:
     eco, evs = d.economie, {e.solution: e for e in d.evaluations}
     out = ["## 1. Résultat", ""]
     if eco.refus:
@@ -155,10 +156,10 @@ def _resultat(d: Dossier, s: Sensibilite | None) -> list[str]:
     out += ["Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui reste après la précédente. "
             "Le tableau garde la précision du calcul, pas celle des données.", ""]
 
-    return out + ["### À lire avant d'utiliser ces chiffres", "", *a_lire(d, s), ""]
+    return out + ["### À lire avant d'utiliser ces chiffres", "", *a_lire(d, s, i), ""]
 
 
-def a_lire(d: Dossier, s: Sensibilite | None) -> list[str]:
+def a_lire(d: Dossier, s: Sensibilite | None, i: Investissement | None = None) -> list[str]:
     """Réserves à lire avec les totaux (chiffrage non refusé), une par ligne. L'interface affiche la même liste."""
     eco, t = d.economie, d.economie.totaux
     utilisees = {h for cle in TOTAUX if cle in t for h in t[cle].hypotheses}
@@ -176,7 +177,13 @@ def a_lire(d: Dossier, s: Sensibilite | None) -> list[str]:
         for a in e.alertes if e.verdict != "refusée" else ():
             cee.setdefault(a, []).append(e.solution)
     out += [f"- **Alerte CEE, {', '.join(s)} :** {fr(a)}." for a, s in cee.items()]
-    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in NON_COMPTES]
+    investissement, entretien, *reste = NON_COMPTES
+    if i and i.renseigne:
+        investissement = "L'investissement saisi : il n'entre que dans le temps de retour (partie 6)."
+    if i and len(i.total.sans_entretien) < len(i.postes):
+        entretien = "L'entretien saisi : il n'entre que dans le temps de retour et le CAPEX cible (partie 6), pas dans l'économie annuelle."
+        reste = ["Les petites pompes des échangeurs et la perte de charge des fumées.", *reste]
+    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in (investissement, entretien, *reste)]
 
 
 def _bornes(s: Sensibilite, base: float) -> tuple[str, str]:
@@ -309,6 +316,63 @@ def _economie(d: Dossier) -> list[str]:
     return out + ["### Total", "", *_calculs(list(d.economie.totaux.values()))]
 
 
+def _ans(c: Calcul | None) -> str:
+    return "" if not c else "plus de 100 ans" if c.v > 100 else f"{nombre(c.v, 1)} ans"
+
+
+def cibles(i: Investissement) -> list[str]:
+    """Tableau du CAPEX cible. L'interface affiche le même."""
+    def cellule(x: Ligne, n: int) -> str:
+        if not x.cible:
+            return "aucun"
+        if not x.cible_avec_prime:
+            return f"{nombre(x.cible[n].v, 0)} (aucune prime)"
+        return f"{nombre(x.cible_avec_prime[n].v, 0)} (sans prime : {nombre(x.cible[n].v, 0)})"
+    return _tableau(["Poste", "Économie nette (€/an)", *(f"Retour en {n} ans (€)" for n in HORIZONS)],
+                    [[x.nom, nombre(x.nette.v, 0), *(cellule(x, n) for n in HORIZONS)] for x in i.lignes])
+
+
+def retours(i: Investissement) -> list[str]:
+    """Tableau des temps de retour, une ligne par borne renseignée, même en partie. L'interface affiche le même."""
+    lignes = []
+    for x in i.lignes:
+        vus = [(b, r) for b, r in x.retours.items() if r.motif != SANS_CAPEX]       # une borne commencée dit ce qui lui manque
+        if not vus:
+            lignes.append([x.nom, "", "", SANS_CAPEX, "", ""])
+        for b, r in vus:
+            lignes.append([x.nom, BORNES[b], nombre(r.capex.v, 0) if r.capex else "", _ans(r.brut) or r.motif,
+                           _ans(r.avec_prime) or ("" if r.motif else "aucune prime"), _ans(r.sans_prime_pac)])
+    return _tableau(["Poste", "Borne", "CAPEX (€ HT)", "TRB brut", "TRB avec prime", "TRB sans la prime de la PAC"], lignes)
+
+
+def reserves_couts(i: Investissement) -> list[str]:
+    """Ce qu'il faut lire avec les deux tableaux. L'interface affiche la même liste."""
+    out = []
+    if i.total.sans_entretien:
+        out.append(f"- **Entretien non renseigné, donc non déduit :** {' ; '.join(i.total.sans_entretien)}. Les temps de retour et le CAPEX cible sont trop favorables.")
+    if i.renseigne:
+        out += [f"- **Coûts de {x.nom} :** " + (f"{_registre(x.source)}." if x.source else "sans source indiquée.")
+                for x in i.postes if any(r.capex for r in x.retours.values())]
+        out.append("- **Taille des équipements :** un devis vaut pour une taille donnée. Il est à revoir si les données du site changent.")
+    if any("_" in x.id for x in i.postes):         # postes d'une chaîne d'eau chaude
+        out.append("- **Ballon d'eau chaude :** s'il en faut un, le compter dans les réseaux du premier poste de la chaîne d'eau chaude. Son prix n'est pas compté sinon.")
+    out.append("- **Incertitude :** l'économie utilisée est la valeur centrale du calcul. Sa propre incertitude s'ajoute à celle des coûts.")
+    return out + [f"- **Alerte :** {fr(a)}." for a in i.alertes] + [
+        "- **Ordre des postes :** chaque économie suppose les postes précédents déjà faits. L'économie de la PAC est celle de son étage, les solutions suivantes ne changeant pas : sans elle, ces solutions économiseraient un peu plus.",
+        "- **Primes :** sous réserve et avant la part du délégataire. La prime de la chaîne d'eau chaude est attribuée à la PAC, s'il y en a une.",
+        "- **Temps de retour simple :** ni actualisation, ni évolution des prix, ni impôt."]
+
+
+def _investissement(i: Investissement | None) -> list[str]:
+    if i is None:
+        return []
+    detail = [c for x in i.lignes for c in x.calculs() if "CAPEX cible" not in c.nom] if i.renseigne else []
+    return ["### Investissement et temps de retour", "",
+            "Aucun coût n'est proposé par l'outil : il n'y a de temps de retour que si l'utilisateur saisit un CAPEX.", "",
+            *retours(i), "**CAPEX cible :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.", "", *cibles(i),
+            *reserves_couts(i), "", *(_calculs(detail) if detail else [])]
+
+
 def _valeur(h: str, v: float | str, d: Dossier) -> str:
     unite = d.registre[h].unite
     return (nombre(v) if isinstance(v, float) else v.replace("_", " ")) + ("" if unite in ("-", "PRG") else f" {unite}")
@@ -438,8 +502,10 @@ def _tous_les_calculs(d: Dossier) -> list[Calcul]:
             *(c for s in d.economie.solutions for c in s.calculs()), *d.economie.totaux.values()]
 
 
-def rediger(d: Dossier, s: Sensibilite | None = None, avertissement: str = "") -> str:
-    """avertissement : affiché en tête, par exemple pour une variante dont des valeurs ont été changées dans l'interface."""
+def rediger(d: Dossier, s: Sensibilite | None = None, avertissement: str = "", i: Investissement | None = None) -> str:
+    """avertissement : affiché en tête, par exemple pour une variante dont des valeurs ont été changées dans l'interface.
+    i : temps de retour calculé avec des coûts saisis ; par défaut, sans aucun coût."""
+    i = i or rentabilite(d)
     m = d.site.meta
     out = [MARQUE, f"# Note de calcul : {m.nom}", "",
            f"Pré-diagnostic de chaleur fatale et de certificats d'économies d'énergie (CEE). " + (f"Version {m.version} du cas, projet" if m.version else "Projet")
@@ -448,6 +514,6 @@ def rediger(d: Dossier, s: Sensibilite | None = None, avertissement: str = "") -
         out += ["", "> **Cas d'étude fictif.** Le site n'existe pas ; ses données sont des hypothèses, listées en annexe."]
     if avertissement:
         out += ["", f"> {avertissement}"]
-    out += ["", *_resultat(d, s), *_site(d), *_solutions(d), *_cee(d), *_justifier(d.evaluations), *_economie(d),
+    out += ["", *_resultat(d, s, i), *_site(d), *_solutions(d), *_cee(d), *_justifier(d.evaluations), *_economie(d), *_investissement(i),
             *(_sensibilite(d, s) if s else []), f"## {8 if s else 7}. Limites de la méthode", "", *(f"- {x}" for x in LIMITES), "", *_annexe(d)]
     return "\n".join(out).rstrip() + "\n"

@@ -26,6 +26,7 @@ Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du m
 | 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
 | 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
 | 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime | fait |
+| 8. `investissement.py` | temps de retour brut et avec prime, à partir de coûts saisis par l'utilisateur ; CAPEX cible à 3, 4 et 5 ans | fait |
 | `interface.py`, `app.py` | interface Streamlit : affiche, laisse essayer des valeurs, donne la note à télécharger | fait |
 | `autre_site.py` | étudie un autre site à partir de ses données principales, avec le montage du cas livré réglé par des règles simples | fait |
 
@@ -42,6 +43,7 @@ cas/         cas d'étude : site.yaml, hypotheses.csv, plages.csv et note_de_cal
 src/         moteur (bibliothèque Python) et interface
 app.py       lance l'interface
 rapport/     rapport PDF court sur l'outil et le script qui l'écrit
+presentation/ page de présentation (HTML, CSS, JS) ; donnees.py écrit ses chiffres à partir du moteur
 reference/   script de référence, résultats à retrouver
 tests/       tests pytest
 docs/        notes de conception par version, validation
@@ -66,6 +68,15 @@ python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val
 avec ses renvois [Hxx].
 
 `meta.plages` nomme le fichier des valeurs basses et hautes (`plages.csv`) ; la note contient alors l'analyse de sensibilité.
+
+## Temps de retour
+L'outil ne propose aucun coût. Copiez [docs/couts_modele.yaml](docs/couts_modele.yaml), remplissez-le avec vos devis, puis :
+```
+python -m chaleurfatale cas/laiterie_du_val/site.yaml --couts mes_couts.yaml
+```
+Chaque poste a trois briques (matériel, réseaux et génie civil, ingénierie), en valeurs basse, médiane et haute, et un entretien annuel.
+Sans coût saisi, l'outil affiche « N/A — renseigner un CAPEX pour calculer le TRB » et donne seulement le CAPEX cible, c'est-à-dire
+le coût à ne pas dépasser pour un retour en 3, 4 ou 5 ans. L'interface a les mêmes champs, dans l'onglet Investissement.
 
 ## Interface
 ```

@@ -1,4 +1,4 @@
-"""Interface Streamlit (streamlit run app.py). Elle ne calcule rien : elle appelle etudier, analyser, varier et rediger, puis affiche.
+"""Interface Streamlit (streamlit run app.py). Elle ne calcule rien : elle appelle etudier, analyser, varier, rentabilite et rediger, puis affiche.
 
 Deux écrans : le cas livré, avec des valeurs à essayer, et « Un autre site », où l'on saisit ses données (autre_site.py).
 Valeurs à essayer : quelques hypothèses, chacune dans la plage écrite dans plages.csv ; celles qui en dépendent suivent.
@@ -19,8 +19,9 @@ import yaml
 from .autre_site import CHAMPS, EXEMPLE, FACULTATIFS, REGLES, USAGES, etudier_autre
 from .cee.fiches import DOSSIER_FICHES, DossierFichesAbsent
 from .dossier import Dossier, etudier
+from .investissement import BORNES, BRIQUES, SANS_CAPEX, Couts, Investissement, postes, rentabilite
 from .note import (MARQUE, NIVEAUX, _bornes, _bout, _cee, _economie, _justifier, _points, _roles, _site, _solutions, _tableau, _valeur,
-                   a_lire, ecart, environ, fr, nombre, rediger, titre_solution)
+                   a_lire, cibles, ecart, environ, fr, nombre, rediger, reserves_couts, retours, titre_solution)
 from .registre import RegistreInvalide
 from .sensibilite import Sensibilite, Variation, analyser, charger_plages, varier
 from .site import DonneesInvalides
@@ -64,11 +65,81 @@ def _reinitialiser(valeurs: dict[str, float]) -> None:
     st.session_state.update(valeurs)
 
 
+def _revenir_a_l_exemple(depart: dict) -> None:
+    """Efface aussi les coûts : ceux d'un vrai site ne valent rien pour la brasserie fictive."""
+    _reinitialiser(depart)
+    _vider_couts("autre")
+
+
 def _garder_saisies() -> None:
     """Streamlit oublie un champ dès qu'il n'est plus affiché : sans cela, changer d'écran effacerait la saisie."""
     for k in list(st.session_state):
-        if k in REGLAGES or str(k).startswith("site_"):
+        if k in REGLAGES or str(k).startswith(("site_", "cout_")):
             st.session_state[k] = st.session_state[k]
+
+
+def _nettoyer(texte: str) -> str:
+    """Retire les caractères qui casseraient la note, refusés par le moteur."""
+    return re.sub(r"[\n\r|*<>`\[\]]", " ", texte).strip()
+
+
+def _couts(d: Dossier, ecran: str) -> tuple[Investissement | None, list[str]]:
+    """Temps de retour avec les coûts saisis dans l'onglet Investissement, lus avant l'affichage car d'autres onglets s'en servent.
+    Une saisie incohérente est signalée et laissée de côté."""
+    lu = st.session_state.get
+    saisie = {}
+    for p in postes(d):
+        cle = f"cout_{ecran}_{p.id}"
+        briques = {b: {x: v for x in BORNES if (v := lu(f"{cle}_{b}_{x}")) is not None} for b in BRIQUES}
+        saisie[p.id] = Couts(briques, lu(f"{cle}_entretien"), _nettoyer(lu(f"{cle}_source") or ""))
+    try:
+        return rentabilite(d, saisie), []
+    except DonneesInvalides as e:
+        return rentabilite(d), e.erreurs
+
+
+def _vider_couts(ecran: str) -> None:
+    for k in st.session_state:
+        if str(k).startswith(f"cout_{ecran}_"):
+            st.session_state[k] = "" if str(k).endswith("_source") else None
+
+
+def _investissement(i: Investissement, erreurs: list[str], ecran: str) -> None:
+    # une seule boîte : si le nombre de lignes au-dessus des champs changeait, le navigateur replierait le volet en cours de saisie
+    with st.container():
+        if erreurs:
+            st.error("Des coûts sont incohérents : aucun coût saisi n'est pris en compte tant qu'ils ne sont pas corrigés.")
+            st.code("\n".join(erreurs), language=None)
+        st.subheader("Combien le projet peut-il coûter ?")
+        st.caption("CAPEX cible : coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai. Il ne demande aucun devis.")
+        _texte(cibles(i))
+        st.subheader("Temps de retour brut (TRB)")
+        if i.renseigne:
+            _texte(retours(i))
+        else:
+            st.info(SANS_CAPEX)
+            if any(r.motif != SANS_CAPEX for x in i.postes for r in x.retours.values()):
+                _texte(retours(i))
+        _texte(reserves_couts(i))
+    st.subheader("Vos coûts")
+    st.caption("Montants en € HT, vides par défaut : l'outil ne propose aucun prix. Un seul chiffre suffit par brique, dans la colonne médian. Les trois briques sont "
+               "nécessaires, car le prix du matériel seul n'est pas un coût installé ; mettez 0 si une brique est déjà comprise dans une autre. "
+               "Un devis vaut pour une taille d'équipement : vérifiez-le si vous changez les données du site.")
+    for x in i.postes:
+        cle = f"cout_{ecran}_{x.id}"
+        with st.expander(x.nom):
+            for b, nom in BRIQUES.items():
+                for col, (borne, titre) in zip(st.columns(3), BORNES.items()):
+                    k = f"{cle}_{b}_{borne}"
+                    st.session_state.setdefault(k, None)
+                    col.number_input(f"{nom[:1].upper()}{nom[1:]}, {titre} (€)", min_value=0.0, step=500.0, format="%.0f", key=k, placeholder="vide")
+            gauche, droite = st.columns([1, 2])
+            st.session_state.setdefault(f"{cle}_entretien", None)
+            st.session_state.setdefault(f"{cle}_source", "")
+            gauche.number_input("Entretien (€/an)", min_value=0.0, step=100.0, format="%.0f", key=f"{cle}_entretien", placeholder="vide")
+            droite.text_input("Source (devis, date)", max_chars=120, key=f"{cle}_source")
+    if any(v not in (None, "") for k, v in st.session_state.items() if str(k).startswith(f"cout_{ecran}_")):
+        st.button("Effacer mes coûts", on_click=_vider_couts, args=(ecran,), key=f"vider_{ecran}")
 
 
 def _curseurs(d: Dossier, plages: list) -> dict[str, float]:
@@ -98,7 +169,7 @@ def _chiffres(d: Dossier, base: Dossier) -> None:
         col.metric(f"{nom} ({unite})", environ(t[cle].v), None if e == "0" else e, border=True, height="stretch")
 
 
-def _resultat(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
+def _resultat(d: Dossier, i: Investissement) -> None:
     lignes, evs = [], {e.solution: e for e in d.evaluations}
     for sol in d.site.conception:
         c, ev = d.economie[sol.id], evs.get(sol.id)
@@ -110,7 +181,9 @@ def _resultat(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
     st.caption("Chaque solution s'applique à ce qui reste après la précédente. Le tableau garde la précision du calcul, pas celle des données.")
     if "part_gaz" in t:
         st.markdown(f"Le gaz évité représente **{nombre(t['part_gaz'].v, 1)} %** du gaz de la chaufferie.")
-    st.info("**L'investissement n'est pas chiffré** : aucun devis, donc aucun temps de retour affiché. Les primes sont sous réserve et avant la part du délégataire.")
+    st.info(("**Temps de retour** : dans l'onglet Investissement, avec les coûts que vous avez saisis." if i.renseigne else
+             "**L'investissement n'est pas chiffré** : aucun devis, donc aucun temps de retour affiché. L'onglet Investissement permet de saisir vos coûts.")
+            + " Les primes sont sous réserve et avant la part du délégataire.")
 
 
 def _barres(d: Dossier, variations: list[Variation]) -> alt.Chart:
@@ -128,9 +201,9 @@ def _barres(d: Dossier, variations: list[Variation]) -> alt.Chart:
             .properties(height=36 * len(ordre) + 70))
 
 
-def _fragilite(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
+def _fragilite(d: Dossier, base: Dossier, s: Sensibilite | None, i: Investissement) -> None:
     # les renvois « (partie 7) » ou « (annexe) » n'ont de sens que dans la note
-    reserves = [re.sub(r" \((partie \d|annexe)\)", "", x) for x in a_lire(d, s if d is base else None)]
+    reserves = [re.sub(r" \((partie \d|annexe)\)", "", x) for x in a_lire(d, s if d is base else None, i)]
     if d is not base:
         st.info(TEXTES_DE_BASE)
     _texte([x for x in reserves if not x.startswith("- **Non compté")])
@@ -213,14 +286,14 @@ def _champs() -> tuple[dict[str, float], dict[str, bool], str, str, str]:
             if groupe == "Compresseur d'air":
                 usage = st.selectbox("La vapeur de la chaudière sert surtout à", list(USAGES), key="site_usage", format_func=USAGES.get,
                                      help="Fixe le forfait de la fiche IND-UT-103. Lecture à confirmer par un délégataire CEE.")
-    st.sidebar.button("Revenir à l'exemple", on_click=_reinitialiser, args=(depart,), width="stretch")
-    # caractères qui casseraient la note, refusés par le moteur
-    return valeurs, presents, re.sub(r"[\n\r|*<>`\[\]]", " ", nom).strip() or "Site sans nom", zone, usage
+    st.sidebar.button("Revenir à l'exemple", on_click=_revenir_a_l_exemple, args=(depart,), width="stretch")
+    return valeurs, presents, _nettoyer(nom) or "Site sans nom", zone, usage
 
 
-def _onglets(d: Dossier, base: Dossier, s: Sensibilite | None) -> None:
-    onglets = st.tabs(["Résultat", "Points fragiles", "Conditions CEE", "Hypothèses", "Calculs"])
-    for onglet, contenu in zip(onglets, (lambda: _resultat(d, base, s), lambda: _fragilite(d, base, s), lambda: _certificats(d),
+def _onglets(d: Dossier, base: Dossier, s: Sensibilite | None, i: Investissement, erreurs: list[str], ecran: str) -> None:
+    onglets = st.tabs(["Résultat", "Investissement", "Points fragiles", "Conditions CEE", "Hypothèses", "Calculs"])
+    for onglet, contenu in zip(onglets, (lambda: _resultat(d, i), lambda: _investissement(i, erreurs, ecran), lambda: _fragilite(d, base, s, i),
+                                         lambda: _certificats(d),
                                          lambda: _hypotheses(d, base), lambda: _calculs(d))):
         with onglet:
             contenu()
@@ -255,6 +328,7 @@ def _page_autre(base: Dossier) -> None:
         _refus("Ces données ne permettent pas de calcul.", x)
         return
     d = e.dossier
+    i, erreurs = _couts(d, "autre")
     if not d.site.conception:
         st.error("Aucune solution ne convient à ce site.")
     else:
@@ -267,7 +341,7 @@ def _page_autre(base: Dossier) -> None:
     if e.retirees:
         st.info("**Solutions écartées :**\n" + "\n".join(f"- **{k}** : {fr(v)}." for k, v in e.retirees.items()))
     if d.site.conception:
-        _onglets(d, d, None)
+        _onglets(d, d, None, i, erreurs, "autre")
         with st.expander("Comment le montage est réglé pour ce site"):
             st.markdown("Le moteur vérifie un montage, il ne l'invente pas. Ces réglages sont déduits des données saisies :")
             _texte(_tableau(["Réglage", "Valeur", "Règle"], [[f"{REGLES[h][0]} [{h}]", _valeur(h, d.registre[h].valeur_lue(), d), fr(regle)] for h, regle in e.reglages]))
@@ -275,7 +349,7 @@ def _page_autre(base: Dossier) -> None:
     avertissement = ("**Exemple fictif, pas un vrai site.** " if exemple else f"**Données saisies dans l'interface, non vérifiées.** {reste}") + (
         "Le montage vient du cas livré, réglé par des règles simples (annexe). Ni sensibilité, ni fourchette."
         + "".join(f" Saisie à vérifier : {fr(a)}." for a in e.alertes) + (f" {fr(e.remarque)}." if e.remarque else "") + "".join(f" {k} écartée : {fr(v)}." for k, v in e.retirees.items()))
-    _telecharger(rediger(d, None, avertissement), "Télécharger la note de calcul de ce site", "note_de_calcul_site_saisi.md")
+    _telecharger(rediger(d, None, avertissement, i), "Télécharger la note de calcul de ce site", "note_de_calcul_site_saisi.md")
 
 
 def _page_livree(base: Dossier, s: Sensibilite | None, plages: list) -> None:
@@ -297,6 +371,7 @@ def _page_livree(base: Dossier, s: Sensibilite | None, plages: list) -> None:
         avertissement = f"**Variante, pas le cas de base.** Valeurs essayées dans l'interface : {liste}. {TEXTES_DE_BASE} L'analyse de sensibilité n'est pas refaite."
         st.info(f"**Variante** : {liste}. Les hypothèses qui en dépendent suivent. Les écarts sont donnés par rapport au cas de base.")
 
+    i, erreurs = _couts(d, "livre")
     if d.economie.refus:
         st.error("Le montage ne tient pas avec ces valeurs : rien n'est chiffré.")
         _texte([f"- {r.id}, {c.nom} : il faut {fr(c.detail)}" for r in d.resultats for c in r.controles if not c.ok])
@@ -307,8 +382,8 @@ def _page_livree(base: Dossier, s: Sensibilite | None, plages: list) -> None:
             pire = f" ; environ {environ(s.extremes[0], 2)} € si toutes jouent contre le projet" if s.extremes else ""
             st.markdown(f"**Fourchette{' du cas de base' if essais else ''} : {bas} à {haut} € par an** si les erreurs sur les données se compensent en partie{pire}. "
                         "Ce n'est pas un minimum : voir les points fragiles.")
-        _onglets(d, base, s)
-    _telecharger(rediger(d, None if essais else s, avertissement), "Télécharger la note de calcul" + (" de cette variante" if essais else ""),
+        _onglets(d, base, s, i, erreurs, "livre")
+    _telecharger(rediger(d, None if essais else s, avertissement, i), "Télécharger la note de calcul" + (" de cette variante" if essais else ""),
                  f"note_de_calcul_v{m.version}{'_variante' if essais else ''}.md")
 
 
