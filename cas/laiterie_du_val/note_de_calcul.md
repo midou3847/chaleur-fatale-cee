@@ -294,19 +294,21 @@ Aucun coût n'est proposé par l'outil : il n'y a de temps de retour que si l'ut
 | S3, économiseur |  |  | N/A — renseigner un CAPEX pour calculer le TRB |  |  |
 | Total |  |  | N/A — renseigner un CAPEX pour calculer le TRB |  |  |
 
-**CAPEX cible, ou budget maximal :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.
+**CAPEX cible :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.
 
 | Poste | Économie nette (€/an) | Retour en 3 ans (€) | Retour en 4 ans (€) | Retour en 5 ans (€) |
 |---|---|---|---|---|
-| S1, échangeur direct | 15 994 | 47 982 | 63 975 | 79 969 |
-| S1, PAC | 10 470 | 31 409 (avec prime : 46 014) | 41 878 (avec prime : 56 484) | 52 348 (avec prime : 66 953) |
-| S2, récupération de chaleur | 7 101 | 21 303 (avec prime : 29 259) | 28 404 (avec prime : 36 360) | 35 505 (avec prime : 43 461) |
-| S3, économiseur | 14 744 | 44 233 | 58 978 | 73 722 |
-| Total | 48 309 | 144 927 (avec prime : 167 489) | 193 236 (avec prime : 215 797) | 241 544 (avec prime : 264 106) |
+| S1, échangeur direct | 15 994 | 47 982 (aucune prime) | 63 975 (aucune prime) | 79 969 (aucune prime) |
+| S1, PAC | 10 470 | 46 014 (sans prime : 31 409) | 56 484 (sans prime : 41 878) | 66 953 (sans prime : 52 348) |
+| S2, récupération de chaleur | 7 101 | 29 259 (sans prime : 21 303) | 36 360 (sans prime : 28 404) | 43 461 (sans prime : 35 505) |
+| S3, économiseur | 14 744 | 44 233 (aucune prime) | 58 978 (aucune prime) | 73 722 (aucune prime) |
+| Total | 48 309 | 167 489 (sans prime : 144 927) | 215 797 (sans prime : 193 236) | 264 106 (sans prime : 241 544) |
 
 - **Entretien non renseigné, donc non déduit :** S1, échangeur direct ; S1, PAC ; S2, récupération de chaleur ; S3, économiseur. Les temps de retour et le CAPEX cible sont trop favorables.
+- **Ballon d'eau chaude :** s'il en faut un, le compter dans les réseaux du premier poste de la chaîne d'eau chaude. Son prix n'est pas compté sinon.
+- **Incertitude :** l'économie utilisée est la valeur centrale du calcul. Sa propre incertitude s'ajoute à celle des coûts.
 - **Alerte :** S1 suppose que le groupe froid condense déjà à 38 °C [H14]. Si le site est en HP flottante, déduire le surcoût électrique du groupe froid.
-- **Ordre des postes :** chaque économie suppose les postes précédents déjà faits. L'économie de la PAC est celle qu'elle ajoute après l'échangeur direct, s'il existe.
+- **Ordre des postes :** chaque économie suppose les postes précédents déjà faits. L'économie de la PAC est celle de son étage, les solutions suivantes ne changeant pas : sans elle, ces solutions économiseraient un peu plus.
 - **Primes :** sous réserve et avant la part du délégataire. La prime de la chaîne d'eau chaude est attribuée à la PAC, s'il y en a une.
 - **Temps de retour simple :** ni actualisation, ni évolution des prix, ni impôt.
 

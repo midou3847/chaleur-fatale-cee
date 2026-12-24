@@ -8,7 +8,8 @@ Aucun coût n'est proposé : sans devis, le TRB reste vide. Seul le CAPEX cible,
     CAPEX cible à N ans (€)  N x économie nette, plus la prime si elle est versée
 
 La chaîne d'eau chaude est coupée en deux postes, échangeur direct et PAC : ensemble, le premier cacherait la faiblesse de la
-seconde. L'économie de la PAC est celle qu'elle ajoute après l'échangeur, et la prime de la chaîne lui revient.
+seconde. L'économie de la PAC est celle de son étage, à solutions suivantes inchangées : sans elle, celles-ci économiseraient un peu plus.
+La prime de la chaîne revient à la PAC, seule visée par la fiche.
 Un CAPEX n'est calculé que si ses trois briques sont renseignées (0 si une brique est déjà comprise ailleurs) : le prix du matériel
 seul n'est pas un coût installé. De même, le total attend tous les postes.
 TRB simple : ni actualisation, ni inflation, ni aides autres que la prime CEE.
@@ -16,6 +17,7 @@ TRB simple : ni actualisation, ni inflation, ni aides autres que la prime CEE.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -29,7 +31,15 @@ BRIQUES = {"materiel": "matériel", "reseaux": "réseaux, génie civil et pose",
 BORNES = {"bas": "bas", "median": "médian", "haut": "haut"}
 HORIZONS = (3, 4, 5)                               # ans
 SANS_CAPEX = "N/A — renseigner un CAPEX pour calculer le TRB"
-JAMAIS = "jamais : l'entretien et l'électricité coûtent plus que le gaz évité"
+JAMAIS = "jamais : l'économie nette est nulle ou négative"
+
+
+class CoutsInvalides(DonneesInvalides):
+    """Les coûts saisis sont refusés ; .erreurs liste tous les problèmes trouvés."""
+
+    def __init__(self, erreurs: list[str]):
+        super().__init__(erreurs)
+        self.args = ("Coûts refusés :\n- " + "\n- ".join(erreurs),)
 
 
 @dataclass(frozen=True)
@@ -123,14 +133,14 @@ def _verifier(attendus: list[Poste], couts: dict[str, Couts]) -> None:
         for b, bornes in c.briques.items():
             qui = f"{nom}, {BRIQUES.get(b, b)}"
             err += [f"{qui} : borne inconnue « {x} » ; attendues : {', '.join(BORNES)}" for x in bornes if x not in BORNES]
-            err += [f"{qui}, {BORNES.get(x, x)} : {v!r} n'est pas un coût positif ou nul" for x, v in bornes.items() if not _cout(v)]
+            err += [f"{qui}, {BORNES.get(x, x)} : {v!r} n'est pas un coût positif ou nul, écrit comme 12000 ou 12000.50" for x, v in bornes.items() if not _cout(v)]
             suite = [bornes[x] for x in BORNES if x in bornes and _cout(bornes[x])]
             if suite != sorted(suite):
                 err.append(f"{qui} : il faut bas ≤ médian ≤ haut")
         if c.entretien is not None and not _cout(c.entretien):
             err.append(f"{nom}, entretien : {c.entretien!r} n'est pas un coût positif ou nul")
     if err:
-        raise DonneesInvalides(err)
+        raise CoutsInvalides(err)
 
 
 def _cout(v) -> bool:
@@ -179,7 +189,7 @@ def _capex(p: Poste, c: Couts, borne: str) -> Calcul | str:
 
 
 def rentabilite(d: Dossier, couts: dict[str, Couts] | None = None) -> Investissement | None:
-    """couts : par id de poste. Renvoie None si rien n'est chiffré. Lève DonneesInvalides si une saisie est incohérente."""
+    """couts : par id de poste. Renvoie None si rien n'est chiffré. Lève CoutsInvalides si une saisie est incohérente."""
     liste, couts = postes(d), couts or {}
     if not liste:
         return None
@@ -207,17 +217,34 @@ def rentabilite(d: Dossier, couts: dict[str, Couts] | None = None) -> Investisse
                                          [n for x in lignes for n in x.sans_entretien], hors_pac=hors_pac), d.economie.alertes)
 
 
+class _Lecteur(yaml.BaseLoader):
+    """Tout est lu comme du texte : YAML lirait sinon 010000 en octal et 12:30 en base 60. Les clés en double sont refusées."""
+
+    def construct_mapping(self, node, deep=False):
+        cles = [self.construct_object(k, deep=True) for k, _ in node.value]
+        if double := next((k for n, k in enumerate(cles) if k in cles[:n]), None):
+            raise yaml.constructor.ConstructorError(None, None, f"« {double} » est écrit deux fois", node.start_mark)
+        return super().construct_mapping(node, deep)
+
+
+def _montant(texte):
+    """Nombre si l'écriture est sans ambiguïté (12000 ou 12000.50), None si vide ; sinon le texte, que le contrôle refusera."""
+    if texte == "":
+        return None
+    return float(texte) if isinstance(texte, str) and re.fullmatch(r"(0|[1-9][0-9]*)(\.[0-9]+)?", texte) else texte
+
+
 def lire_couts(chemin: str | Path) -> dict[str, Couts]:
     """Fichier YAML de coûts ; modèle vide : docs/couts_modele.yaml. Une valeur vide n'est pas renseignée."""
     try:
-        brut = yaml.safe_load(Path(chemin).read_text(encoding="utf-8")) or {}
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
-        raise DonneesInvalides([f"{chemin} : lecture impossible ({e})"]) from e
+        brut = yaml.load(Path(chemin).read_text(encoding="utf-8"), Loader=_Lecteur) or {}      # noqa: S506 (BaseLoader ne crée que du texte)
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as e:
+        raise CoutsInvalides([f"{chemin} : lecture impossible ({e})"]) from e
     if not isinstance(brut, dict):
-        raise DonneesInvalides([f"{chemin} : une liste de postes est attendue, comme dans docs/couts_modele.yaml"])
+        raise CoutsInvalides([f"{chemin} : une liste de postes est attendue, comme dans docs/couts_modele.yaml"])
     out, err = {}, []
     for poste, x in brut.items():
-        x = {} if x is None else x
+        x = x or {}
         if not isinstance(x, dict):
             err.append(f"{poste} : des briques sont attendues")
             continue
@@ -225,12 +252,16 @@ def lire_couts(chemin: str | Path) -> dict[str, Couts]:
         for b, bornes in x.items():
             if b in ("entretien_an", "source"):
                 continue
-            bornes = {} if bornes is None else bornes
-            if isinstance(bornes, dict):
-                briques[str(b)] = {str(k): v for k, v in bornes.items() if v is not None}
-            else:
+            bornes = bornes or {}
+            if not isinstance(bornes, dict):
                 err.append(f"{poste}, {b} : écrire {{bas: , median: , haut: }}")
-        out[str(poste)] = Couts(briques, x.get("entretien_an"), str(x.get("source") or ""))
+                continue
+            # une borne inconnue est gardée même vide, pour être refusée : « median: 20,000 » se lit 20, puis une clé 000
+            briques[b] = {k: m for k, v in bornes.items() if (m := _montant(v)) is not None or k not in BORNES}
+        source = x.get("source", "")
+        if not isinstance(source, str):
+            err.append(f"{poste}, source : un texte est attendu")
+        out[poste] = Couts(briques, _montant(x.get("entretien_an", "")), str(source))
     if err:
-        raise DonneesInvalides(err)
+        raise CoutsInvalides(err)
     return out

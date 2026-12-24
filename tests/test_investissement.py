@@ -162,3 +162,50 @@ def test_modele_vide_et_fichier_de_couts(d, tmp_path, capsys):
     assert main([SITE, "--couts", str(f)]) == 1
     assert main([SITE, "--couts", str(tmp_path / "absent.yaml")]) == 1
     assert main([SITE, "--couts"]) == 2 and main([SITE, "--couts", "a", "--couts", "b"]) == 2
+
+
+@pytest.mark.parametrize("texte", [
+    "S2: {materiel: {median: 20,000}}", "S2: {materiel: {median: 12000,50}}", "S2: {materiel: {median: 010000}}", "S2: {materiel: {median: 12:30:00}}",
+    "S2: {materiel: {median: 12 000}}", "S2: {materiel: {mediane: }}", "S2: {entretien_an: 1,5}", "S2: {materiel: {median: 1}}\nS2: {materiel: {median: 2}}",
+    "S2: {materiel: {median: 1, median: 2}}", "S2: {materiel: {median: " + "9" * 400 + "}}", "S2: {materiel: [1, 2]}", "S2: {source: [a]}", "- S2", "S2: {", "? [a]\n: 1",
+])
+def test_fichier_de_couts_ambigu_refuse(tmp_path, capsys, texte):
+    """Un montant mal écrit ne doit jamais être lu avec une autre valeur."""
+    f = tmp_path / "c.yaml"
+    f.write_text(texte, encoding="utf-8")
+    assert main([SITE, "--couts", str(f)]) == 1
+    assert "Coûts refusés" in capsys.readouterr().out
+
+
+def test_source_en_forme_de_date(tmp_path):
+    f = tmp_path / "c.yaml"
+    f.write_text("S2: {source: 2026-13-45, materiel: {median: 12000.50}}", encoding="utf-8")
+    c = lire_couts(f)["S2"]
+    assert c.source == "2026-13-45" and c.briques == {"materiel": {"median": 12000.5}}
+
+
+def test_trois_bornes_et_tableau_affiche(d):
+    """Totaux : 100 000, 200 000 et 300 000 € pour 45 000 €/an."""
+    c = Couts({b: {"bas": x, "median": 2 * x, "haut": 3 * x} for b, x in (("materiel", 15000), ("reseaux", 7500), ("ingenierie", 2500))}, 827.22)
+    note = rediger(d, i=rentabilite(d, dict.fromkeys(IDS, c)))
+    assert "| Total | bas | 100 000 | 2,2 ans | 1,7 ans | 2,0 ans |" in note
+    assert "| Total | médian | 200 000 | 4,4 ans | 3,9 ans | 4,3 ans |" in note
+    assert "| Total | haut | 300 000 | 6,7 ans | 6,2 ans | 6,5 ans |" in note
+
+
+def test_total_dit_quelle_borne_manque(d):
+    couts = dict.fromkeys(IDS, Couts({b: {"bas": 1000, "median": 2000} for b in BRIQUES})) | {"S3": cout(2000, 0, 0)}
+    note = rediger(d, i=rentabilite(d, couts))
+    assert "| Total | bas |  | N/A — CAPEX à compléter : S3, économiseur |" in note and "| Total | médian | 20 000 |" in note
+
+
+def test_la_note_dit_vrai_sur_l_entretien(d):
+    def tete(couts):
+        return rediger(d, i=rentabilite(d, couts)).split("## 2.")[0]
+    sans, seul = tete({"S2": cout(20000, 0, 0)}), tete({"S2": Couts(entretien=100)})
+    assert "l'investissement saisi" in sans and "l'entretien, les petites pompes" in sans
+    assert "aucun temps de retour" in seul and "l'entretien saisi" in seul
+
+
+def test_retour_tres_long(d):
+    assert "plus de 100 ans" in rediger(d, i=rentabilite(d, {"S2": cout(20000, 0, 0, 7100.9)}))

@@ -156,7 +156,7 @@ def test_temps_de_retour_saisi_puis_efface(app, d):
 def test_couts_incoherents_ignores(app):
     app.number_input(key="cout_livre_S2_materiel_bas").set_value(9000.0)
     _saisir(app, "livre", "S2", (5000.0, 0.0, 0.0))
-    assert not app.exception and "incohérents" in app.error[0].value and "bas ≤ médian ≤ haut" in app.code[0].value
+    assert not app.exception and "aucun coût saisi" in app.error[0].value and "bas ≤ médian ≤ haut" in app.code[0].value
     assert "aucun temps de retour" in textes(app)
 
 

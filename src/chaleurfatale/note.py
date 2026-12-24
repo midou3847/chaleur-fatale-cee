@@ -32,11 +32,6 @@ NON_COMPTES = [
     "La part de la prime gardée par le délégataire CEE.",
     "La ventilation évitée au refroidisseur du groupe froid (gain oublié, donc dans le sens prudent).",
 ]
-# remplacent les deux premières lignes quand un investissement est saisi
-COUTS_SAISIS = [
-    "L'investissement et l'entretien saisis : ils n'entrent que dans le temps de retour (partie 6), pas dans l'économie annuelle.",
-    "Les petites pompes des échangeurs et la perte de charge des fumées.",
-]
 LIMITES = [
     "Un seul point de fonctionnement : pas de charge partielle, ni de calcul heure par heure.",
     "Le moteur vérifie un montage, il ne le conçoit pas : le choix des étages et des températures est un choix d'ingénieur.",
@@ -182,8 +177,13 @@ def a_lire(d: Dossier, s: Sensibilite | None, i: Investissement | None = None) -
         for a in e.alertes if e.verdict != "refusée" else ():
             cee.setdefault(a, []).append(e.solution)
     out += [f"- **Alerte CEE, {', '.join(s)} :** {fr(a)}." for a, s in cee.items()]
-    non_comptes = [*COUTS_SAISIS, *NON_COMPTES[2:]] if i and i.renseigne else NON_COMPTES
-    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in non_comptes]
+    investissement, entretien, *reste = NON_COMPTES
+    if i and i.renseigne:
+        investissement = "L'investissement saisi : il n'entre que dans le temps de retour (partie 6)."
+    if i and len(i.total.sans_entretien) < len(i.postes):
+        entretien = "L'entretien saisi : il n'entre que dans le temps de retour et le CAPEX cible (partie 6), pas dans l'économie annuelle."
+        reste = ["Les petites pompes des échangeurs et la perte de charge des fumées.", *reste]
+    return out + [f"- **Non compté :** {x[0].lower()}{x[1:]}" for x in (investissement, entretien, *reste)]
 
 
 def _bornes(s: Sensibilite, base: float) -> tuple[str, str]:
@@ -317,7 +317,7 @@ def _economie(d: Dossier) -> list[str]:
 
 
 def _ans(c: Calcul | None) -> str:
-    return f"{nombre(c.v, 1)} ans" if c else ""
+    return "" if not c else "plus de 100 ans" if c.v > 100 else f"{nombre(c.v, 1)} ans"
 
 
 def cibles(i: Investissement) -> list[str]:
@@ -325,21 +325,22 @@ def cibles(i: Investissement) -> list[str]:
     def cellule(x: Ligne, n: int) -> str:
         if not x.cible:
             return "aucun"
-        return nombre(x.cible[n].v, 0) + (f" (avec prime : {nombre(x.cible_avec_prime[n].v, 0)})" if x.cible_avec_prime else "")
+        if not x.cible_avec_prime:
+            return f"{nombre(x.cible[n].v, 0)} (aucune prime)"
+        return f"{nombre(x.cible_avec_prime[n].v, 0)} (sans prime : {nombre(x.cible[n].v, 0)})"
     return _tableau(["Poste", "Économie nette (€/an)", *(f"Retour en {n} ans (€)" for n in HORIZONS)],
                     [[x.nom, nombre(x.nette.v, 0), *(cellule(x, n) for n in HORIZONS)] for x in i.lignes])
 
 
 def retours(i: Investissement) -> list[str]:
-    """Tableau des temps de retour, une ligne par borne renseignée. L'interface affiche le même."""
+    """Tableau des temps de retour, une ligne par borne renseignée, même en partie. L'interface affiche le même."""
     lignes = []
     for x in i.lignes:
-        vus = [(b, r) for b, r in x.retours.items() if r.capex]
-        if not vus:                                # le motif le plus précis : une saisie commencée passe avant une saisie vide
-            motifs = [r.motif for r in x.retours.values()]
-            lignes.append([x.nom, "", "", next((m for m in motifs if m != SANS_CAPEX), SANS_CAPEX), "", ""])
+        vus = [(b, r) for b, r in x.retours.items() if r.motif != SANS_CAPEX]       # une borne commencée dit ce qui lui manque
+        if not vus:
+            lignes.append([x.nom, "", "", SANS_CAPEX, "", ""])
         for b, r in vus:
-            lignes.append([x.nom, BORNES[b], nombre(r.capex.v, 0), _ans(r.brut) or r.motif,
+            lignes.append([x.nom, BORNES[b], nombre(r.capex.v, 0) if r.capex else "", _ans(r.brut) or r.motif,
                            _ans(r.avec_prime) or ("" if r.motif else "aucune prime"), _ans(r.sans_prime_pac)])
     return _tableau(["Poste", "Borne", "CAPEX (€ HT)", "TRB brut", "TRB avec prime", "TRB sans la prime de la PAC"], lignes)
 
@@ -349,15 +350,15 @@ def reserves_couts(i: Investissement) -> list[str]:
     out = []
     if i.total.sans_entretien:
         out.append(f"- **Entretien non renseigné, donc non déduit :** {' ; '.join(i.total.sans_entretien)}. Les temps de retour et le CAPEX cible sont trop favorables.")
-    incomplets = [f"{x.nom}, {BORNES[b]}" for x in i.postes for b, r in x.retours.items() if not r.capex and r.motif != SANS_CAPEX]
-    if incomplets:
-        out.append(f"- **Briques manquantes, CAPEX non calculé :** {' ; '.join(incomplets)}.")
     if i.renseigne:
         out += [f"- **Coûts de {x.nom} :** " + (f"{_registre(x.source)}." if x.source else "sans source indiquée.")
                 for x in i.postes if any(r.capex for r in x.retours.values())]
-        out.append("- **Bas, médian, haut :** seuls les coûts varient. L'économie reste celle du calcul, sans sa propre incertitude.")
+        out.append("- **Taille des équipements :** un devis vaut pour une taille donnée. Il est à revoir si les données du site changent.")
+    if any("_" in x.id for x in i.postes):         # postes d'une chaîne d'eau chaude
+        out.append("- **Ballon d'eau chaude :** s'il en faut un, le compter dans les réseaux du premier poste de la chaîne d'eau chaude. Son prix n'est pas compté sinon.")
+    out.append("- **Incertitude :** l'économie utilisée est la valeur centrale du calcul. Sa propre incertitude s'ajoute à celle des coûts.")
     return out + [f"- **Alerte :** {fr(a)}." for a in i.alertes] + [
-        "- **Ordre des postes :** chaque économie suppose les postes précédents déjà faits. L'économie de la PAC est celle qu'elle ajoute après l'échangeur direct, s'il existe.",
+        "- **Ordre des postes :** chaque économie suppose les postes précédents déjà faits. L'économie de la PAC est celle de son étage, les solutions suivantes ne changeant pas : sans elle, ces solutions économiseraient un peu plus.",
         "- **Primes :** sous réserve et avant la part du délégataire. La prime de la chaîne d'eau chaude est attribuée à la PAC, s'il y en a une.",
         "- **Temps de retour simple :** ni actualisation, ni évolution des prix, ni impôt."]
 
@@ -368,7 +369,7 @@ def _investissement(i: Investissement | None) -> list[str]:
     detail = [c for x in i.lignes for c in x.calculs() if "CAPEX cible" not in c.nom] if i.renseigne else []
     return ["### Investissement et temps de retour", "",
             "Aucun coût n'est proposé par l'outil : il n'y a de temps de retour que si l'utilisateur saisit un CAPEX.", "",
-            *retours(i), "**CAPEX cible, ou budget maximal :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.", "", *cibles(i),
+            *retours(i), "**CAPEX cible :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.", "", *cibles(i),
             *reserves_couts(i), "", *(_calculs(detail) if detail else [])]
 
 

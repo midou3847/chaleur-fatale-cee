@@ -108,10 +108,10 @@ def _investissement(i: Investissement, erreurs: list[str], ecran: str) -> None:
     # une seule boîte : si le nombre de lignes au-dessus des champs changeait, le navigateur replierait le volet en cours de saisie
     with st.container():
         if erreurs:
-            st.error("Ces coûts sont incohérents : ils ne sont pas pris en compte.")
+            st.error("Des coûts sont incohérents : aucun coût saisi n'est pris en compte tant qu'ils ne sont pas corrigés.")
             st.code("\n".join(erreurs), language=None)
         st.subheader("Combien le projet peut-il coûter ?")
-        st.caption("CAPEX cible, ou budget maximal : coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai. Il ne demande aucun devis.")
+        st.caption("CAPEX cible : coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai. Il ne demande aucun devis.")
         _texte(cibles(i))
         st.subheader("Temps de retour brut (TRB)")
         if i.renseigne:
