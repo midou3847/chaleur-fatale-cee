@@ -34,4 +34,4 @@
 - Usage « procédé » pour IND-UT-103 (sinon 525 MWhc au lieu de 896)
 - Coût de la condensation fixe si le site réel est en HP flottante
 - Gain de rendement de l'économiseur (+4 points), enthalpies de vapeur, facteurs CO₂, prix → sources datées
-- Investissements : non chiffrés
+- Investissements : non chiffrés pour la laiterie, faute de devis ; l'utilisateur peut saisir les siens (module 8)

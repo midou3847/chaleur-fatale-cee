@@ -11,7 +11,7 @@ Les solutions sont chiffrées DANS L'ORDRE de site.conception, avec les charges 
 L'électricité ajoutée est celle que le projet fait consommer en plus. Elle peut être plus petite que E_élec de la fiche
 IND-UT-137, qui compte aussi la part d'une pompe existante : cette pompe tournait déjà, elle ne coûte rien de plus.
 
-Non comptés, donc à ajouter avant toute décision : investissement, entretien, part de la prime gardée par le délégataire,
+Non comptés, donc à ajouter avant toute décision : investissement et entretien (module 8, si l'utilisateur les saisit), part de la prime gardée par le délégataire,
 petites pompes des échangeurs, perte de charge des fumées, ventilation évitée au refroidisseur, et surcoût d'une
 condensation maintenue chaude si le site est en HP flottante (signalé en alerte, chiffré dans reference/).
 Si un montage du module 3 est en échec, rien n'est chiffré, même les autres solutions : un total partiel serait trompeur.
