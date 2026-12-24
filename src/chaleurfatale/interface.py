@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import re
+import time
 from dataclasses import replace
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from .registre import RegistreInvalide
 from .sensibilite import Sensibilite, Variation, analyser, charger_plages, varier
 from .site import DonneesInvalides
 
+CHARGEMENT = time.time_ns()   # nouvelle valeur à chaque rechargement du module
 CAS = Path(__file__).resolve().parents[2] / "cas" / "laiterie_du_val"
 # id -> (libellé court, pas du curseur)
 REGLAGES = {"H50": ("Prix du gaz", 0.1), "H51": ("Prix de l'électricité", 0.1), "H52": ("Prix des CEE", 0.01),
@@ -40,8 +42,9 @@ TEXTES_DE_BASE = "Les textes des points fragiles et des sources (montants, temp�
 
 
 def _empreinte() -> tuple:
-    """Change dès qu'un fichier de données change : le calcul gardé en mémoire est alors refait."""
-    return tuple((str(p), p.stat().st_mtime_ns) for d in (CAS, DOSSIER_FICHES) for p in sorted(d.iterdir()) if p.suffix in (".yaml", ".csv"))
+    """Change dès qu'un fichier de données change, ou que le code est rechargé : le calcul gardé en mémoire est alors refait.
+    Sans CHARGEMENT, une mise à jour de l'appli en ligne garderait des objets de l'ancien code, que le nouveau refuse."""
+    return (CHARGEMENT,) + tuple((str(p), p.stat().st_mtime_ns) for d in (CAS, DOSSIER_FICHES) for p in sorted(d.iterdir()) if p.suffix in (".yaml", ".csv"))
 
 
 @st.cache_resource(show_spinner="Calcul du cas et de sa sensibilité (quelques secondes)…", max_entries=1)

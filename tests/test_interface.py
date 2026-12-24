@@ -1,5 +1,6 @@
 """L'interface affiche les chiffres du moteur, sans en refaire, et signale toute valeur changée."""
 import pathlib
+import sys
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -170,3 +171,12 @@ def test_couts_gardes_d_un_ecran_a_l_autre_sans_se_melanger(app):
     assert not app.exception and "| 12 345 |" not in textes(app)
     app.radio(key="ecran").set_value("Laiterie du Val (cas d'étude)").run()
     assert app.number_input(key="cout_livre_S3_materiel_median").value == 30000.0 and "| 30 000 |" in textes(app)
+
+
+def test_code_recharge_sans_redemarrer(app, monkeypatch):
+    """L'hébergeur recharge les modules à chaque mise à jour, sans vider les calculs gardés en mémoire."""
+    avant = [m.value for m in app.metric]
+    for nom in [n for n in sys.modules if n.split(".")[0] == "chaleurfatale"]:
+        monkeypatch.delitem(sys.modules, nom)      # remis en place à la fin du test
+    app.run()
+    assert not app.exception and [m.value for m in app.metric] == avant
