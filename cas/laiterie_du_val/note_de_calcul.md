@@ -20,7 +20,7 @@ Les solutions sont calculées dans cet ordre : chacune s'applique à ce qui rest
 
 ### À lire avant d'utiliser ces chiffres
 
-- **Point fragile :** Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid, la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 27,3 ou 11,3 k€/an. Et si le site est bien à 38 °C fixes, baisser la condensation ferait gagner jusqu'à 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle.
+- **Point fragile :** Haute pression flottante [H16]. Le calcul suppose un groupe froid déjà réglé à 38 °C fixes. Si le site réel baisse sa condensation par temps froid, la maintenir à 38 °C coûte environ 21 k€/an en production, ou 37 k€/an toute l'année : il ne resterait qu'environ 27,3 ou 11,3 k€/an. Et si le site est bien à 38 °C fixes, baisser la condensation ferait gagner environ 37 k€/an : cette piste concurrence S1 et doit être étudiée avec elle.
 - **Point fragile :** PAC [H62 H76]. Aucune machine de cette puissance n'a été trouvée à ce régime : le COP est une estimation. L'économie de l'étage 2 de S1 et la prime IND-UT-137 en dépendent.
 - **Point fragile :** Stockage [H46]. S1 a besoin d'un ballon d'environ 20 m3, car l'eau de nettoyage est tirée surtout en fin de poste. Son prix, ses pertes et le risque de légionelles d'une eau gardée à 45 °C ne sont pas traités.
 - **Sans marge, S1 :** étage 1 pincement (sortie 30 °C ≤ source 35 - 5 K). Le moindre écart défavorable sur H16 H61 H68 fait échouer ce contrôle : le montage est alors à revoir.
