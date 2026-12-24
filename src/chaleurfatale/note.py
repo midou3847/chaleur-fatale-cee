@@ -368,7 +368,7 @@ def _investissement(i: Investissement | None) -> list[str]:
     detail = [c for x in i.lignes for c in x.calculs() if "CAPEX cible" not in c.nom] if i.renseigne else []
     return ["### Investissement et temps de retour", "",
             "Aucun coût n'est proposé par l'outil : il n'y a de temps de retour que si l'utilisateur saisit un CAPEX.", "",
-            *retours(i), "**CAPEX cible :** coût total à ne pas dépasser pour être remboursé dans le délai.", "", *cibles(i),
+            *retours(i), "**CAPEX cible, ou budget maximal :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.", "", *cibles(i),
             *reserves_couts(i), "", *(_calculs(detail) if detail else [])]
 
 

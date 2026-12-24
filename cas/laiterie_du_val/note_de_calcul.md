@@ -294,7 +294,7 @@ Aucun coût n'est proposé par l'outil : il n'y a de temps de retour que si l'ut
 | S3, économiseur |  |  | N/A — renseigner un CAPEX pour calculer le TRB |  |  |
 | Total |  |  | N/A — renseigner un CAPEX pour calculer le TRB |  |  |
 
-**CAPEX cible :** coût total à ne pas dépasser pour être remboursé dans le délai.
+**CAPEX cible, ou budget maximal :** coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai.
 
 | Poste | Économie nette (€/an) | Retour en 3 ans (€) | Retour en 4 ans (€) | Retour en 5 ans (€) |
 |---|---|---|---|---|

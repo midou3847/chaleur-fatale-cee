@@ -105,20 +105,22 @@ def _vider_couts(ecran: str) -> None:
 
 
 def _investissement(i: Investissement, erreurs: list[str], ecran: str) -> None:
-    if erreurs:
-        st.error("Ces coûts sont incohérents : ils ne sont pas pris en compte.")
-        st.code("\n".join(erreurs), language=None)
-    st.subheader("Combien le projet peut-il coûter ?")
-    st.caption("CAPEX cible : coût total à ne pas dépasser pour être remboursé dans le délai. Il ne demande aucun devis.")
-    _texte(cibles(i))
-    st.subheader("Temps de retour brut (TRB)")
-    if i.renseigne:
-        _texte(retours(i))
-    else:
-        st.info(SANS_CAPEX)
-        if any(r.motif != SANS_CAPEX for x in i.postes for r in x.retours.values()):
+    # une seule boîte : si le nombre de lignes au-dessus des champs changeait, le navigateur replierait le volet en cours de saisie
+    with st.container():
+        if erreurs:
+            st.error("Ces coûts sont incohérents : ils ne sont pas pris en compte.")
+            st.code("\n".join(erreurs), language=None)
+        st.subheader("Combien le projet peut-il coûter ?")
+        st.caption("CAPEX cible, ou budget maximal : coût total, tout compris, à ne pas dépasser pour être remboursé dans le délai. Il ne demande aucun devis.")
+        _texte(cibles(i))
+        st.subheader("Temps de retour brut (TRB)")
+        if i.renseigne:
             _texte(retours(i))
-    _texte(reserves_couts(i))
+        else:
+            st.info(SANS_CAPEX)
+            if any(r.motif != SANS_CAPEX for x in i.postes for r in x.retours.values()):
+                _texte(retours(i))
+        _texte(reserves_couts(i))
     st.subheader("Vos coûts")
     st.caption("Montants en € HT, vides par défaut : l'outil ne propose aucun prix. Un seul chiffre suffit par brique, dans la colonne médian. Les trois briques sont "
                "nécessaires, car le prix du matériel seul n'est pas un coût installé ; mettez 0 si une brique est déjà comprise dans une autre. "

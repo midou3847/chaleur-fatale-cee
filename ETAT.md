@@ -2,7 +2,7 @@
 
 À lire en premier, au début de chaque étape. **Ce fichier est un résumé, pas une preuve** : lire un fichier avant de le modifier, et vérifier tout ce qui touche aux CEE sur la source officielle. Les chiffres clés et le statut des fiches écrits ici sont comparés au calcul par `tests/test_textes.py`.
 
-Mis à jour le 23/12/2026. Cas v0.6. `main` contient les modules 1 à 7, l'interface Streamlit (pas mise en ligne) et le rapport PDF court.
+Mis à jour le 24/12/2026. Cas v0.6. `main` contient les modules 1 à 7, l'interface Streamlit (pas mise en ligne) et le rapport PDF court.
 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
@@ -50,6 +50,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | `fiches/` | une fiche CEE par fichier YAML ; `registre_fiches.csv` est un index pour le lecteur, l'outil lit les YAML |
 | `reference/` | calcul écrit à part, sans le moteur, que les tests comparent au moteur ; `CAS_ACTUEL` y porte les valeurs de la v0.6. `arbitrage_hp_flottante.py` : coût de la condensation fixe |
 | `rapport/` | `rapport_outil.py` écrit `rapport_outil.pdf` (3 pages, pour un recruteur) : l'outil d'abord, la laiterie en démonstration ; chiffres du moteur, phrases propres à ce cas ; `--auteur "Nom"` change le nom affiché |
+| `presentation/` | page de présentation pour un recruteur, publiée à https://claude.ai/artifact/KNjPKbjM96eeS8oueKm5D9 (privée). `donnees.py` écrit `donnees.js` à partir du moteur ; `page.js` en tire les graphiques et les trois réglages ; `index.html` porte les textes, `style.css` la mise en forme. `tests/test_presentation.py` compare `donnees.js` et les principaux chiffres des textes au calcul |
 | `docs/` | notes par version (v0.3 à v0.6 : la plus récente fait foi), conception v0.4 (document d'époque), `validation.md` |
 | `tests/` | un fichier par module, plus `test_reference_v03.py`, `test_arbitrage_hp.py`, `test_rapport.py` et `test_textes.py` |
 
@@ -58,6 +59,7 @@ Commandes :
 pip install -e .[dev]
 python -m chaleurfatale cas/laiterie_du_val/site.yaml --note cas/laiterie_du_val/note_de_calcul.md
 python rapport/rapport_outil.py   # rapport PDF court
+python presentation/donnees.py       # chiffres de la page de présentation
 streamlit run app.py                 # interface, dans le navigateur
 pytest -q tests/test_economie.py     # pendant le développement : la partie modifiée
 pytest -q                            # avant chaque fusion : tout, environ 30 s
@@ -69,6 +71,8 @@ Un test échoue si la note ou le rapport PDF du dépôt n'a pas été régénér
 - Le cas v0.3 avec le module 1, puis chaque module de 3 à 7, ont été relus par un agent indépendant qui refait les calculs avec son propre code. Rapports : dossier `verification/` des fichiers du projet Claude, hors du dépôt. Dernière relecture le 23/12/2026 sur le commit 832be28 : écart nul, trois textes périmés, corrigés depuis. Interface et saisie d'un autre site : quatre relectures le 23/12/2026, la dernière sur le commit 63716ce : écarts d'arrondi seulement, défauts du choix du montage corrigés depuis. Ces dernières corrections n'ont pas été relues par l'agent, mais comparées à son calcul séparé sur 12 189 sites au hasard, après y avoir ajouté la limite du débit total de la boucle : le montage gardé est toujours celui au plus grand gain.
 - Interface Streamlit : neuf curseurs (H50, H51, H52, H33, H40, H41, H62, H65, H69), et saisie d'un autre site (demande de Mehdi du 23/12/2026 : un recruteur doit pouvoir essayer ses données). Avec les données de la laiterie, `etudier_autre` redonne le cas livré, sauf la prime de S2, car l'échangeur est taillé à 1,25 x besoin (29,5 kW au lieu de 35). Pas mise en ligne.
 - Rapport PDF court : première version, centrée sur la laiterie, fusionnée avec l'accord de Mehdi le 23/12/2026. Version centrée sur l'outil : fusionnée avec son accord le même jour. Les deux versions ont été relues par l'agent indépendant le 23/12/2026 : aucun chiffre faux ; phrases inexactes ou trop larges corrigées ensuite, sans nouvelle relecture. `verifier_le_cas` refuse d'écrire si une phrase deviendrait fausse. Restent écrits à la main dans le rapport : nombre de tests, 12 189 sites et 0,11 %, sources, tableau « Pour quels sites ».
+- Temps de retour (module 8), 24/12/2026 : champs vides par défaut dans l'onglet Investissement et fichier `docs/couts_modele.yaml` pour la ligne de commande. Aucun autre chiffre du cas ne change. Relu par l'agent indépendant avant la demande de fusion (rapport `verification/module8/`).
+- Page de présentation : refaite le 24/12/2026 à la demande de Mehdi, pour un lecteur qui ne connaît ni les CEE ni le cas : outil, problème, CEE, étapes, laiterie, hypothèses, limites. Mise en page sobre, sans couleurs de température ; un graphique seulement s'il aide à comprendre. Le bouton « Essayer l'outil » mène à trois réglages dans la page (125 combinaisons calculées d'avance par le moteur) ; le commentaire `APPLI` de `index.html` dit quoi remplacer une fois l'appli en ligne. Écrits à la main sans test : 27 données, 300 tests, 12 189 sites et 0,11 %, sources, potentiel de 109,5 TWh, description des CEE, caractéristiques du site, calcul de la prime (14 605 €). Le comparatif du groupe froid (`reference/arbitrage_hp_flottante.py`) et les budgets maximaux à 3, 4 et 5 ans sont testés. La capture montre la laiterie, pas la brasserie, pour ne pas mêler deux sites, plages affichées des cinq données sensibles, captures.
 - Ce que les tests ne voient pas : la mise en page du rapport PDF et de l'interface et le comportement des champs dans un vrai navigateur ; une plage de `plages.csv` changée par erreur puis suivie d'une note régénérée ; les chiffres écrits à la main dans les anciennes notes ; les combinaisons de trois incertitudes ; l'installation par `pip install -e .` hors GitHub Actions.
 
 ## 5. Décisions et raisons
@@ -83,7 +87,7 @@ Un test échoue si la note ou le rapport PDF du dépôt n'a pas été régénér
 | Boucle du condenseur à 35 °C fixe [H16] | choix du cas ; en haute pression (HP) flottante, tout l'intérêt de S1 est à revoir (partie 8) |
 | Eau de réseau à 13 °C au lieu de 10 [H41], donc appoint à 18 °C au lieu de 15 [H49] | 13 °C décidé par Mehdi le 23/12/2026 : l'air fait 12,7 °C en moyenne à Nantes. L'appoint garde son écart de 5 K avec le réseau. Économie réduite de 3 191 €/an |
 | Plages classées « incertitude » ou « choix » | seules les incertitudes entrent dans la fourchette ; un choix se décide |
-| Aucun coût proposé, champs vides par défaut (accord de Mehdi, 24/12/2026) | aucun coût fiable trouvé à cette échelle ; le coefficient 1,5 à 2,5 sur le matériel n'a pas de source |
+| Aucun coût proposé, champs vides par défaut (accord de Mehdi, 24/12/2026) | aucun coût fiable trouvé à cette échelle ; le coefficient 1,5 à 2,5 sur le matériel n'a pas de source. L'outil et la page donnent à la place un CAPEX cible, appelé budget maximal dans la page (demande de Mehdi, 24/12/2026) |
 | Échangeur direct et PAC de S1 séparés, prime de S1 attribuée à la PAC | ensemble, l'échangeur cacherait la faiblesse de la PAC ; IND-UT-137 ne porte que sur elle |
 | CAPEX calculé seulement si les trois briques sont remplies (0 accepté), total seulement si tous les postes le sont | un prix de matériel n'est pas un coût installé ; un total partiel serait trompeur |
 | Entretien déduit de l'économie, et signalé s'il manque | sinon le temps de retour est trop favorable |
@@ -134,11 +138,11 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,15 près, EER à 75 % de Carnot, COP de 12). Le moteur ne contrôle que le débit de l'évaporateur ; `autre_site.py` y ajoute celui de l'échangeur direct (sans effet sur le cas livré : débits très inférieurs à celui de la boucle).
 
 ## 9. Pièges déjà rencontrés
-- **Streamlit** : pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.
+- **Streamlit** : un volet se replie en cours de saisie si le nombre d'éléments affichés avant lui change ; grouper ces éléments dans un `st.container()`. Pour remettre un champ à sa valeur de départ, l'écrire dans `session_state`. L'effacer laisse l'ancienne position dans le navigateur, et les tests ne le voient pas.
 - **Gains non additifs** : chaque solution s'applique à ce qui reste. S2 placée avant S1 surestimait le total ; l'ordre est contrôlé au chargement.
 - **PCI et PCS** : gaz évité en PCI, prix en PCS. Facteur 1,11 [H53].
 - **Prime de S2** : le forfait suit la puissance plaquée, plafonnée à celle du compresseur. Grossir l'échangeur gonfle la prime sans économie réelle.
-- **Changer une donnée** touche `site.yaml`, `hypotheses.csv` (la valeur et les textes), `plages.csv` (base, bornes, suivis, motifs), `CAS_ACTUEL` dans `reference/`, `meta.points_fragiles`, une nouvelle note dans `docs/`, la version du cas, la note et le rapport PDF régénérés (relire ses phrases) et ce fichier. Le passage à 13 °C avait laissé trois textes périmés.
+- **Changer une donnée** touche `site.yaml`, `hypotheses.csv` (la valeur et les textes), `plages.csv` (base, bornes, suivis, motifs), `CAS_ACTUEL` dans `reference/`, `meta.points_fragiles`, une nouvelle note dans `docs/`, la version du cas, la note et le rapport PDF régénérés (relire ses phrases), la page de présentation (`python presentation/donnees.py`, textes et captures, puis la republier) et ce fichier. Le passage à 13 °C avait laissé trois textes périmés.
 - **Hypothèses liées** : faire varier H16 sans H68, ou un débit sans sa pompe, donne un faux échec. Écrire les suivis dans `plages.csv`.
 - **Cas extrême** : le recalculer. Additionner les écarts est faux, car ils se multiplient.
 - **Fourchette** : ne jamais la présenter comme un minimum. HP flottante et lectures de fiches n'y sont pas.
@@ -161,7 +165,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 ## 11. Prochaine étape
 **Pause demandée par Mehdi le 23/12/2026 après la fusion du rapport : ne rien lancer de la suite sans sa demande.**
 
-1. Contrôle du débit total de la boucle du groupe froid dans le moteur (partie 8, point 7), conseillé avant la page de présentation. Puis page de présentation (encore en v0.3), avec le même cadrage que le rapport.
+1. Contrôle du débit total de la boucle du groupe froid dans le moteur (partie 8, point 7), conseillé avant la page de présentation. Page de présentation : faite.
 2. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
-3. **Avant tout envoi du rapport PDF** : remplacer « Rapport X », mention provisoire voulue par Mehdi, par son nom complet (`--auteur "Nom"`), et adapter la valeur par défaut `PROVISOIRE`, `tests/test_rapport.py` et le PDF du dépôt.
+3. **Avant tout envoi du rapport PDF ou de la page de présentation** : remplacer « Rapport X », mention provisoire voulue par Mehdi, par son nom complet (`--auteur "Nom"`), et adapter la valeur par défaut `PROVISOIRE`, `tests/test_rapport.py`, le PDF du dépôt et la page de présentation.
 4. Publication et mise en ligne de l'interface, seulement si Mehdi les demande.
