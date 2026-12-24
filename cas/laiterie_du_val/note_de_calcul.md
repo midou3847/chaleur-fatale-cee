@@ -90,6 +90,7 @@ Montage supposé : l'eau passe par 3 étage(s) successifs ; chaque étage qui pu
 | Grandeur | Calcul | Résultat | Hypothèses |
 |---|---|---|---|
 | Étage 1 direct 13 → 30 °C | 43 × 1,1628 × 17 × 232 / 1000 | **197,2** MWh/an | H09 H41 H68 |
+| Étage 1 débit pris à la boucle, au minimum | 197,20 × 1000 / 3712 / (1,1628 × (35 - 18)) | **2,688** m3/h | H09 H16 H41 H61 |
 | Étage 2 PAC 30 → 45 °C | 43 × 1,1628 × 15 × 232 / 1000 | **174** MWh/an | H09 H65 H68 |
 | P moyenne PAC | 174,00 × 1000 / 3712 | **46,87** kW | H57 |
 | T entrée condenseur | (30 + 2 × 45) / (1 + 2) | **40** °C | H65 H67 H68 |
@@ -116,6 +117,7 @@ Contrôles tenus :
 - étage 1 pincement : sortie 30 °C ≤ source 35 - 5 K (**marge nulle**)
 - étage 1 cible : sortie 30 ≤ cible 60 °C
 - étage 1 sens du transfert : sortie 30 > entrée 13 °C
+- étage 2 COP supérieur à 1 : COP compresseur 9,30 > 1 : sinon la PAC ne prend rien à la source
 - débit de la boucle suffisant : évaporateur 12,0 ≤ boucle 96,3 m3/h : l'évaporateur reçoit l'eau à 35 °C sans mélange
 - étage 2 source refroidie : sortie évaporateur 32 < source 35 °C
 - étage 2 cible : sortie 45 ≤ cible 60 °C
@@ -163,6 +165,7 @@ Contrôles tenus :
 - source groupe_froid.condenseur : S1 95,0 = 95,0 kW ≤ 560,0 kW disponibles
 - source compresseur_air.huile : S2 23,6 = 23,6 kW ≤ 39,4 kW disponibles
 - chaudière chaudiere : charge restante 4181,3 MWh/an ≥ 0
+- débit total sur la boucle groupe_froid : 2,69 (S1 étage 1, échangeur) + 11,99 (S1 étage 2, PAC) = 14,68 m3/h au minimum ≤ 96,32 m3/h en circulation, en moyenne pendant la production
 
 ## 4. Certificats d'économies d'énergie
 

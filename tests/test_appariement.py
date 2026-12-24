@@ -229,3 +229,100 @@ def test_debit_evaporateur_superieur_a_la_boucle(brut):
         d["conception"][0]["etages"][1]["T_sortie_source"] = {"v": 34.8, "u": "°C", "h": "H90"}
         _hyp(reg, "H90", 34.8, "°C")
     assert "débit de la boucle suffisant" in echecs(brut, m)
+
+
+# ------------------------------------------------------------ débit total sur la boucle du groupe froid
+
+def _petit_groupe(retour, froid=110.0):
+    """Assez de puissance pour S1 (102,7 kW pour 95), mais une boucle qui circule peu."""
+    def m(d, reg):
+        d["equipements"][0]["P_froid"] = {"v": froid, "u": "kW", "h": "H90"}
+        d["equipements"][0]["T_boucle_retour"] = {"v": retour, "u": "°C", "h": "H91"}
+        _hyp(reg, "H90", froid, "kW"); _hyp(reg, "H91", retour, "°C")
+    return m
+
+
+def test_debit_total_calcule_a_la_main(res):
+    """Échangeur : 43 m3 en 16 h, 13 -> 30 °C, boucle rendue à 18 °C au mieux. Il s'ajoute au débit de l'évaporateur."""
+    assert res["S1"]["etage1.debit_source"].v == pytest.approx(43 / 16 * (30 - 13) / (35 - 18))
+    assert {"H09", "H16", "H41", "H61"} <= res["S1"]["etage1.debit_source"].hypotheses
+    c = next(c for c in res["bilan"].controles if c.nom == "débit total sur la boucle groupe_froid")
+    assert c.ok and c.marge == pytest.approx(96.32 - 2.6875 - 11.99, abs=0.02)
+    assert {"H16", "H17", "H61", "H66", "H68"} <= c.hypotheses
+
+
+def test_echangeur_et_pac_depassent_ensemble_le_debit_de_la_boucle(brut):
+    """Chaque branche passe seule et la puissance suffit : seul le débit total refuse le montage."""
+    assert echecs(brut, _petit_groupe(28.5)) == {"débit total sur la boucle groupe_froid"}      # 14,7 m3/h pour 13,6 en circulation
+    assert echecs(brut, _petit_groupe(29.5)) == set()                                          # 16,1 en circulation
+
+
+def test_debit_total_insuffisant_refuse_le_chiffrage(tmp_path):
+    """Pour un site décrit dans un fichier : aucun gain ni prime, et la note dit pourquoi."""
+    import shutil
+
+    from chaleurfatale.dossier import etudier
+    from chaleurfatale.note import rediger
+    shutil.copytree(CAS, tmp_path / "cas")
+    site, reg = tmp_path / "cas" / "site.yaml", tmp_path / "cas" / "hypotheses.csv"
+    d = yaml.safe_load(site.read_text(encoding="utf-8"))
+    d["meta"]["plages"] = None
+    d["equipements"][0]["P_froid"]["v"], d["equipements"][0]["T_boucle_retour"]["v"] = 110, 28.5
+    site.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
+    lignes = reg.read_text(encoding="utf-8").splitlines(keepends=True)
+    for h, avant, apres in (("H11", ",600,", ",110,"), ("H17", ",30,", ",28.5,")):
+        i = next(i for i, x in enumerate(lignes) if x.startswith(h + ","))
+        assert avant in lignes[i]
+        lignes[i] = lignes[i].replace(avant, apres, 1)
+    reg.write_text("".join(lignes), encoding="utf-8")
+    dossier = etudier(site)
+    assert dossier.economie.refus and not dossier.economie.totaux
+    assert "ÉCHEC, débit total sur la boucle groupe_froid" in rediger(dossier)
+
+
+def test_un_echangeur_seul_compte_aussi_sur_la_boucle(brut):
+    """Une récupération branchée sur la même boucle s'ajoute aux étages de S1."""
+    def m(d, reg):
+        d["equipements"][0]["T_boucle_aller"] = {"v": 62, "u": "°C", "h": "H92"}
+        d["equipements"][0]["T_condensation"] = {"v": 65, "u": "°C", "h": "H93"}
+        d["equipements"][0]["T_boucle_retour"] = {"v": 57, "u": "°C", "h": "H94"}
+        _hyp(reg, "H92", 62.0, "°C"); _hyp(reg, "H93", 65.0, "°C"); _hyp(reg, "H94", 57.0, "°C")
+        d["conception"][1]["source"], d["conception"][1]["fiche_cee"] = "groupe_froid.condenseur", None
+    d, reg = copy.deepcopy(brut[0]), dict(brut[1])
+    m(d, reg)
+    r = resultats(d, reg)[0]
+    P = r["S2"]["P_couverte"].v
+    assert r["S2"]["debit_source"].v == pytest.approx(P / (4.186 / 3.6 * (62 - 18 - 5)))
+    c = next(c for c in r["bilan"].controles if c.nom.startswith("débit total"))
+    assert "S2, échangeur" in c.detail and "S1 étage 1, échangeur" in c.detail
+
+
+def test_cop_inferieur_a_un_refuse(brut):
+    """Un COP sous 1 donnerait un prélèvement négatif, qui masquerait le débit de l'échangeur."""
+    def m(d, reg):
+        d["conception"][0]["etages"][1]["rendement_carnot"] = {"v": 0.05, "u": "-", "h": "H92"}
+        _hyp(reg, "H92", 0.05, "-")
+    assert "étage 2 COP supérieur à 1" in echecs(brut, m)
+
+
+def test_groupe_froid_a_l_arret_refuse_sans_planter(brut):
+    assert {"source suffisante", "débit de la boucle suffisant", "débit total sur la boucle groupe_froid"} <= echecs(brut, _petit_groupe(30, 0.0))
+
+
+@pytest.mark.parametrize("retirer, debit", [(1, 43 / 16), (0, None)])
+def test_une_seule_branche_a_la_limite_exacte(brut, retirer, debit):
+    """Échangeur seul puis PAC seule : à l'égalité le débit passe, 0,1 % au-dessous il est refusé."""
+    def m(facteur):
+        def f(d, reg):
+            del d["conception"][0]["etages"][retirer]
+            q = debit or next(c.v for k, c in resultats(d, reg)[0]["S1"].calculs.items() if k.endswith("debit_evaporateur"))
+            _petit_groupe(15.0, q * facteur * (4.186 / 3.6 * 20) / 0.7 / (4 / 3))(d, reg)      # P froid qui donne ce débit, boucle à 35/15 °C
+        return f
+    assert "débit total sur la boucle groupe_froid" not in echecs(brut, m(1.0))
+    assert "débit total sur la boucle groupe_froid" in echecs(brut, m(0.999))
+
+
+def test_debit_ignore_pour_une_source_sans_boucle(res):
+    """Le débit d'huile du compresseur n'est pas décrit : aucun contrôle inventé."""
+    assert "debit_source" not in res["S2"].calculs
+    assert sum(c.nom.startswith("débit total") for c in res["bilan"].controles) == 1
