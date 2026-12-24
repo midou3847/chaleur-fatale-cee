@@ -35,7 +35,7 @@
 <section id="probleme">
 <h2>Le problème : une usine jette de la chaleur et en achète en même temps</h2>
 <p>Un groupe froid, un compresseur d’air ou une chaudière rejettent de la chaleur dont ce n’est pas la fonction. On l’appelle la <b>chaleur fatale</b>. Le plus souvent, elle part dans l’air. Dans la même usine, une chaudière peut brûler du gaz pour chauffer de l’eau.</p>
-<p>Le potentiel est important : l’ADEME l’a estimé à 109,5 TWh par an en France, en comptant l’industrie, l’incinération des déchets, les stations d’épuration et les data centers (étude de 2015, actualisée en 2017).</p>
+<p>Le potentiel est important : l’ADEME l’a estimé à 109,5 TWh par an pour l’industrie française, soit 36 % de sa consommation de combustibles. Les incinérateurs de déchets, les stations d’épuration et les data centers y ajoutent 8,4 TWh (étude publiée en 2018).</p>
 <p>Réutiliser cette chaleur paraît simple. Il faut pourtant répondre à trois questions avant d’engager une étude :</p>
 <ul>
 <li><b>Est-elle assez chaude ?</b> De l’eau à 35 °C ne peut pas chauffer directement de l’eau à 60 °C.</li>
@@ -49,7 +49,7 @@
 <p>Les <b>certificats d’économies d’énergie</b> (CEE) existent depuis la loi POPE de 2005. L’État impose aux fournisseurs d’énergie de faire réaliser des économies d’énergie chez les ménages, les collectivités et les entreprises. S’ils n’atteignent pas leur objectif, ils paient une pénalité. Ils ont donc intérêt à verser une prime à ceux qui font des travaux.</p>
 <h3>Comment une prime est calculée</h3>
 <p>Pour les travaux courants, l’État publie une <b>fiche</b> par type d’opération. Elle fixe les conditions à remplir et la formule de calcul. Le résultat s’exprime en <b>kWh cumac</b> : les économies sont <b>cum</b>ulées sur la durée de vie de l’équipement et <b>ac</b>tualisées, c’est-à-dire que celles des années lointaines comptent un peu moins.</p>
-<p class="formule">Prime = kWh cumac de la fiche × prix du marché des CEE</p>
+<p class="formule">Prime = MWh cumac calculés avec la fiche × prix du marché, en €/MWh cumac</p>
 <h3>Pourquoi l’éligibilité est difficile à vérifier</h3>
 <ul>
 <li><b>Les conditions sont techniques.</b> La fiche des pompes à chaleur, par exemple, exige une performance minimale et une température minimale de la source.</li>
@@ -113,7 +113,7 @@
 <svg id="g-rampe" role="img" aria-label="Température de l’eau selon la chaleur reçue en un an. Échangeur : de 13 à 30 °C, 197 MWh. PAC : de 30 à 45 °C, 174 MWh. Vapeur existante : de 45 à 60 °C, 174 MWh. Le rejet du groupe froid est à 35 °C."></svg>
 <figcaption>Comment lire ce graphique : la ligne pleine est la température de l’eau, à mesure qu’elle reçoit de la chaleur. Le trait pointillé est la température du rejet. L’échangeur s’arrête 5 °C au-dessous ; plus haut, il faut une PAC ou la vapeur. L’échangeur (197) et la PAC (174) couvrent 371 MWh. La vapeur fournit les 174 restants, soit 545 MWh au total.</figcaption>
 </figure>
-<p><b>Verdict CEE : éligible sous réserve</b> (fiche IND-UT-137). La fiche demande un coefficient de performance (COP) d’au moins 5,9, soit 5,9 kWh de chaleur pour 1 kWh d’électricité. Il est estimé à 7,2. La prime tient, mais elle dépend de deux lectures de la fiche. Si l’administration compte la pompe existante du site, le COP tombe à 6,15 au prorata du débit, ce qui passe encore, ou à 3,08 en entier, ce qui fait perdre la prime. Elle est aussi perdue si la recirculation d’eau chaude à l’entrée du condenseur est refusée.</p>
+<p><b>Verdict CEE : éligible sous réserve</b> (fiche IND-UT-137). La fiche demande un coefficient de performance (COP) d’au moins 5,9, soit 5,9 kWh de chaleur pour 1 kWh d’électricité. Il est estimé à 7,2. La prime dépend toutefois de deux lectures de la fiche, à faire confirmer. D’abord, la fiche compte aussi les pompes déjà présentes sur le site. Le montage isole donc celle du groupe froid, avec une bouteille de découplage et une pompe dédiée. Si l’administration la compte malgré tout, le COP tombe à 6,15 au prorata du débit, ce qui passe encore, ou à 3,08 en entier, ce qui fait perdre la prime. Ensuite, la prime est aussi perdue si la recirculation d’eau chaude à l’entrée du condenseur est refusée.</p>
 <details><summary>Voir le calcul de l’économie</summary>
 <p>Pour l’échangeur, l’outil part du volume d’eau : 43 m³ par jour, chauffés de 17 °C, pendant 232 jours. Il faut 1,1628 kWh pour chauffer 1 m³ d’eau de 1 °C.</p>
 <p class="formule">43 × 1,1628 × 17 × 232 ÷ 1 000 = 197,2 MWh de chaleur par an</p>
@@ -122,7 +122,7 @@
 <p>L’échangeur rapporte ainsi 15 994 €/an, et la PAC 10 470 €/an, électricité déduite.</p></details>
 <details><summary>Voir le calcul de cette prime</summary>
 <p>La PAC fournit 174,0 MWh de chaleur par an et consomme 24,3 MWh d’électricité, soit 149,7 MWh économisés. La fiche compte 14 ans, ce qui donne un coefficient de 10,986 après actualisation à 4 % par an.</p>
-<p class="formule">149,7 × 10,986 = 1 645 MWh cumac<br>1 645 × 8,88 € = 14 605 €</p>
+<p class="formule">149,7 × 10,986 = 1 644,8 MWh cumac<br>1 644,8 × 8,88 € = 14 605 €</p>
 <p class="note">Le calcul est fait avant arrondi. Dans cette solution, seule la PAC donne droit à la prime ; l’échangeur n’est pas compté.</p></details>
 
 <h3>Solution 2. Préchauffer l’eau de la chaudière avec le compresseur d’air</h3>
@@ -158,10 +158,10 @@
 <tr><th scope="row">Hybride : 38 °C en production, flottaison le reste du temps, avec échangeur et PAC</th><td>42 500</td></tr>
 </tbody></table>
 <p class="note">Ordres de grandeur à vérifier par simulation horaire. Calcul fait à part de l’outil, avec des températures moyennes mensuelles à Nantes.</p>
-<p><b>Garder 38 °C toute l’année est le moins bon choix dans ce calcul.</b> Entre les deux derniers scénarios, l’écart est trop faible pour trancher : selon les hypothèses, l’hybride va de −900 à +4 000 €/an, prime étalée sur 14 ans comprise. Si la flottaison est possible, il faut donc l’étudier d’abord avec l’échangeur, et ne garder la PAC que si elle se justifie encore.</p>
+<p><b>Aux prix retenus, garder 38 °C toute l’année est le moins bon choix.</b> Avec une électricité moins chère et un gaz plus cher, la solution 1 peut repasser devant la flottaison seule. Entre les deux derniers scénarios, l’écart est trop faible pour trancher. À ces prix, l’avantage de l’hybride va de −900 à +4 000 €/an selon le rendement de la PAC et les températures du groupe froid, prime étalée sur 14 ans comprise. Et il passe derrière dès que l’électricité dépasse environ 158 €/MWh, pour 150 retenus. Si la flottaison est possible, il faut donc l’étudier d’abord avec l’échangeur, et ne garder la PAC que si elle se justifie encore.</p>
 
 <h3 id="budget">Combien le projet peut coûter</h3>
-<p>Sans devis, un temps de retour serait inventé. La question peut se poser dans l’autre sens : quel est le <b>budget maximal</b> pour être remboursé en 3, 4 ou 5 ans ? Il comprend tout : matériel, réseaux, génie civil, ingénierie et mise en service.</p>
+<p>Sans devis, un temps de retour serait inventé. La question peut se poser dans l’autre sens : quel est le <b>budget maximal</b>, appelé « CAPEX cible » dans l’appli, pour être remboursé en 3, 4 ou 5 ans ? Il comprend tout : matériel, réseaux, génie civil, ingénierie et mise en service. L’outil calcule ce budget, puis le temps de retour dès qu’on saisit des coûts.</p>
 <p class="formule">Budget maximal = économie annuelle × nombre d’années + prime CEE</p>
 <table class="budget">
 <thead><tr><th scope="col">Solution</th><th scope="col">3 ans<br><small>€</small></th><th scope="col">4 ans<br><small>€</small></th><th scope="col">5 ans<br><small>€</small></th></tr></thead>
@@ -174,7 +174,14 @@
 <tfoot><tr><th scope="row">Total</th><td>167 000</td><td>216 000</td><td>264 000</td></tr></tfoot>
 </table>
 <p class="note">Valeurs arrondies. Si la prime de la PAC est perdue, retirer 14 605 € à la ligne PAC et au total.</p>
-<p>L’échangeur et la PAC sont séparés, car leur rentabilité diffère. Le budget de l’échangeur doit aussi couvrir le ballon d’environ 20 m³ nécessaire à la solution 1. Ces plafonds sont optimistes : l’entretien n’est pas déduit, et ils supposent que le groupe froid reste à 38 °C. En cas de flottaison, celui de la PAC baisserait fortement.</p>
+<p>L’échangeur et la PAC sont séparés, car leur rentabilité diffère. Le budget de l’échangeur doit aussi couvrir le ballon d’environ 20 m³ nécessaire à la solution 1.</p>
+<p><b>Ces plafonds sont optimistes</b>, pour trois raisons :</p>
+<ul>
+<li>L’entretien n’est pas déduit, et les primes sont comptées avant la part de l’entreprise qui monte le dossier.</li>
+<li>Ils partent de l’économie centrale. Au bas de la fourchette, le total à 3 ans passerait de 167 000 à environ 122 000 €.</li>
+<li>Ils supposent que le groupe froid reste à 38 °C. Avec la flottaison, l’échangeur ne rapporterait plus qu’environ 5 100 €/an : son budget tomberait à 15 200, 20 300 et 25 400 €. Ajouter la PAC en mode hybride ne rapporterait alors qu’environ 350 €/an de plus, hors prime.</li>
+</ul>
+<p>Le budget de la PAC repose sur l’économie de son étage, 10 470 €/an. Si on la retirait du projet, la perte serait un peu plus faible, 9 579 €/an : la chaudière fournirait plus de vapeur, et les solutions 2 et 3 récupéreraient davantage. Vu ainsi, son budget maximal descend à 43 300, 52 900 et 62 500 €.</p>
 </section>
 
 <section id="hypotheses">
@@ -224,7 +231,7 @@
 <h3>Les réserves à connaître</h3>
 <ul>
 <li><b>Le réglage du groupe froid peut tout changer.</b> Si le site laisse déjà baisser sa condensation par temps froid, la maintenir à 38 °C en production coûterait environ 21 000 €/an, et la solution 1 perdrait l’essentiel de son intérêt. Dans le cas inverse, la flottaison pourrait rapporter 37 000 €/an. <a href="#froid">Voir la comparaison</a>.</li>
-<li><b>Aucun prix d’équipement n’est proposé.</b> Sans devis, l’outil ne donne ni investissement ni temps de retour. Aucune source fiable n’a été trouvée pour une installation de cette taille. L’entretien n’est pas compté.</li>
+<li><b>Aucun prix d’équipement n’est proposé.</b> Aucune source fiable n’a été trouvée pour une installation de cette taille. Sans devis, l’outil ne donne ni investissement ni temps de retour. L’utilisateur peut saisir ses propres coûts, entretien compris, et obtenir alors le temps de retour, avec et sans prime.</li>
 <li><b>La PAC est à valider avec un fabricant.</b> L’outil dimensionne un besoin thermique, pas une machine. À ce stade, aucune référence standard d’environ 47 kW n’a été identifiée pour une source aussi chaude. L’échangeur est aussi réglé sans aucune marge.</li>
 <li><b>Les dossiers CEE sont incomplets.</b> Il reste 18 points à justifier, dont une étude de la PAC à plusieurs points de fonctionnement.</li>
 </ul>
@@ -245,7 +252,7 @@
 <thead><tr><th scope="col">Donnée</th><th scope="col">Valeur</th><th scope="col">Source</th></tr></thead>
 <tbody>
 <tr><th scope="row">Dispositif CEE</th><td>Principe, kWh cumac, contrôles</td><td><a href="https://www.ecologie.gouv.fr/politiques-publiques/dispositif-certificats-deconomies-denergie">Ministère chargé de l’énergie</a></td></tr>
-<tr><th scope="row">Potentiel de chaleur fatale</th><td>109,5 TWh par an</td><td>ADEME, citée par le <a href="https://www.ecologie.gouv.fr/politiques-publiques/chaleur-recuperation-processus-industriels">ministère</a></td></tr>
+<tr><th scope="row">Potentiel de chaleur fatale</th><td>109,5 TWh par an</td><td><a href="https://librairie.ademe.fr/energies/1447-excess-heat-9791029708442.html">ADEME</a>, industrie seule</td></tr>
 <tr><th scope="row">PAC sur chaleur fatale</th><td>IND-UT-137, version A84-3</td><td><a href="https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-137%20vA84-3%20%C3%A0%20compter%20du%2025-05-2026.pdf">Fiche du ministère</a></td></tr>
 <tr><th scope="row">Compresseur d’air</th><td>IND-UT-103, version A17-2</td><td><a href="https://www.ecologie.gouv.fr/sites/default/files/documents/IND-UT-103%20vA17-2.pdf">Fiche du ministère</a></td></tr>
 <tr><th scope="row">Économiseur sur fumées</th><td>IND-UT-104, abrogée le 29/10/2026</td><td><a href="https://aida.ineris.fr/node/46686">AIDA, Ineris</a>. Arrêté non lu sur Légifrance</td></tr>

@@ -83,7 +83,7 @@ le coût à ne pas dépasser pour un retour en 3, 4 ou 5 ans. L'interface a les 
 pip install -e .[interface]
 streamlit run app.py
 ```
-La page montre le résultat, les points fragiles, la fourchette, les conditions CEE, les hypothèses et les calculs. Neuf curseurs changent une
+La page montre le résultat, l'investissement, les points fragiles, la fourchette, les conditions CEE, les hypothèses et les calculs. Neuf curseurs changent une
 valeur dans sa plage plausible ; tout est recalculé par le moteur, puis la note se télécharge. L'interface ne fait aucun calcul elle-même.
 
 Un second écran, « Un autre site », part de vos propres données : horaires, chaudière, eau chaude, groupe froid, compresseur d'air, prix.
