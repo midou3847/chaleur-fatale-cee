@@ -1,0 +1,5 @@
+# Dépendances de l'appli en ligne (Streamlit Community Cloud lit ce fichier).
+# Versions figées sur celles testées ; les autres usages passent par pyproject.toml.
+streamlit==1.69.0
+pydantic==2.14.4
+PyYAML==6.0.5

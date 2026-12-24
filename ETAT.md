@@ -15,7 +15,7 @@ Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site
 
 **Vocabulaire.** Chaleur fatale : chaleur rejetée par le site sans être utilisée. COP : chaleur produite divisée par l'électricité consommée. kWh cumac : énergie économisée, cumulée et actualisée sur la durée de vie de la fiche ; la prime vaut MWh cumac × prix. Délégataire : entreprise qui monte le dossier CEE et verse la prime. PNCEE : service de l'État qui contrôle. Hxx : numéro d'une hypothèse du registre. S1, S2, S3 : les trois solutions.
 
-**Accès.** Dépôt privé `midou3847/chaleur-fatale-cee`. Tout doit être envoyé sur GitHub avant la fin d'un fil : le suivant repart d'une copie neuve.
+**Accès.** Dépôt `midou3847/chaleur-fatale-cee`, public (constaté le 24/12/2026). Tout doit être envoyé sur GitHub avant la fin d'un fil : le suivant repart d'une copie neuve.
 
 ## 2. Résultat actuel (cas v0.6)
 | Solution | Montage | Économie | Prime (une fois) | Fiche |
@@ -51,6 +51,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | `reference/` | calcul écrit à part, sans le moteur, que les tests comparent au moteur ; `CAS_ACTUEL` y porte les valeurs de la v0.6. `arbitrage_hp_flottante.py` : coût de la condensation fixe |
 | `rapport/` | `rapport_outil.py` écrit `rapport_outil.pdf` (3 pages, pour un recruteur) : l'outil d'abord, la laiterie en démonstration ; chiffres du moteur, phrases propres à ce cas ; `--auteur "Nom"` change le nom affiché |
 | `presentation/` | page de présentation pour un recruteur, publiée à https://claude.ai/artifact/KNjPKbjM96eeS8oueKm5D9 (privée). `donnees.py` écrit `donnees.js` à partir du moteur ; `page.js` en tire les graphiques et les trois réglages ; `index.html` porte les textes, `style.css` la mise en forme. `tests/test_presentation.py` compare `donnees.js` et les principaux chiffres des textes au calcul |
+| `requirements.txt` | versions installées par l'hébergeur de l'appli (Streamlit Community Cloud, Python 3.12) ; `app.py` lit le paquet dans `src/` |
 | `docs/` | notes par version (v0.3 à v0.6 : la plus récente fait foi), conception v0.4 (document d'époque), `validation.md` |
 | `tests/` | un fichier par module, plus `test_reference_v03.py`, `test_arbitrage_hp.py`, `test_rapport.py` et `test_textes.py` |
 
@@ -169,4 +170,4 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 1. Contrôle du débit total de la boucle du groupe froid et page de présentation : faits.
 2. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
 3. **Avant tout envoi du rapport PDF ou de la page de présentation** : remplacer « Rapport X », mention provisoire voulue par Mehdi, par son nom complet (`--auteur "Nom"`), et adapter la valeur par défaut `PROVISOIRE`, `tests/test_rapport.py`, le PDF du dépôt et la page de présentation.
-4. Publication et mise en ligne de l'interface, seulement si Mehdi les demande.
+4. Mise en ligne de l'interface : demandée par Mehdi le 24/12/2026, sur Streamlit Community Cloud avec son compte. Ensuite, mettre l'adresse sur le bouton « Essayer l'outil » de la page.
