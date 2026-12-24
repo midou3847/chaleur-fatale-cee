@@ -124,3 +124,49 @@ def test_note_d_une_variante(d, plages):
     note = rediger(x, None, "**Variante**")
     assert "> **Variante**" in note and "| 70 €/MWh PCS HT | C | valeur essayée, sans source ; cas de base : 64,3 |" in note
     assert "Fourchette" not in note
+
+
+def _saisir(a, ecran, poste, montants, entretien=None):
+    for brique, v in zip(("materiel", "reseaux", "ingenierie"), montants):
+        a.number_input(key=f"cout_{ecran}_{poste}_{brique}_median").set_value(v)
+    if entretien is not None:
+        a.number_input(key=f"cout_{ecran}_{poste}_entretien").set_value(entretien)
+    return a.run()
+
+
+def test_couts_vides_par_defaut(app):
+    champs = [n for n in app.number_input if n.key.startswith("cout_")]
+    assert len(champs) == 4 * 10 and all(n.value is None for n in champs)
+    vu = textes(app)
+    assert "N/A — renseigner un CAPEX pour calculer le TRB" in vu and "167 489" in vu and "| médian |" not in vu
+
+
+def test_temps_de_retour_saisi_puis_efface(app, d):
+    """28 000 € pour 7 100,99 - 100,99 = 7 000 €/an : 4 ans ; avec 7 956,48 € de prime, 2,9 ans."""
+    metriques = [m.value for m in app.metric]
+    _saisir(app, "livre", "S2", (20000.0, 8000.0, 0.0), 100.99)
+    assert not app.exception and [m.value for m in app.metric] == metriques
+    vu = textes(app)
+    assert "| médian | 28 000 | 4,0 ans | 2,9 ans |" in vu and "CAPEX à compléter" in vu and "aucun temps de retour" not in vu
+    app.button(key="vider_livre").click().run()
+    assert not app.exception and "aucun temps de retour" in textes(app)
+    assert all(n.value is None for n in app.number_input if n.key.startswith("cout_"))
+
+
+def test_couts_incoherents_ignores(app):
+    app.number_input(key="cout_livre_S2_materiel_bas").set_value(9000.0)
+    _saisir(app, "livre", "S2", (5000.0, 0.0, 0.0))
+    assert not app.exception and "incohérents" in app.error[0].value and "bas ≤ médian ≤ haut" in app.code[0].value
+    assert "aucun temps de retour" in textes(app)
+
+
+def test_couts_gardes_d_un_ecran_a_l_autre_sans_se_melanger(app):
+    _saisir(app, "livre", "S3", (30000.0, 0.0, 0.0))
+    app.radio(key="ecran").set_value("Un autre site").run()
+    assert not app.exception and all(n.value is None for n in app.number_input if n.key.startswith("cout_"))
+    _saisir(app, "autre", "S3", (12345.0, 0.0, 0.0))
+    assert "| 12 345 |" in textes(app)
+    next(b for b in app.button if b.label == "Revenir à l'exemple").click().run()
+    assert not app.exception and "| 12 345 |" not in textes(app)
+    app.radio(key="ecran").set_value("Laiterie du Val (cas d'étude)").run()
+    assert app.number_input(key="cout_livre_S3_materiel_median").value == 30000.0 and "| 30 000 |" in textes(app)

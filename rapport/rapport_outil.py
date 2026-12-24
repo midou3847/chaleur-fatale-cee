@@ -315,7 +315,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
             ["Un site avec une chaudière vapeur au gaz naturel, qui produit aussi l'eau chaude", "Les autres combustibles et les réseaux de chaleur"],
             ["Au plus un groupe froid et un compresseur d'air", "Les fours, les séchoirs et les autres rejets de chaleur"],
             ["Des besoins de chaleur pendant la production", "Le stockage et les variations heure par heure"],
-            ["Un premier tri entre trois solutions connues", "Le choix d'un montage nouveau, l'investissement et le temps de retour"]], [.5, .5]),
+            ["Un premier tri entre trois solutions connues", "Le choix d'un montage nouveau et le prix des travaux, à saisir pour obtenir un temps de retour"]], [.5, .5]),
     ]
 
     def ligne(k, nom):

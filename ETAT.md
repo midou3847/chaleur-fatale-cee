@@ -25,7 +25,7 @@ Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site
 | S3 | économiseur sur les fumées de la chaudière, 220 → 130 °C | 14 744 €/an | 0 € | IND-UT-104, abrogée : test de refus |
 | **Total** | gaz évité 727,9 MWh PCI/an | **48 309 €/an** | **22 562 €** | CO₂ évité : **172,7 t/an** |
 
-Fourchette 33 000 à 64 000 €/an si les erreurs se compensent en partie ; 17 000 € si toutes jouent contre, et la prime IND-UT-137 tombe alors aussi. Investissement non chiffré : aucun temps de retour.
+Fourchette 33 000 à 64 000 €/an si les erreurs se compensent en partie ; 17 000 € si toutes jouent contre, et la prime IND-UT-137 tombe alors aussi. Investissement non chiffré : aucun temps de retour, seulement un CAPEX cible (module 8).
 
 ## 3. Architecture
 Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(site.yaml)`.
@@ -39,6 +39,7 @@ Le calcul suit l'ordre des modules. Un seul point d'entrée : `dossier.etudier(s
 | 5. `economie.py` | gaz évité sur ce qui reste après la solution précédente, électricité, euros, CO₂, primes |
 | 6. `trace.py`, `note.py` | formule et hypothèses de chaque chiffre ; écrit `note_de_calcul.md` |
 | 7. `sensibilite.py` | fait varier chaque hypothèse dans sa plage ; classement, fourchette, cas extrêmes, seuils, couples |
+| 8. `investissement.py` | temps de retour brut, avec prime et, au total, sans la prime de la PAC, à partir de coûts saisis (onglet Investissement ou `--couts`) ; CAPEX cible à 3, 4 et 5 ans. Échangeur direct et PAC de S1 séparés |
 | `__main__.py` | ligne de commande |
 | `autre_site.py` | étudie un autre site saisi dans l'interface : montage du cas livré, réglages déduits par `REGLES`, toujours la variante valable au plus grand gain annuel (complète, sans PAC, une partie de l'eau, ou sans une solution), avec la raison et la prime abandonnée |
 | `interface.py`, lancé par `app.py` | interface Streamlit : appelle `etudier`, `analyser`, `varier` et `rediger`, sans aucun calcul propre ; second écran « Un autre site » avec `etudier_autre` |
@@ -82,7 +83,10 @@ Un test échoue si la note ou le rapport PDF du dépôt n'a pas été régénér
 | Boucle du condenseur à 35 °C fixe [H16] | choix du cas ; en haute pression (HP) flottante, tout l'intérêt de S1 est à revoir (partie 8) |
 | Eau de réseau à 13 °C au lieu de 10 [H41], donc appoint à 18 °C au lieu de 15 [H49] | 13 °C décidé par Mehdi le 23/12/2026 : l'air fait 12,7 °C en moyenne à Nantes. L'appoint garde son écart de 5 K avec le réseau. Économie réduite de 3 191 €/an |
 | Plages classées « incertitude » ou « choix » | seules les incertitudes entrent dans la fourchette ; un choix se décide |
-| Pas d'investissement ni de temps de retour | aucun devis : un chiffre serait inventé |
+| Aucun coût proposé, champs vides par défaut (accord de Mehdi, 24/12/2026) | aucun coût fiable trouvé à cette échelle ; le coefficient 1,5 à 2,5 sur le matériel n'a pas de source |
+| Échangeur direct et PAC de S1 séparés, prime de S1 attribuée à la PAC | ensemble, l'échangeur cacherait la faiblesse de la PAC ; IND-UT-137 ne porte que sur elle |
+| CAPEX calculé seulement si les trois briques sont remplies (0 accepté), total seulement si tous les postes le sont | un prix de matériel n'est pas un coût installé ; un total partiel serait trompeur |
+| Entretien déduit de l'économie, et signalé s'il manque | sinon le temps de retour est trop favorable |
 | Curseurs limités aux plages de `plages.csv`, hypothèses liées déplacées du même pas (`sensibilite.varier`) | sans suivi, le montage deviendrait incohérent |
 | Fourchette de l'interface : toujours celle du cas de base | les plages et leurs suivis sont écrits autour de ces valeurs |
 | Une valeur essayée passe en niveau C, « sans source », dans la note d'une variante | la source d'origine ne la justifie plus |
@@ -124,7 +128,7 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 1. **HP flottante** : si le site réel baisse sa condensation par temps froid, garder 38 °C coûte environ 21 k€/an en production, 37 toute l'année. L'arbitrage est neutre : +1,4 k€/an pour le montage hybride (de -0,9 à +4,0), point mort à 158 €/MWh d'électricité.
 2. **PAC** : COP de 9,3 au compresseur sans donnée de fabricant ; la Carrier 61XWH-ZE limite la sortie d'évaporateur à 25 °C, contre 32 ici.
 3. **Ballon** d'environ 20 m³ nécessaire à S1 : prix, pertes et légionelles non traités.
-4. **Investissements** non chiffrés. Tranche de prix du gaz et de l'électricité du site non trouvée.
+4. **Investissements** : aucun devis pour la laiterie, donc aucun temps de retour ; les champs existent (module 8). Les bornes bas et haut ne portent que sur les coûts, pas sur l'incertitude de l'économie. Tranche de prix du gaz et de l'électricité du site non trouvée.
 5. **Taille de l'échangeur S2** (35 kW) à reprendre ou à justifier : décision de Mehdi.
 6. Mails à l'ATEE ou au PNCEE et à un fabricant de PAC : **à la fin du projet, à la demande de Mehdi. Ne pas relancer avant.**
 7. **Autre site, limites connues** : S3 est gardée même pour un gain infime ; le mode horaire suit des paliers (24 h un jour par semaine compte comme un 3x8h) ; les seuils des alertes de saisie sont des ordres de grandeur sans source (rendement déduit des fumées à +0,03 ou -0,15 près, EER à 75 % de Carnot, COP de 12). Le moteur ne contrôle que le débit de l'évaporateur ; `autre_site.py` y ajoute celui de l'échangeur direct (sans effet sur le cas livré : débits très inférieurs à celui de la boucle).

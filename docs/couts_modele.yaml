@@ -1,0 +1,29 @@
+# Coûts du projet, en € HT, à remplir avec vos devis. Modèle vide : l'outil ne propose aucun prix.
+#   python -m chaleurfatale cas/laiterie_du_val/site.yaml --couts mes_couts.yaml
+# Les trois briques d'un poste sont nécessaires. Mettre 0 si une brique est déjà comprise dans une autre (devis clé en main).
+# Un seul chiffre suffit : le mettre dans « median » et laisser les deux autres vides.
+# Postes propres au site : S1 est coupée en échangeur direct et PAC. Retirer ceux que le site n'a pas.
+S1_echangeur:
+  materiel: {bas: , median: , haut: }
+  reseaux: {bas: , median: , haut: }          # réseaux, génie civil et pose ; y mettre aussi le ballon d'eau chaude
+  ingenierie: {bas: , median: , haut: }       # ingénierie et contrôles
+  entretien_an:                               # €/an
+  source: ""                                  # devis, date
+S1_PAC:
+  materiel: {bas: , median: , haut: }
+  reseaux: {bas: , median: , haut: }
+  ingenierie: {bas: , median: , haut: }
+  entretien_an:
+  source: ""
+S2:
+  materiel: {bas: , median: , haut: }
+  reseaux: {bas: , median: , haut: }
+  ingenierie: {bas: , median: , haut: }
+  entretien_an:
+  source: ""
+S3:
+  materiel: {bas: , median: , haut: }
+  reseaux: {bas: , median: , haut: }
+  ingenierie: {bas: , median: , haut: }
+  entretien_an:
+  source: ""
