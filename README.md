@@ -2,7 +2,7 @@
 
 Outil de pré-diagnostic de la chaleur fatale d'un site industriel et des certificats d'économies d'énergie (CEE) associés.
 
-> Outil de récupération de chaleur fatale fait par Bensalah Mehdi. En construction, cas d'étude **fictif** (Laiterie du Val).
+> Outil de récupération de chaleur fatale fait par Bensalah Mehdi. Version 1, utilisable [en ligne](https://chaleur-fatale-cee.streamlit.app). Cas d'étude **fictif** (Laiterie du Val).
 
 ## Principe
 Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, horaires). Le moteur :
@@ -16,19 +16,19 @@ Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, ho
 ## Limite assumée
 Le moteur **vérifie** une architecture, il ne l'**invente** pas : le choix du montage (par exemple une boucle de recirculation pour respecter la condition II.3 j d'IND-UT-137) reste une décision d'ingénieur.
 
-## Avancement
-| Module | Rôle | État |
-|---|---|---|
-| 1. `site.py`, `registre.py` | lire le site, contrôler unités, renvois Hxx et cohérence physique | fait |
-| 2. `inventaire.py` | puissances et énergies des sources et des besoins, état initial de la chaudière | fait |
-| 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre | fait |
-| 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul | fait |
-| 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) | fait |
-| 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement | fait |
-| 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime | fait |
-| 8. `investissement.py` | temps de retour brut et avec prime, à partir de coûts saisis par l'utilisateur ; CAPEX cible à 3, 4 et 5 ans | fait |
-| `interface.py`, `app.py` | interface Streamlit : affiche, laisse essayer des valeurs, donne la note à télécharger | fait |
-| `autre_site.py` | étudie un autre site à partir de ses données principales, avec le montage du cas livré réglé par des règles simples | fait |
+## Modules
+| Module | Rôle |
+|---|---|
+| 1. `site.py`, `registre.py` | lire le site, contrôler unités, renvois Hxx et cohérence physique |
+| 2. `inventaire.py` | puissances et énergies des sources et des besoins, état initial de la chaudière |
+| 3. `appariement.py` | criblage source/besoin ; vérification des montages saisis, appliqués dans l'ordre |
+| 4. `cee/` | fiche applicable à la date du projet, conditions avec marges, kWh cumac, non-cumul |
+| 5. `economie.py` | gaz évité dans l'ordre, électricité ajoutée, euros, CO₂, primes (sans investissement) |
+| 6. `trace.py`, `note.py` | formule, entrées et hypothèses de chaque chiffre ; note de calcul écrite automatiquement |
+| 7. `sensibilite.py` | chaque hypothèse varie dans une plage écrite : classement par effet, fourchette, seuils et couples qui font perdre une prime |
+| 8. `investissement.py` | temps de retour brut et avec prime, à partir de coûts saisis par l'utilisateur ; CAPEX cible à 3, 4 et 5 ans |
+| `interface.py`, `app.py` | interface Streamlit : affiche, laisse essayer des valeurs, donne la note à télécharger |
+| `autre_site.py` | étudie un autre site à partir de ses données principales, avec le montage du cas livré réglé par des règles simples |
 
 ## Format d'entrée
 Chaque grandeur du site s'écrit `{v: valeur, u: unité, h: renvoi au registre}`, par exemple
