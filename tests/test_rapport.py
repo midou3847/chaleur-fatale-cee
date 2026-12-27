@@ -57,7 +57,7 @@ def test_chiffres_du_cas_v06(pages):
 
 def test_reserves_toujours_affichees(pages):
     assert all("Les sites présentés sont fictifs" in p for p in pages)
-    assert "Rapport X. Projet personnel réalisé avec Claude" in pages[0]
+    assert "Outil de récupération de chaleur fatale fait par Bensalah Mehdi" in pages[0]
     assert "premier tri, avant une étude" in pages[0] and "sous réserve" in pages[1]
     assert "ni investissement ni temps de retour" in pages[2] and "ni à des mesures sur un site réel" in pages[2]
 
@@ -79,7 +79,7 @@ def test_refuse_un_autre_classement_des_incertitudes(d, sens, tmp_path):
 def test_nom_de_l_auteur(d, sens, tmp_path):
     rapport.ecrire(d, sens, tmp_path / "r.pdf", "Camille Exemple")
     un = lire(tmp_path / "r.pdf")[0]
-    assert "Projet personnel de Camille Exemple, réalisé avec Claude" in un and "Rapport X" not in un
+    assert "Outil de récupération de chaleur fatale fait par Camille Exemple" in un and "Bensalah" not in un
 
 
 @pytest.mark.parametrize("valeurs, message", [({"H28": 12.0}, "pompe existante"), ({"H69": 29.4}, "surdimensionné"), ({"H51": 200.0}, "groupe froid")])

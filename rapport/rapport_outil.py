@@ -40,7 +40,7 @@ POLICES = Path(__file__).resolve().parent / "polices"
 
 ENCRE, GRIS, FILET, FOND = HexColor("#1b2a33"), HexColor("#5b6a73"), HexColor("#d5dce0"), HexColor("#f3f6f7")
 BLEU, ORANGE, ACIER = HexColor("#2a78d6"), HexColor("#d9591c"), HexColor("#7b8a93")
-PROVISOIRE = "Rapport X"          # mention demandée par Mehdi à la place de son nom : à remplacer avant tout envoi (--auteur)
+AUTEUR = "Bensalah Mehdi"
 LARGEUR = A4[0] - 40 * mm
 
 # Noms courts pour le graphique ; à défaut, celui du registre.
@@ -293,7 +293,7 @@ def contenu(d: Dossier, s: Sensibilite, auteur: str) -> list:
         P("Pré-diagnostic de chaleur fatale industrielle", TITRE),
         P("Un outil en Python, avec les certificats d'économies d'énergie (CEE).<br/>Démonstration sur un site " + b("fictif") + ", la Laiterie du Val", SOUS_TITRE),
         Spacer(1, 4),
-        P((f"Projet personnel de {auteur}, " if auteur != PROVISOIRE else f"{PROVISOIRE}. Projet personnel ") + "réalisé avec Claude, l'IA d'Anthropic.", PETIT),
+        P(f"Outil de récupération de chaleur fatale fait par {auteur}", PETIT),
         Spacer(1, 9),
         P(f"À partir de {champs} données d'un site industriel, l'outil estime la chaleur perdue que l'on peut réutiliser, ce qu'elle ferait économiser et les primes CEE "
           "accessibles. Chaque chiffre garde sa formule et ses hypothèses. C'est un premier tri, avant une étude.", _style("chapeau", 11, 16, spaceAfter=9)),
@@ -413,7 +413,7 @@ def _pied(c, doc):
     c.restoreState()
 
 
-def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = PROVISOIRE) -> None:
+def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = AUTEUR) -> None:
     verifier_le_cas(d, s)
     for nom, fichier in (("Fira", "FiraSans_400Regular.ttf"), ("FiraB", "FiraSans_600SemiBold.ttf")):
         pdfmetrics.registerFont(TTFont(nom, str(POLICES / fichier)))
@@ -433,7 +433,7 @@ def ecrire(d: Dossier, s: Sensibilite, chemin: Path, auteur: str = PROVISOIRE) -
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description="Écrit le rapport PDF court de l'outil.")
-    a.add_argument("--auteur", default=PROVISOIRE)
+    a.add_argument("--auteur", default=AUTEUR)
     a.add_argument("--sortie", type=Path, default=SORTIE)
     o = a.parse_args()
     dossier = etudier(CAS)
