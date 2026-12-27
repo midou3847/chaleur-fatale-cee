@@ -2,13 +2,13 @@
 
 À lire en premier, au début de chaque étape. **Ce fichier est un résumé, pas une preuve** : lire un fichier avant de le modifier, et vérifier tout ce qui touche aux CEE sur la source officielle. Les chiffres clés et le statut des fiches écrits ici sont comparés au calcul par `tests/test_textes.py`.
 
-Mis à jour le 24/12/2026. Cas v0.6. `main` contient les modules 1 à 8, l'interface Streamlit (en ligne : https://chaleur-fatale-cee.streamlit.app) et le rapport PDF court.
+Mis à jour le 27/12/2026. Cas v0.6. `main` contient les modules 1 à 8, l'interface Streamlit (en ligne : https://chaleur-fatale-cee.streamlit.app) et le rapport PDF court.
 
 ## 1. Objectif
 Outil open source de pré-diagnostic : à partir d'un fichier décrivant un site industriel, il calcule la chaleur fatale récupérable, le gaz évité, les euros, le CO₂ et les primes CEE, avec la formule et les hypothèses de chaque chiffre.
 
 - **La valeur du projet est l'outil** (cadrage de Mehdi, 23/12/2026). La laiterie sert de test et de démonstration pour l'entretien. Rapport, page de présentation et textes parlent d'abord de l'outil : ce qu'on y entre, ce qui en sort, ses contrôles, son domaine, sa vérification.
-- Projet personnel de Bensalah Mehdi. Il n'a pas à suivre chaque formule pendant le développement : une revue complète, ensemble et à son rythme, est prévue à la fin, avant toute présentation du projet (partie 11).
+- Projet personnel de Bensalah Mehdi.
 - Cas d'étude **fictif** : Laiterie du Val, près de Nantes. Toujours l'écrire. Aucun gain inventé, limites affichées.
 - Outils gratuits seulement. Périmètre réduit : agroalimentaire d'abord ; stockage (IND-UT-139) et data center en extension facultative.
 - L'outil **vérifie** un montage choisi par l'ingénieur, il ne l'invente pas.
@@ -164,10 +164,8 @@ Projet supposé engagé le 01/03/2027. PDF de 137 et 103 relus le 23/12/2026 ; p
 - Comptes rendus courts et simples : le résultat, ce qui change, ce que Mehdi doit décider. Le détail va dans les fichiers.
 - À la fin de l'étape : écrire ici les décisions prises, envoyer la branche, puis prévenir Mehdi qu'un nouveau fil peut s'ouvrir.
 
-## 11. Prochaine étape
-**Pause levée par Mehdi le 23/12/2026 : il demande de tout finaliser.**
+## 11. Dernières étapes
 
 1. Contrôle du débit total de la boucle du groupe froid et page de présentation : faits.
-2. **Revue finale avec Mehdi, à son rythme, avant de présenter ou de publier** : reprendre chaque module, chaque formule et chaque hypothèse importante jusqu'à ce qu'il puisse les expliquer seul. Étape obligatoire, à ne pas sauter.
-3. Fait le 27/12/2026, à la demande de Mehdi : la page, le rapport PDF, l'appli et le README portent « Outil de récupération de chaleur fatale fait par Bensalah Mehdi », à la place de « Rapport X » et de la mention de Claude (`AUTEUR` dans `rapport_outil.py`).
-4. Mise en ligne de l'interface : faite le 24/12/2026, à la demande de Mehdi.
+2. Fait le 27/12/2026, à la demande de Mehdi : la page, le rapport PDF, l'appli et le README portent « Outil de récupération de chaleur fatale fait par Bensalah Mehdi », à la place de « Rapport X » et de la mention de Claude (`AUTEUR` dans `rapport_outil.py`).
+3. Mise en ligne de l'interface : faite le 24/12/2026, à la demande de Mehdi.
