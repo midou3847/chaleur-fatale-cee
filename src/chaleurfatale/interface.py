@@ -405,3 +405,4 @@ def page() -> None:
         _page_livree(base, s, plages)
     else:
         _page_autre(base)
+    st.caption("Outil de récupération de chaleur fatale fait par Bensalah Mehdi")

@@ -39,6 +39,7 @@ def test_cas_de_base(app, d):
     for x in d.site.meta.points_fragiles:
         assert x.split(".")[0] in vu
     assert "aucun temps de retour" in vu
+    assert "fait par Bensalah Mehdi" in vu
 
 
 def test_curseurs_dans_les_plages_et_a_la_base(app, d, plages):

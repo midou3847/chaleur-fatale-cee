@@ -2,7 +2,7 @@
 
 Outil de pré-diagnostic de la chaleur fatale d'un site industriel et des certificats d'économies d'énergie (CEE) associés.
 
-> En construction. Projet personnel, cas d'étude **fictif** (Laiterie du Val).
+> Outil de récupération de chaleur fatale fait par Bensalah Mehdi. En construction, cas d'étude **fictif** (Laiterie du Val).
 
 ## Principe
 Un site est décrit dans un fichier YAML (sources de chaleur fatale, besoins, horaires). Le moteur :
